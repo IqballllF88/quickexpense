@@ -420,7 +420,7 @@
         </div>
 
         <div class="flex gap-2">
-          <input id="monthlyBudgetInput" type="number" min="0" step="10000" placeholder="Target budget bulan ini (Rp)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 outline-none" />
+          <input id="monthlyBudgetInput" type="text" inputmode="text" placeholder="Target budget (mis: 3.000.000 / $200)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 outline-none" />
           <button type="button" id="saveBudgetBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shrink-0">Simpan</button>
         </div>
 
@@ -452,7 +452,7 @@
           <button type="button" id="resetSimBtn" title="Reset simulasi" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
         </div>
         <div class="flex gap-2">
-          <input id="simAmountInput" type="number" min="0" step="1000" placeholder="Harga barang (Rp)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 outline-none" />
+          <input id="simAmountInput" type="text" inputmode="text" placeholder="Harga (mis: 150.000 / $50)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 outline-none" />
           <input id="simNameInput" type="text" placeholder="Opsional (mis: sepatu)" class="w-36 sm:w-44 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
         </div>
         <div id="simResultBox" class="hidden rounded-2xl p-3 text-xs leading-relaxed"></div>
@@ -680,6 +680,60 @@
       <div class="flex gap-2">
         <button id="confirmCancelBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" data-i18n="cancel">Batal</button>
         <button id="confirmOkBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition" data-i18n="delete">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transaction Detail Modal -->
+  <div id="txDetailModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 border border-slate-200/80 shadow-card space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <span id="txDetailTypeBadge" class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider mb-1.5"></span>
+          <h3 id="txDetailTitle" class="text-base font-bold text-slate-900 break-words leading-snug"></h3>
+        </div>
+        <button type="button" id="closeTxDetailBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="rounded-2xl bg-slate-50 px-4 py-3 flex items-center justify-between gap-2">
+        <span class="text-xs font-medium text-slate-500">Nominal</span>
+        <div id="txDetailAmount" class="text-xl font-extrabold text-slate-900 text-right"></div>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
+          <span class="text-slate-400">Kategori</span>
+          <span id="txDetailCat" class="font-semibold text-slate-800"></span>
+        </div>
+        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
+          <span class="text-slate-400">Tag</span>
+          <span id="txDetailTag" class="font-semibold text-slate-800"></span>
+        </div>
+        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
+          <span class="text-slate-400">Metode</span>
+          <span id="txDetailMetode" class="font-semibold text-slate-800"></span>
+        </div>
+        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
+          <span class="text-slate-400">Waktu</span>
+          <span id="txDetailTime" class="font-semibold text-slate-800"></span>
+        </div>
+        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
+          <span class="text-slate-400">Status Sync</span>
+          <span id="txDetailSync" class="font-semibold text-slate-800"></span>
+        </div>
+        <div class="pt-1">
+          <div class="text-slate-400 mb-1">Catatan</div>
+          <div id="txDetailNote" class="rounded-xl bg-slate-50 p-3 text-slate-700 leading-relaxed break-words"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" id="deleteFromDetailBtn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+        </button>
+        <button type="button" id="doneTxDetailBtn" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Tutup</button>
       </div>
     </div>
   </div>
@@ -3004,7 +3058,7 @@
     function updateSimResult() {
       const box = $('simResultBox');
       if (!box) return;
-      const price = Number($('simAmountInput').value) || 0;
+      const _ps = parseBillAmountAndCurrency('', $('simAmountInput').value.trim()); const price = _ps.idr || 0;
       const label = $('simNameInput').value.trim() || 'pembelian ini';
       if (price <= 0) {
         box.classList.add('hidden');
@@ -3039,7 +3093,7 @@
 
       // 1. Budget Bulanan
       if ($('monthlyBudgetInput') && document.activeElement !== $('monthlyBudgetInput')) {
-        $('monthlyBudgetInput').value = plan.monthlyBudget > 0 ? plan.monthlyBudget : '';
+        $('monthlyBudgetInput').value = plan.monthlyBudget > 0 ? Number(plan.monthlyBudget).toLocaleString('id-ID') : '';
       }
       const bCard = $('budgetSummaryCard');
       if (bCard) {
@@ -3103,7 +3157,7 @@
                 <div class="text-[10px] text-slate-400">Terpakai ${formatRp(spent)}${limit > 0 ? ` / ${formatRp(limit)} (${pct}%)` : ''}</div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <input data-cat-limit="${escapeHtml(c.name)}" type="text" inputmode="numeric" value="${limit > 0 ? Number(limit).toLocaleString('id-ID') : ''}" placeholder="Batas Rp" class="cat-limit-inp w-28 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-900 outline-none text-right" />
+                <input data-cat-limit="${escapeHtml(c.name)}" type="text" inputmode="text" value="${limit > 0 ? Number(limit).toLocaleString('id-ID') : ''}" placeholder="Rp / $100" class="cat-limit-inp w-32 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-900 outline-none text-right" />
                 <button type="button" data-reset-cat="${escapeHtml(c.name)}" title="Reset batas ${escapeHtml(c.name)}" class="reset-single-cat p-1 rounded-lg transition ${limit > 0 ? 'text-slate-400 hover:text-slate-700 hover:bg-slate-200/70' : 'text-slate-200 pointer-events-none'}"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
@@ -3112,14 +3166,31 @@
         }).join('');
         catBox.querySelectorAll('.cat-limit-inp').forEach(inp => {
           inp.addEventListener('input', () => {
-            const digits = inp.value.replace(/[^\d]/g, '');
-            inp.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+            // Hanya auto-titik jika isinya murni angka/titik; teks mata uang ($100, 45 euro, dll.) dibiarkan utuh!
+            if (/^[\d.]*$/.test(inp.value)) {
+              const digits = inp.value.replace(/[^\d]/g, '');
+              inp.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+            }
+          });
+          inp.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); inp.blur(); }
           });
           inp.addEventListener('change', () => {
             const name = inp.dataset.catLimit;
-            const val = Number(String(inp.value).replace(/[^\d]/g, '')) || 0;
-            if (val > 0) plan.catBudgets[name] = val;
-            else delete plan.catBudgets[name];
+            const raw = inp.value.trim();
+            if (!raw) {
+              delete plan.catBudgets[name];
+              saveState(); renderPlanTab(); renderOverspendBanner(); return;
+            }
+            const parsed = parseBillAmountAndCurrency('', raw);
+            if (parsed.idr > 0) {
+              plan.catBudgets[name] = parsed.idr;
+              if (parsed.currency !== 'IDR') {
+                showToast(`Batas ${name}: ${formatRp(parsed.idr)} (${parsed.foreignDisplay})`, 'ok');
+              }
+            } else {
+              delete plan.catBudgets[name];
+            }
             saveState();
             renderPlanTab();
             renderOverspendBanner();
@@ -3275,6 +3346,9 @@
     if ($('txDetailModal')) $('txDetailModal').addEventListener('click', ev => {
       if (ev.target === $('txDetailModal')) closeTxDetail();
     });
+    document.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape' && $('txDetailModal') && !$('txDetailModal').classList.contains('hidden')) closeTxDetail();
+    });
     if ($('deleteFromDetailBtn')) $('deleteFromDetailBtn').addEventListener('click', () => {
       if (!activeDetailTxId) return;
       const id = activeDetailTxId;
@@ -3384,15 +3458,27 @@
       showToast(parsed.currency !== 'IDR' ? `Tagihan tersimpan (${formatRp(parsed.idr)} / ${parsed.foreignDisplay})` : 'Pengingat tagihan ditambahkan!', 'ok');
     };
 
+    if ($('monthlyBudgetInput')) $('monthlyBudgetInput').addEventListener('input', () => {
+      if (/^[\d.]*$/.test($('monthlyBudgetInput').value)) {
+        const d = $('monthlyBudgetInput').value.replace(/[^\d]/g, '');
+        $('monthlyBudgetInput').value = d ? Number(d).toLocaleString('id-ID') : '';
+      }
+    });
     if ($('saveBudgetBtn')) $('saveBudgetBtn').addEventListener('click', () => {
       const plan = getPlan();
-      plan.monthlyBudget = Math.max(Number($('monthlyBudgetInput').value) || 0, 0);
+      const _pb = parseBillAmountAndCurrency('', $('monthlyBudgetInput').value.trim()); plan.monthlyBudget = Math.max(_pb.idr || 0, 0);
       saveState(); renderAll(); showToast('Budget bulanan disimpan!', 'ok');
     });
     if ($('monthlyBudgetInput')) $('monthlyBudgetInput').addEventListener('keydown', e => {
       if (e.key === 'Enter') { e.preventDefault(); $('saveBudgetBtn').click(); }
     });
-    if ($('simAmountInput')) $('simAmountInput').addEventListener('input', updateSimResult);
+    if ($('simAmountInput')) $('simAmountInput').addEventListener('input', () => {
+      if (/^[\d.]*$/.test($('simAmountInput').value)) {
+        const d = $('simAmountInput').value.replace(/[^\d]/g, '');
+        $('simAmountInput').value = d ? Number(d).toLocaleString('id-ID') : '';
+      }
+      updateSimResult();
+    });
     if ($('simNameInput')) $('simNameInput').addEventListener('input', updateSimResult);
     if ($('leakThresholdInput')) $('leakThresholdInput').addEventListener('change', () => {
       const plan = getPlan();
@@ -3476,58 +3562,5 @@
       });
     }
   </script>
-  <!-- Transaction Detail Modal -->
-  <div id="txDetailModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4">
-    <div class="bg-white w-full max-w-md rounded-3xl p-5 border border-slate-200/80 shadow-card space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <span id="txDetailTypeBadge" class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider mb-1.5"></span>
-          <h3 id="txDetailTitle" class="text-base font-bold text-slate-900 break-words leading-snug"></h3>
-        </div>
-        <button type="button" id="closeTxDetailBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <div class="rounded-2xl bg-slate-50 px-4 py-3 flex items-center justify-between gap-2">
-        <span class="text-xs font-medium text-slate-500">Nominal</span>
-        <div id="txDetailAmount" class="text-xl font-extrabold text-slate-900 text-right"></div>
-      </div>
-
-      <div class="space-y-2 text-xs">
-        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
-          <span class="text-slate-400">Kategori</span>
-          <span id="txDetailCat" class="font-semibold text-slate-800"></span>
-        </div>
-        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
-          <span class="text-slate-400">Tag</span>
-          <span id="txDetailTag" class="font-semibold text-slate-800"></span>
-        </div>
-        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
-          <span class="text-slate-400">Metode</span>
-          <span id="txDetailMetode" class="font-semibold text-slate-800"></span>
-        </div>
-        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
-          <span class="text-slate-400">Waktu</span>
-          <span id="txDetailTime" class="font-semibold text-slate-800"></span>
-        </div>
-        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
-          <span class="text-slate-400">Status Sync</span>
-          <span id="txDetailSync" class="font-semibold text-slate-800"></span>
-        </div>
-        <div class="pt-1">
-          <div class="text-slate-400 mb-1">Catatan</div>
-          <div id="txDetailNote" class="rounded-xl bg-slate-50 p-3 text-slate-700 leading-relaxed break-words"></div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 pt-1">
-        <button type="button" id="deleteFromDetailBtn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
-        </button>
-        <button type="button" id="doneTxDetailBtn" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Tutup</button>
-      </div>
-    </div>
-  </div>
 </body>
 </html>
