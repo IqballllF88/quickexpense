@@ -807,7 +807,12 @@
             categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : DEFAULT_CATEGORIES,
             tags: Array.isArray(parsed.tags) && parsed.tags.length ? parsed.tags : [...DEFAULT_TAGS],
             settings: parsed.settings || { apiUrl: '', apiToken: '' },
-            deletedIds: parsed.deletedIds || []
+            deletedIds: parsed.deletedIds || [],
+            pendingDeletes: parsed.pendingDeletes || parsed.deletedIds || [],
+            configSnapshot: parsed.configSnapshot || JSON.stringify([parsed.categories, parsed.tags]),
+            configUpdatedAt: parsed.configUpdatedAt || 0,
+            configDirty: !!parsed.configDirty,
+            configSynced: !!parsed.configSynced
           };
         }
       } catch (e) {}
@@ -820,6 +825,12 @@
     }
 
     function saveState() {
+      const snap = JSON.stringify([state.categories, state.tags]);
+      if (state.configSnapshot && state.configSnapshot !== snap) {
+        state.configUpdatedAt = Date.now();
+        state.configDirty = true;
+      }
+      state.configSnapshot = snap;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
@@ -840,6 +851,8 @@
     function queueBackgroundSync() {
       if (!('indexedDB' in window) || !('serviceWorker' in navigator)) return;
       const items = state.transactions.filter(t => t.syncStatus === 'pending').map(toPayload);
+      const hapus = state.pendingDeletes || [];
+      if (hapus.length) items.push({ token: state.settings.apiToken, action: 'delete', ids: hapus });
       const open = indexedDB.open('qe-sync', 1);
       open.onupgradeneeded = () => open.result.createObjectStore('kv');
       open.onsuccess = () => {
@@ -857,42 +870,92 @@
       };
     }
 
-    // Ambil transaksi dari Sheets (untuk device baru / device kedua)
-    async function pullFromSheet() {
-      if (!state.settings.apiUrl || !navigator.onLine) return 0;
+    async function api(body) {
+      const res = await fetch(state.settings.apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ token: state.settings.apiToken, ...body })
+      });
+      const data = await res.json();
+      if (!data || data.status !== 'ok') throw new Error(data && data.message);
+      return data;
+    }
+
+    async function pushDeletes() {
+      const ids = [...(state.pendingDeletes || [])];
+      if (!ids.length || !state.settings.apiUrl) return;
       try {
-        const res = await fetch(state.settings.apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ token: state.settings.apiToken, action: 'list' })
-        });
-        const data = await res.json();
-        if (!data || data.status !== 'ok' || !Array.isArray(data.transactions)) return 0;
-        const known = new Set(state.transactions.map(t => t.id).concat(state.deletedIds || []));
-        const fresh = data.transactions.filter(t => !known.has(t.id)).map(t => ({
+        await api({ action: 'delete', ids });
+        state.pendingDeletes = state.pendingDeletes.filter(id => !ids.includes(id));
+        saveState();
+      } catch (e) {}
+    }
+
+    // Samakan transaksi, hapusan, kategori, dan tag dengan Sheets
+    async function pullFromSheet() {
+      if (!state.settings.apiUrl || !navigator.onLine) return;
+      try {
+        const data = await api({ action: 'list' });
+        const gone = new Set((data.deleted || []).concat(state.deletedIds || []));
+        const before = state.transactions.length;
+        state.transactions = state.transactions.filter(t => !gone.has(t.id));
+        const removed = before - state.transactions.length;
+
+        const known = new Set(state.transactions.map(t => t.id));
+        const fresh = (data.transactions || []).filter(t => !known.has(t.id) && !gone.has(t.id)).map(t => ({
           ...t,
-          currency: t.foreignDisplay ? 'ASING' : 'IDR',
+          currency: t.currency || (t.foreignDisplay ? 'ASING' : 'IDR'),
           kategoriId: '',
           syncStatus: 'synced'
         }));
         if (fresh.length) {
           state.transactions = state.transactions.concat(fresh)
             .sort((a, b) => `${b.tanggal} ${b.jam}`.localeCompare(`${a.tanggal} ${a.jam}`));
-          saveState();
-          renderAll();
-          showToast(`${fresh.length} transaksi diambil dari Sheets`, 'ok');
         }
-        return fresh.length;
-      } catch (e) {
-        return 0;
+
+        const remote = data.config;
+        let kirim = state.configDirty;
+        if (!state.configSynced) {
+          // pertama kali: gabungkan supaya kategori/tag custom dari HP mana pun tidak hilang
+          if (remote) {
+            const names = new Set(state.categories.map(c => `${c.type}|${c.name}`));
+            state.categories = state.categories.concat(remote.categories.filter(c => !names.has(`${c.type}|${c.name}`)));
+            state.tags = [...new Set(state.tags.concat(remote.tags))];
+          }
+          state.configUpdatedAt = Date.now();
+          kirim = true;
+        } else if (remote && remote.updatedAt > state.configUpdatedAt) {
+          state.categories = remote.categories;
+          state.tags = remote.tags;
+          state.configUpdatedAt = remote.updatedAt;
+          kirim = false;
+        }
+        state.configSnapshot = JSON.stringify([state.categories, state.tags]);
+        state.configDirty = kirim;
+        saveState();
+        if (kirim) {
+          await api({ action: 'config', config: { categories: state.categories, tags: state.tags, updatedAt: state.configUpdatedAt } });
+          state.configDirty = false;
+        }
+        state.configSynced = true;
+        saveState();
+        renderAll();
+        if (fresh.length || removed) showToast(`Disamakan: ${fresh.length} baru, ${removed} dihapus`, 'ok');
+      } catch (e) {}
+    }
+
+    let isFullSync = false;
+    async function fullSync(silent = true) {
+      if (isFullSync) return;
+      isFullSync = true;
+      try {
+        await pushDeletes();
+        await syncAllPending(silent);
+        await pullFromSheet();
+      } finally {
+        isFullSync = false;
       }
     }
-
-    async function fullSync(silent = true) {
-      await syncAllPending(silent);
-      await pullFromSheet();
-    }
-
     const PREFS_KEY = 'quick_expense_prefs_v1';
     function loadPrefs() {
       try {
@@ -1862,10 +1925,12 @@
           const id = btn.dataset.delTx;
           openConfirm('Hapus transaksi?', 'Data ini dihapus dari riwayat lokal perangkat ini.', () => {
             (state.deletedIds = state.deletedIds || []).push(id);
+            (state.pendingDeletes = state.pendingDeletes || []).push(id);
             state.transactions = state.transactions.filter(t => t.id !== id);
             saveState();
             renderAll();
             showToast('Transaksi dihapus', 'dark');
+            if (navigator.onLine) pushDeletes();
           });
         });
       });
@@ -2061,7 +2126,7 @@
     $('saveSettingsBtn').addEventListener('click', () => {
       autoSaveSettings();
       showToast('Pengaturan auto-sync tersimpan!', 'ok');
-      syncAllPending(true);
+      fullSync(true);
     });
 
     $('refreshRatesBtn').addEventListener('click', () => {
