@@ -806,7 +806,8 @@
             transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
             categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : DEFAULT_CATEGORIES,
             tags: Array.isArray(parsed.tags) && parsed.tags.length ? parsed.tags : [...DEFAULT_TAGS],
-            settings: parsed.settings || { apiUrl: '', apiToken: '' }
+            settings: parsed.settings || { apiUrl: '', apiToken: '' },
+            deletedIds: parsed.deletedIds || []
           };
         }
       } catch (e) {}
@@ -822,6 +823,74 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
+      queueBackgroundSync();
+    }
+
+    function toPayload(tx) {
+      return {
+        token: state.settings.apiToken,
+        id: tx.id, tanggal: tx.tanggal, jam: tx.jam, tipe: tx.tipe, nominal: tx.nominal,
+        currency: tx.currency || 'IDR', foreignAmount: tx.foreignAmount || null,
+        foreignDisplay: tx.foreignDisplay || '', currencyBg: tx.currencyBg || '', currencyFg: tx.currencyFg || '',
+        kategori: tx.kategori, tag: tx.tag, keterangan: tx.keterangan, catatan: tx.catatan || ''
+      };
+    }
+
+    // Salin antrean ke IndexedDB supaya service worker bisa kirim walau app ditutup
+    function queueBackgroundSync() {
+      if (!('indexedDB' in window) || !('serviceWorker' in navigator)) return;
+      const items = state.transactions.filter(t => t.syncStatus === 'pending').map(toPayload);
+      const open = indexedDB.open('qe-sync', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('kv');
+      open.onsuccess = () => {
+        const db = open.result;
+        const t = db.transaction('kv', 'readwrite');
+        t.objectStore('kv').put({ url: state.settings.apiUrl, items }, 'outbox');
+        t.oncomplete = () => {
+          db.close();
+          if (items.length) {
+            navigator.serviceWorker.ready
+              .then(reg => reg.sync && reg.sync.register('qe-outbox'))
+              .catch(() => {});
+          }
+        };
+      };
+    }
+
+    // Ambil transaksi dari Sheets (untuk device baru / device kedua)
+    async function pullFromSheet() {
+      if (!state.settings.apiUrl || !navigator.onLine) return 0;
+      try {
+        const res = await fetch(state.settings.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ token: state.settings.apiToken, action: 'list' })
+        });
+        const data = await res.json();
+        if (!data || data.status !== 'ok' || !Array.isArray(data.transactions)) return 0;
+        const known = new Set(state.transactions.map(t => t.id).concat(state.deletedIds || []));
+        const fresh = data.transactions.filter(t => !known.has(t.id)).map(t => ({
+          ...t,
+          currency: t.foreignDisplay ? 'ASING' : 'IDR',
+          kategoriId: '',
+          syncStatus: 'synced'
+        }));
+        if (fresh.length) {
+          state.transactions = state.transactions.concat(fresh)
+            .sort((a, b) => `${b.tanggal} ${b.jam}`.localeCompare(`${a.tanggal} ${a.jam}`));
+          saveState();
+          renderAll();
+          showToast(`${fresh.length} transaksi diambil dari Sheets`, 'ok');
+        }
+        return fresh.length;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    async function fullSync(silent = true) {
+      await syncAllPending(silent);
+      await pullFromSheet();
     }
 
     const PREFS_KEY = 'quick_expense_prefs_v1';
@@ -1579,9 +1648,12 @@
       }
     }
 
-    $('retrySyncBtn').addEventListener('click', () => syncAllPending(false));
-    $('syncAllPendingBtn').addEventListener('click', () => syncAllPending(false));
-    window.addEventListener('online', () => syncAllPending(true));
+    $('retrySyncBtn').addEventListener('click', () => fullSync(false));
+    $('syncAllPendingBtn').addEventListener('click', () => fullSync(false));
+    window.addEventListener('online', () => fullSync(true));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') fullSync(true);
+    });
 
     // Silent auto-retry every 25s if pending items exist
     setInterval(() => {
@@ -1789,6 +1861,7 @@
         btn.addEventListener('click', () => {
           const id = btn.dataset.delTx;
           openConfirm('Hapus transaksi?', 'Data ini dihapus dari riwayat lokal perangkat ini.', () => {
+            (state.deletedIds = state.deletedIds || []).push(id);
             state.transactions = state.transactions.filter(t => t.id !== id);
             saveState();
             renderAll();
@@ -2172,8 +2245,9 @@
 
     // Auto-fetch latest global currency rates & auto-sync any pending items on load
     fetchLiveRates(true);
+    queueBackgroundSync();
     if (state.settings.apiUrl && navigator.onLine) {
-      syncAllPending(true);
+      fullSync(true);
     }
 
     // Register Service Worker for 100% offline PWA support (Android & iPhone)

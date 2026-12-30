@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickexpense-pwa-v4';
+const CACHE_NAME = 'quickexpense-pwa-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -49,4 +49,36 @@ self.addEventListener('fetch', event => {
       return cached || fetchPromise;
     })
   );
+});
+
+// Background Sync: kirim antrean begitu HP online, walau app ditutup
+const openDb = () => new Promise((ok, fail) => {
+  const r = indexedDB.open('qe-sync', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => fail(r.error);
+});
+
+async function flushOutbox() {
+  const db = await openDb();
+  const box = await new Promise(ok => {
+    const r = db.transaction('kv').objectStore('kv').get('outbox');
+    r.onsuccess = () => ok(r.result);
+  });
+  db.close();
+  if (!box || !box.url) return;
+  for (const item of box.items) {
+    // server menolak ID dobel, jadi aman kalau app juga mengirim
+    const res = await fetch(box.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(item)
+    });
+    const data = await res.json();
+    if (data.status !== 'ok') throw new Error(data.message);
+  }
+}
+
+self.addEventListener('sync', event => {
+  if (event.tag === 'qe-outbox') event.waitUntil(flushOutbox());
 });
