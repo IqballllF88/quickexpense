@@ -996,7 +996,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Scan Struk (OCR Hybrid)</h2>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Scan Struk (OCR Hybrid • v36)</h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Otomatis pakai AI Vision saat online + API Key terisi. Engine OCR offline ringan (~1,9 MB) otomatis diunduh di latar belakang saat ada internet agar siap dipakai tanpa sinyal.</p>
           </div>
           <span id="ocrEngineStatusBadge" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 shrink-0">Offline Ringan</span>
@@ -1234,6 +1234,21 @@
           <span id="ocrUsedEnginePill" class="hidden absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-900/85 text-white"></span>
         </div>
 
+        <!-- Quick Image Adjustment Toolbar (Rotate + Offline Contrast Mode) -->
+        <div id="ocrImgToolsBar" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-200/60">
+          <button type="button" id="ocrRotateBtn" title="Putar foto 90° lalu scan ulang" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[10px] font-semibold transition shrink-0">
+            <i data-lucide="rotate-cw" class="w-3 h-3"></i> <span>Putar 90°</span>
+          </button>
+          <div class="flex items-center gap-1 min-w-0">
+            <span class="text-[10px] font-semibold text-slate-400 hidden sm:inline">Filter:</span>
+            <div class="inline-flex bg-slate-200/70 p-0.5 rounded-lg" role="group">
+              <button type="button" id="ocrFilterAutoBtn" class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition bg-white text-slate-900 shadow-sm">Auto</button>
+              <button type="button" id="ocrFilterSharpBtn" class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition text-slate-500">Tajam</button>
+              <button type="button" id="ocrFilterOrigBtn" class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition text-slate-500">Asli</button>
+            </div>
+          </div>
+        </div>
+
         <div id="ocrProgressWrap" class="hidden space-y-1.5 rounded-2xl bg-slate-50 p-3">
           <div class="flex items-center justify-between text-[11px]">
             <span id="ocrStatusText" class="font-semibold text-slate-700">Memproses gambar...</span>
@@ -1248,13 +1263,19 @@
       <!-- Editable Extracted Result -->
       <div id="ocrResultWrap" class="hidden space-y-3 tab-fade">
         <div class="grid grid-cols-12 gap-2">
-          <div class="col-span-7">
+          <div class="col-span-12">
             <label class="block text-[10px] font-semibold text-slate-400 mb-1">Toko / Keterangan</label>
             <input id="ocrResMerchant" type="text" placeholder="Nama toko / struk" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none" />
           </div>
-          <div class="col-span-5">
-            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Total (Rp)</label>
-            <input id="ocrResTotal" type="text" inputmode="numeric" placeholder="0" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 outline-none num-tabular" />
+          <div class="col-span-4">
+            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Mata Uang</label>
+            <select id="ocrResCurrency" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-bold text-slate-800 outline-none">
+              <option value="IDR">IDR (Rp)</option>
+            </select>
+          </div>
+          <div class="col-span-8">
+            <label id="ocrResTotalLabel" class="block text-[10px] font-semibold text-slate-400 mb-1">Total (Rp)</label>
+            <input id="ocrResTotal" type="text" inputmode="decimal" placeholder="0" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 outline-none num-tabular" />
           </div>
           <div class="col-span-4">
             <label class="block text-[10px] font-semibold text-slate-400 mb-1">Pajak (%)</label>
@@ -1268,25 +1289,37 @@
             <label class="block text-[10px] font-semibold text-slate-400 mb-1">Metode</label>
             <select id="ocrResMetode" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-800 outline-none">
               <option value="Cash">Cash</option>
-              <option value="QRIS">QRIS</option>
-              <option value="Transfer">Transfer</option>
+              <option value="QRIS">QRIS / E-Wallet</option>
+              <option value="Transfer/Debit">Transfer / Card</option>
             </select>
           </div>
         </div>
 
+        <!-- Foreign Currency Live FX Conversion Preview -->
+        <div id="ocrFxConvertHint" class="hidden text-[11px] font-semibold px-3 py-2 rounded-xl border flex items-center justify-between gap-2">
+          <span id="ocrFxConvertValue" class="truncate"></span>
+          <span id="ocrFxConvertRate" class="text-[10px] opacity-80 shrink-0 num-tabular"></span>
+        </div>
+
         <!-- Detected Line Items -->
         <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Item Terdeteksi (<span id="ocrItemCount">0</span>)</span>
             <button type="button" id="ocrAddBlankItemBtn" class="text-[10px] font-semibold text-slate-600 hover:text-slate-900">+ Tambah Item</button>
           </div>
+          <div id="ocrMathCheckBanner" class="hidden text-[10px] font-medium px-2.5 py-1.5 rounded-xl"></div>
           <div id="ocrItemsList" class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5"></div>
         </div>
 
         <!-- Raw Text Collapsible -->
         <details id="ocrRawDetails" class="rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-          <summary class="cursor-pointer font-semibold text-slate-600 select-none">Lihat teks mentah OCR</summary>
-          <pre id="ocrRawText" class="mt-2 whitespace-pre-wrap break-words font-mono text-[10px] leading-relaxed text-slate-600 max-h-32 overflow-y-auto"></pre>
+          <summary class="cursor-pointer font-semibold text-slate-600 select-none flex items-center justify-between">
+            <span>Lihat teks mentah OCR</span>
+          </summary>
+          <div class="mt-2 flex justify-end">
+            <button type="button" id="ocrCopyRawBtn" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[10px] font-semibold text-slate-600 transition">Salin Teks</button>
+          </div>
+          <pre id="ocrRawText" class="mt-1.5 whitespace-pre-wrap break-words font-mono text-[10px] leading-relaxed text-slate-600 max-h-36 overflow-y-auto"></pre>
         </details>
 
         <!-- Apply Actions -->
@@ -5167,37 +5200,68 @@
       if (!inp) return;
       inp.type = inp.type === 'password' ? 'text' : 'password';
     });
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      try {
+        return await fetch(url, controller ? { ...options, signal: controller.signal } : options);
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          const e = new Error(`Timeout (${Math.round(timeoutMs / 1000)} dtk)`);
+          e.isTimeout = true;
+          throw e;
+        }
+        throw err;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
     function getGeminiProviderPlan(apiKey) {
       const keyStr = String(apiKey || '').trim();
       const isVertexExpress = /^AQ\./i.test(keyStr);
-      const baseModels = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
-      const cachedModel = (prefs.ocrWorkingKey === keyStr && prefs.ocrWorkingModel) ? prefs.ocrWorkingModel : '';
-      const models = cachedModel
-        ? [cachedModel, ...baseModels.filter(m => m !== cachedModel)]
-        : baseModels;
+      const cachedMatch = prefs.ocrWorkingKey === keyStr && prefs.ocrWorkingModel && prefs.ocrWorkingProvider;
 
       const vertex = {
         id: 'vertex',
         label: 'Vertex AI Express',
+        defaultModels: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
         buildUrl: (m, k) => `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(k)}`
       };
       const studio = {
         id: 'aistudio',
         label: 'Google AI Studio',
+        defaultModels: ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview'],
         buildUrl: (m, k) => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(k)}`
       };
 
       let providers = isVertexExpress ? [vertex, studio] : [studio, vertex];
-      if (prefs.ocrWorkingKey === keyStr && prefs.ocrWorkingProvider) {
+      if (cachedMatch) {
         providers = [...providers].sort((a, b) => (a.id === prefs.ocrWorkingProvider ? -1 : b.id === prefs.ocrWorkingProvider ? 1 : 0));
       }
-      return { isVertexExpress, providers, models };
+      return {
+        isVertexExpress,
+        providers,
+        cachedProvider: cachedMatch ? prefs.ocrWorkingProvider : '',
+        cachedModel: cachedMatch ? prefs.ocrWorkingModel : ''
+      };
     }
 
-    async function discoverAiStudioFlashModels(apiKey) {
+    async function discoverAiStudioFlashModels(apiKey, timeoutMs = 5000) {
       try {
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-        if (!resp.ok) return [];
+        const resp = await fetchWithTimeout(
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+          { method: 'GET' },
+          timeoutMs
+        );
+        if (!resp.ok) {
+          let errMsg = `HTTP ${resp.status}`;
+          try {
+            const j = await resp.json();
+            if (j?.error?.message) errMsg = `HTTP ${resp.status}: ${j.error.message}`;
+          } catch (_) {}
+          return { models: [], authFailed: resp.status === 400 || resp.status === 401 || resp.status === 403, error: errMsg };
+        }
         const json = await resp.json();
         const list = Array.isArray(json?.models) ? json.models : [];
         const excludeRe = /(embed|imagen|veo|tts|audio|live|robotics|computer-use|aqa|bison|gecko|learnlm)/i;
@@ -5206,7 +5270,7 @@
           .map(m => String(m.name || '').replace(/^models\//, ''))
           .filter(name => /^gemini-/i.test(name) && !excludeRe.test(name));
 
-        // Sort: prefer flash > flash-lite > pro, higher version number first, stable before preview/exp
+        // Prefer flash > flash-lite > pro, higher version first, stable before preview/exp
         const score = name => {
           const verMatch = name.match(/gemini-(\d+(?:\.\d+)?)/i);
           const ver = verMatch ? parseFloat(verMatch[1]) : 0;
@@ -5214,35 +5278,61 @@
           const isPreview = /(preview|exp)/i.test(name) ? -2 : 0;
           return ver * 100 + isFlash + isPreview;
         };
-        return candidates.sort((a, b) => score(b) - score(a)).slice(0, 5);
-      } catch (_) {
-        return [];
+        return { models: candidates.sort((a, b) => score(b) - score(a)).slice(0, 3), authFailed: false, error: '' };
+      } catch (err) {
+        return { models: [], authFailed: false, error: err?.message || 'Gagal cek daftar model' };
       }
     }
 
-    async function callGeminiGenerateContent(apiKey, payload) {
+    async function callGeminiGenerateContent(apiKey, payload, opts = {}) {
       const keyStr = String(apiKey || '').trim();
-      const { providers, models } = getGeminiProviderPlan(keyStr);
-      let lastErrMsg = 'API tidak merespons';
+      const timeoutMs = Number(opts.timeoutMs) || 22000;
+      const onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : null;
+      const { providers, cachedProvider, cachedModel } = getGeminiProviderPlan(keyStr);
+      const traces = [];
 
       for (const provider of providers) {
-        let authFailedOnThisProvider = false;
-        let discovered = false;
-        const queue = [...models];
+        let queue = [];
+        if (cachedProvider === provider.id && cachedModel) {
+          queue.push(cachedModel);
+        }
+
+        // On Google AI Studio, fetch the live active model list first (1 fast GET) instead of guessing
+        if (provider.id === 'aistudio' && queue.length === 0) {
+          if (onStatus) onStatus('Mencari model aktif di Google AI Studio...');
+          const disc = await discoverAiStudioFlashModels(keyStr, Math.min(timeoutMs, 5500));
+          if (disc.authFailed) {
+            traces.push(`${provider.label}: ${disc.error}`);
+            continue;
+          }
+          if (disc.models.length > 0) {
+            queue.push(...disc.models);
+          }
+        }
+
+        for (const m of provider.defaultModels) {
+          if (!queue.includes(m)) queue.push(m);
+        }
+        // Cap attempts per provider so testing stays fast
+        queue = queue.slice(0, 3);
+
         const tried = new Set();
+        let providerLastErr = '';
 
         for (let i = 0; i < queue.length; i++) {
           const model = queue[i];
           if (!model || tried.has(model)) continue;
           tried.add(model);
 
+          if (onStatus) onStatus(`Menguji ${provider.label} (${model})...`);
           const url = provider.buildUrl(model, keyStr);
           try {
-            const resp = await fetch(url, {
+            const resp = await fetchWithTimeout(url, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload)
-            });
+            }, timeoutMs);
+
             if (!resp.ok) {
               let errText = '';
               let detail = `HTTP ${resp.status}`;
@@ -5253,33 +5343,24 @@
                   detail = `HTTP ${resp.status}: ${errText}`;
                 }
               } catch (_) {}
-              lastErrMsg = `${provider.label} (${model}) — ${detail}`;
+              providerLastErr = `${model} — ${detail}`;
 
-              if (resp.status === 401 || resp.status === 403) {
-                authFailedOnThisProvider = true;
-                break; // try next provider instead of looping models on rejected endpoint
-              }
-              if (resp.status === 400 && /api[_ ]?key/i.test(errText)) {
-                authFailedOnThisProvider = true;
+              if (resp.status === 401 || resp.status === 403 || resp.status === 429) {
                 break;
               }
-              // If server explicitly suggests a replacement model in a 404 message, try it immediately
+              if (resp.status === 400 && /api[_ ]?key/i.test(errText)) {
+                break;
+              }
+              // Follow server's suggested replacement model if provided in a 404 message
               if (resp.status === 404) {
                 const sugMatch = errText.match(/use\s+models\/([a-z0-9._-]+)/i);
-                if (sugMatch && sugMatch[1] && !tried.has(sugMatch[1])) {
+                if (sugMatch && sugMatch[1] && !tried.has(sugMatch[1]) && queue.length < 4) {
                   queue.splice(i + 1, 0, sugMatch[1]);
-                }
-                // On AI Studio, if running out of hardcoded models, auto-discover active models from /v1beta/models
-                if (provider.id === 'aistudio' && !discovered && i >= queue.length - 1) {
-                  discovered = true;
-                  const found = await discoverAiStudioFlashModels(keyStr);
-                  for (const fm of found) {
-                    if (!tried.has(fm)) queue.push(fm);
-                  }
                 }
               }
               continue;
             }
+
             const data = await resp.json();
             // Cache working provider & model for instant subsequent scans
             if (prefs.ocrWorkingKey !== keyStr || prefs.ocrWorkingProvider !== provider.id || prefs.ocrWorkingModel !== model) {
@@ -5290,13 +5371,13 @@
             }
             return { data, provider, model };
           } catch (netErr) {
-            lastErrMsg = `${provider.label} — ${netErr?.message || 'Gagal terhubung'}`;
-            break;
+            providerLastErr = netErr?.message || 'Gagal terhubung';
+            break; // Immediately move to next provider on timeout / CORS / network error
           }
         }
-        if (!authFailedOnThisProvider && lastErrMsg.includes('HTTP 429')) break;
+        if (providerLastErr) traces.push(`${provider.label}: ${providerLastErr}`);
       }
-      throw new Error(lastErrMsg);
+      throw new Error(traces.length ? traces.join(' | ') : 'API tidak merespons');
     }
 
     function setGeminiTestResult(type, msg) {
@@ -5310,7 +5391,7 @@
       const clsMap = {
         loading: 'text-[11px] font-medium px-3 py-2 rounded-xl leading-snug bg-slate-100 text-slate-600',
         ok: 'text-[11px] font-medium px-3 py-2 rounded-xl leading-snug bg-emerald-50 text-emerald-700',
-        err: 'text-[11px] font-medium px-3 py-2 rounded-xl leading-snug bg-rose-50 text-rose-600'
+        err: 'text-[11px] font-medium px-3 py-2 rounded-xl leading-snug bg-rose-50 text-rose-600 break-words'
       };
       box.className = clsMap[type] || clsMap.loading;
       box.textContent = msg;
@@ -5351,14 +5432,20 @@
       const prevTxt = btn.textContent;
       btn.disabled = true;
       btn.textContent = '...';
-      const hintProv = /^AQ\./i.test(key) ? 'Vertex AI Express' : 'Google AI Studio';
-      setGeminiTestResult('loading', `Menguji koneksi ke ${hintProv}...`);
+      setGeminiTestResult('loading', 'Memulai uji koneksi...');
       const t0 = Date.now();
       try {
-        const res = await callGeminiGenerateContent(key, {
-          contents: [{ role: 'user', parts: [{ text: 'Balas tepat satu kata: OK' }] }],
-          generationConfig: { temperature: 0, maxOutputTokens: 8 }
-        });
+        const res = await callGeminiGenerateContent(
+          key,
+          {
+            contents: [{ role: 'user', parts: [{ text: 'Balas satu kata: OK' }] }],
+            generationConfig: { temperature: 0, maxOutputTokens: 32 }
+          },
+          {
+            timeoutMs: 7000,
+            onStatus: msg => setGeminiTestResult('loading', msg)
+          }
+        );
         const ms = Date.now() - t0;
         const unsaved = key !== (prefs.geminiApiKey || '').trim();
         const msg = `✓ Terhubung ke ${res.provider.label} (${res.model}, ${ms} ms)${unsaved ? ' — klik Simpan untuk menerapkan.' : '.'}`;
@@ -5419,8 +5506,117 @@
       if ($('ocrProgressBar')) $('ocrProgressBar').style.width = p + '%';
     }
 
-    // Resize & prepare image (returns both clean JPEG base64 for AI Vision and high-contrast canvas for offline OCR)
-    function prepareReceiptImage(file) {
+    // State for active OCR image so user can rotate or switch contrast filter without re-uploading
+    let ocrCurrentFile = null;
+    let ocrCurrentRotation = 0; // 0, 90, 180, 270
+    let ocrCurrentFilter = 'auto'; // 'auto' | 'sharp' | 'orig'
+    let ocrDetectedDate = '';
+
+    function syncOcrFilterButtons() {
+      const onCls = 'px-2 py-0.5 rounded-md text-[10px] font-semibold transition bg-white text-slate-900 shadow-sm';
+      const offCls = 'px-2 py-0.5 rounded-md text-[10px] font-semibold transition text-slate-500';
+      if ($('ocrFilterAutoBtn')) $('ocrFilterAutoBtn').className = ocrCurrentFilter === 'auto' ? onCls : offCls;
+      if ($('ocrFilterSharpBtn')) $('ocrFilterSharpBtn').className = ocrCurrentFilter === 'sharp' ? onCls : offCls;
+      if ($('ocrFilterOrigBtn')) $('ocrFilterOrigBtn').className = ocrCurrentFilter === 'orig' ? onCls : offCls;
+    }
+
+    // Fast O(W*H) 2D Integral Image adaptive receipt enhancer (removes uneven shadows on thermal paper)
+    function enhanceReceiptCanvas(canvas, filterMode) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const n = w * h;
+      const gray = new Uint8Array(n);
+
+      // Weighted grayscale favoring ink contrast (blue/thermal ink shows dark in red/green)
+      let minL = 255, maxL = 0;
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        const l = (0.30 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) | 0;
+        gray[p] = l;
+        if (l < minL) minL = l;
+        if (l > maxL) maxL = l;
+      }
+
+      if (filterMode === 'orig') {
+        const span = Math.max(maxL - minL, 25);
+        for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+          const v = Math.max(0, Math.min(255, Math.round(((gray[p] - minL) / span) * 255)));
+          d[i] = d[i + 1] = d[i + 2] = v;
+        }
+        ctx.putImageData(imgData, 0, 0);
+        return;
+      }
+
+      // Build integral image (row-major, (w+1) x (h+1))
+      const stride = w + 1;
+      const integral = new Float64Array(stride * (h + 1));
+      for (let y = 0; y < h; y++) {
+        let rowSum = 0;
+        const rowOff = y * w;
+        const curOff = (y + 1) * stride;
+        const prevOff = y * stride;
+        for (let x = 0; x < w; x++) {
+          rowSum += gray[rowOff + x];
+          integral[curOff + x + 1] = integral[prevOff + x + 1] + rowSum;
+        }
+      }
+
+      const radius = Math.max(16, Math.min(48, Math.round(Math.min(w, h) / 26)));
+
+      if (filterMode === 'sharp') {
+        // Bradley-Roth adaptive binarization (great for faded thermal / heavy shadows)
+        for (let y = 0; y < h; y++) {
+          const y1 = Math.max(0, y - radius);
+          const y2 = Math.min(h - 1, y + radius);
+          const r1 = y1 * stride;
+          const r2 = (y2 + 1) * stride;
+          for (let x = 0; x < w; x++) {
+            const x1 = Math.max(0, x - radius);
+            const x2 = Math.min(w - 1, x + radius);
+            const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+            const sum = integral[r2 + x2 + 1] - integral[r1 + x2 + 1] - integral[r2 + x1] + integral[r1 + x1];
+            const mean = sum / area;
+            const g = gray[y * w + x];
+            const v = g < mean * 0.88 ? 0 : 255;
+            const idx = (y * w + x) * 4;
+            d[idx] = d[idx + 1] = d[idx + 2] = v;
+          }
+        }
+      } else {
+        // 'auto': Soft illumination flattening (preserves thin anti-aliased strokes for LSTM Tesseract)
+        for (let y = 0; y < h; y++) {
+          const y1 = Math.max(0, y - radius);
+          const y2 = Math.min(h - 1, y + radius);
+          const r1 = y1 * stride;
+          const r2 = (y2 + 1) * stride;
+          for (let x = 0; x < w; x++) {
+            const x1 = Math.max(0, x - radius);
+            const x2 = Math.min(w - 1, x + radius);
+            const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+            const sum = integral[r2 + x2 + 1] - integral[r1 + x2 + 1] - integral[r2 + x1] + integral[r1 + x1];
+            const localBg = Math.max(sum / area, 28);
+            const g = gray[y * w + x];
+            // Divide by local illumination so shadowed & bright paper become uniform white
+            let norm = (g / localBg) * 242;
+            // Smooth contrast expansion: keep paper clean white, darken ink without jagged binarization
+            let v;
+            if (norm >= 224) v = 255;
+            else if (norm <= 130) v = Math.max(0, Math.round(norm * 0.45));
+            else v = Math.round(((norm - 130) / (224 - 130)) * 200 + 55);
+            const idx = (y * w + x) * 4;
+            d[idx] = d[idx + 1] = d[idx + 2] = Math.max(0, Math.min(255, v));
+          }
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    // Resize, rotate, pad & prepare image (clean JPEG for Vision + enhanced padded canvas for Offline OCR)
+    function prepareReceiptImage(file, opts = {}) {
+      const rotationDeg = ((Number(opts.rotationDeg) || 0) % 360 + 360) % 360;
+      const filterMode = opts.filterMode || 'auto';
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
@@ -5428,48 +5624,57 @@
           const img = new Image();
           img.onerror = () => reject(new Error('Format gambar tidak didukung'));
           img.onload = () => {
-            const maxW = 1280;
-            const scale = img.width > maxW ? (maxW / img.width) : 1;
-            const w = Math.max(1, Math.round(img.width * scale));
-            const h = Math.max(1, Math.round(img.height * scale));
+            const swap = rotationDeg === 90 || rotationDeg === 270;
+            const rawW = swap ? img.height : img.width;
+            const rawH = swap ? img.width : img.height;
 
-            // 1. Clean resized JPEG for preview & Gemini Vision
+            // Vision clean JPEG size (max 1400px)
+            const vScale = rawW > 1400 ? (1400 / rawW) : 1;
+            const vw = Math.max(1, Math.round(rawW * vScale));
+            const vh = Math.max(1, Math.round(rawH * vScale));
+
             const cClean = document.createElement('canvas');
-            cClean.width = w; cClean.height = h;
+            cClean.width = vw; cClean.height = vh;
             const ctxClean = cClean.getContext('2d');
-            ctxClean.drawImage(img, 0, 0, w, h);
-            const cleanDataUrl = cClean.toDataURL('image/jpeg', 0.84);
+            ctxClean.fillStyle = '#ffffff';
+            ctxClean.fillRect(0, 0, vw, vh);
+            ctxClean.save();
+            ctxClean.translate(vw / 2, vh / 2);
+            ctxClean.rotate((rotationDeg * Math.PI) / 180);
+            ctxClean.drawImage(img, -(swap ? vh : vw) / 2, -(swap ? vw : vh) / 2, swap ? vh : vw, swap ? vw : vh);
+            ctxClean.restore();
+            const cleanDataUrl = cClean.toDataURL('image/jpeg', 0.86);
 
-            // 2. High-contrast grayscale canvas for sharper offline thermal-receipt OCR
-            const cGray = document.createElement('canvas');
-            cGray.width = w; cGray.height = h;
-            const ctxGray = cGray.getContext('2d', { willReadFrequently: true });
-            ctxGray.drawImage(img, 0, 0, w, h);
+            // Offline OCR canvas: upscale small images to ~1500px wide, downscale huge photos to 1650px
+            let ocrScale = 1;
+            if (rawW < 1150) ocrScale = Math.min(2.2, 1450 / rawW);
+            else if (rawW > 1650) ocrScale = 1650 / rawW;
+            const ow = Math.max(1, Math.round(rawW * ocrScale));
+            const oh = Math.max(1, Math.round(rawH * ocrScale));
+            const pad = 28; // White margin prevents Tesseract LSTM from clipping edge digits
+
+            const cOcr = document.createElement('canvas');
+            cOcr.width = ow + pad * 2;
+            cOcr.height = oh + pad * 2;
+            const ctxOcr = cOcr.getContext('2d', { willReadFrequently: true });
+            ctxOcr.fillStyle = '#ffffff';
+            ctxOcr.fillRect(0, 0, cOcr.width, cOcr.height);
+            ctxOcr.imageSmoothingEnabled = true;
+            ctxOcr.imageSmoothingQuality = 'high';
+            ctxOcr.save();
+            ctxOcr.translate(cOcr.width / 2, cOcr.height / 2);
+            ctxOcr.rotate((rotationDeg * Math.PI) / 180);
+            ctxOcr.drawImage(img, -(swap ? oh : ow) / 2, -(swap ? ow : oh) / 2, swap ? oh : ow, swap ? ow : oh);
+            ctxOcr.restore();
+
             try {
-              const imgData = ctxGray.getImageData(0, 0, w, h);
-              const d = imgData.data;
-              // Compute simple luminance bounds for gentle contrast stretch
-              let minL = 255, maxL = 0;
-              for (let i = 0; i < d.length; i += 16) {
-                const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                if (l < minL) minL = l;
-                if (l > maxL) maxL = l;
-              }
-              const span = Math.max(maxL - minL, 30);
-              for (let i = 0; i < d.length; i += 4) {
-                let l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                l = ((l - minL) / span) * 255;
-                // Gentle S-curve boost to keep thermal receipt text crisp
-                l = l < 135 ? Math.max(0, l * 0.72) : Math.min(255, 135 + (l - 135) * 1.35);
-                d[i] = d[i + 1] = d[i + 2] = l;
-              }
-              ctxGray.putImageData(imgData, 0, 0);
+              enhanceReceiptCanvas(cOcr, filterMode);
             } catch (_) {}
 
             resolve({
               cleanDataUrl,
               base64: cleanDataUrl.split(',')[1],
-              ocrCanvas: cGray
+              ocrCanvas: cOcr
             });
           };
           img.src = reader.result;
@@ -5478,15 +5683,142 @@
       });
     }
 
-    // Engine A: Gemini AI Vision (Structured JSON extraction)
+    // Multi-currency OCR helpers (v36)
+    const OCR_ZERO_DEC_CURRENCIES = new Set(['IDR', 'JPY', 'KRW', 'VND']);
+    let ocrDetectedCurrency = 'IDR';
+
+    function isOcrZeroDec(cur) {
+      return OCR_ZERO_DEC_CURRENCIES.has(String(cur || 'IDR').toUpperCase());
+    }
+
+    function normalizeOcrCurrency(code) {
+      const c = String(code || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+      if (c.length === 3 && (fxState.rates?.[c] || DEFAULT_FX_RATES[c] || CURRENCY_SYMBOLS[c])) return c;
+      return 'IDR';
+    }
+
+    function normalizeOcrMetode(m) {
+      const s = String(m || '').trim().toLowerCase();
+      if (/qris|paynow|duitnow|promptpay|alipay|wechat|gopay|ovo|dana|shopeepay|grabpay|e-?wallet|tng/.test(s)) return 'QRIS';
+      if (/transfer|debit|credit|kredit|card|kartu|visa|master|amex|apple\s*pay|google\s*pay|nets|eftpos|edc|va\b/.test(s)) return 'Transfer/Debit';
+      return 'Cash';
+    }
+
+    function getOcrCurrency() {
+      return normalizeOcrCurrency($('ocrResCurrency')?.value || ocrDetectedCurrency || 'IDR');
+    }
+
+    function roundOcrAmount(val, cur) {
+      const n = Math.max(Number(val) || 0, 0);
+      return isOcrZeroDec(cur) ? Math.round(n) : Math.round(n * 100) / 100;
+    }
+
+    function formatOcrInputVal(val, cur) {
+      const n = roundOcrAmount(val, cur);
+      if (!n) return '';
+      if (isOcrZeroDec(cur)) return Math.round(n).toLocaleString('id-ID');
+      return Math.abs(n - Math.round(n)) < 0.001 ? String(Math.round(n)) : n.toFixed(2);
+    }
+
+    function parseOcrAmount(raw, cur) {
+      const s = String(raw || '').trim();
+      if (!s) return 0;
+      const code = String(cur || 'IDR').toUpperCase();
+      if (isOcrZeroDec(code)) {
+        const cleaned = s.replace(/[.,]00$/, '').replace(/[^\d]/g, '');
+        return parseInt(cleaned, 10) || 0;
+      }
+      // Decimal currency (USD, SGD, MYR, EUR, GBP, THB, etc.)
+      let numStr = s.replace(/[^\d.,]/g, '');
+      if (!numStr) return 0;
+      const lastDot = numStr.lastIndexOf('.');
+      const lastComma = numStr.lastIndexOf(',');
+      if (lastDot !== -1 && lastComma !== -1) {
+        if (lastComma > lastDot) {
+          // European: 1.234,56
+          numStr = numStr.replace(/\./g, '').replace(',', '.');
+        } else {
+          // US/UK/SG/MY: 1,234.56
+          numStr = numStr.replace(/,/g, '');
+        }
+      } else if (lastComma !== -1) {
+        if (/,\d{1,2}$/.test(numStr)) numStr = numStr.replace(',', '.');
+        else numStr = numStr.replace(/,/g, '');
+      } else if (lastDot !== -1) {
+        if (!/\.\d{1,2}$/.test(numStr) && /\.\d{3}$/.test(numStr)) {
+          numStr = numStr.replace(/\./g, '');
+        }
+      }
+      const val = parseFloat(numStr) || 0;
+      return Math.max(Math.round(val * 100) / 100, 0);
+    }
+
+    function formatOcrMoney(val, cur) {
+      const code = String(cur || 'IDR').toUpperCase();
+      return code === 'IDR' ? formatRp(val) : formatForeignShort(val, code);
+    }
+
+    function populateOcrCurrencySelect(selectedCode = 'IDR') {
+      const sel = $('ocrResCurrency');
+      if (!sel) return;
+      const allCodes = Object.keys(fxState.rates || DEFAULT_FX_RATES).sort();
+      const ordered = [
+        ...POPULAR_CURRENCIES.filter(c => allCodes.includes(c)),
+        ...allCodes.filter(c => !POPULAR_CURRENCIES.includes(c))
+      ];
+      const target = normalizeOcrCurrency(selectedCode);
+      if (!ordered.includes(target)) ordered.unshift(target);
+      sel.innerHTML = ordered.map(code => {
+        const sym = getCurrencySymbol(code);
+        const label = sym !== code ? `${code} (${sym})` : code;
+        return `<option value="${code}">${escapeHtml(label)}</option>`;
+      }).join('');
+      sel.value = target;
+    }
+
+    function syncOcrCurrencyUI() {
+      const cur = getOcrCurrency();
+      const sym = getCurrencySymbol(cur);
+      const lbl = $('ocrResTotalLabel');
+      const totInp = $('ocrResTotal');
+      if (lbl) lbl.textContent = `Total (${sym})`;
+      if (totInp) totInp.setAttribute('inputmode', isOcrZeroDec(cur) ? 'numeric' : 'decimal');
+
+      const hintBox = $('ocrFxConvertHint');
+      const valEl = $('ocrFxConvertValue');
+      const rateEl = $('ocrFxConvertRate');
+      if (hintBox && valEl && rateEl) {
+        if (cur === 'IDR') {
+          hintBox.classList.add('hidden');
+        } else {
+          const totalVal = parseOcrAmount($('ocrResTotal')?.value || '', cur);
+          const idrTotal = convertToIdr(totalVal, cur);
+          const unitRate = getIdrPerUnit(cur);
+          const col = getCurrencyColor(cur);
+          hintBox.style.backgroundColor = col.bg;
+          hintBox.style.color = col.fg;
+          hintBox.style.borderColor = col.border;
+          valEl.textContent = totalVal > 0
+            ? `≈ ${formatRp(idrTotal)} (${formatForeignShort(totalVal, cur)})`
+            : `Struk mata uang ${cur} • otomatis konversi ke IDR`;
+          rateEl.textContent = unitRate > 0 ? `1 ${cur} = ${formatRp(unitRate)}` : '';
+          hintBox.classList.remove('hidden');
+        }
+      }
+      updateOcrMathBanner();
+    }
+
+    // Engine A: Gemini AI Vision (Structured JSON extraction — Indonesia & International receipts)
     async function runGeminiVisionOcr(base64Jpeg, apiKey) {
-      const promptText = `Ekstrak informasi dari struk belanja / bukti bayar ini menjadi JSON murni (tanpa markdown/backticks) dengan format:
-{"merchant":"nama toko singkat","total":0,"taxPct":0,"discountPct":0,"metode":"Cash|QRIS|Transfer","date":"YYYY-MM-DD atau kosong","items":[{"name":"nama item","qty":1,"unitPrice":0}],"rawSummary":"ringkasan singkat"}
+      const promptText = `Ekstrak informasi dari struk belanja / nota / bukti bayar ini (dari negara dan bahasa apa saja, termasuk Indonesia, Inggris, Jepang, Korea, Mandarin, Thailand, Eropa, Timur Tengah, dll.) menjadi JSON murni (tanpa markdown/backticks) dengan format:
+{"merchant":"nama toko singkat","currency":"IDR","total":0,"taxPct":0,"discountPct":0,"metode":"Cash|QRIS|Transfer/Debit","date":"YYYY-MM-DD atau kosong","items":[{"name":"nama item","qty":1,"unitPrice":0}],"rawSummary":"ringkasan singkat"}
 Aturan:
-- Semua nominal dalam angka integer Rupiah (tanpa Rp/titik/koma).
-- Jika harga di struk adalah harga total untuk qty>1, hitung unitPrice = Math.round(lineTotal / qty).
-- taxPct dan discountPct dalam persen angka (misal 11 untuk PPN 11%, 0 jika tidak ada). Jika pajak/diskon berupa nominal Rp, konversi ke persen terhadap subtotal (bulatkan 1 desimal).
-- metode hanya salah satu dari: "Cash", "QRIS", "Transfer". Default "Cash" jika tidak jelas.`;
+- currency adalah kode ISO 3 huruf mata uang asli di struk (contoh: IDR, USD, SGD, MYR, JPY, KRW, EUR, GBP, AUD, THB, CNY, SAR, HKD, TWD, PHP, VND, INR). Default "IDR" jika tidak jelas.
+- Pertahankan nominal sesuai mata uang asli struk (JANGAN konversi ke Rupiah). Untuk IDR/JPY/KRW/VND gunakan bilangan bulat; untuk USD/SGD/MYR/EUR/GBP/THB/dll. pertahankan angka desimal (misal 12.5 atau 8.99), tanpa simbol mata uang atau pemisah ribuan.
+- Jika harga di struk adalah harga total untuk qty>1, hitung unitPrice = lineTotal / qty (bulatkan integer untuk IDR/JPY/KRW/VND, atau 2 desimal untuk mata uang berdesimal).
+- Jika nama toko/item dalam aksara non-Latin (Jepang/Korea/Mandarin/Thailand/Arab), boleh tetap sertakan terjemahan singkat di dalam kurung jika membantu.
+- taxPct (PPN/GST/SST/VAT/Sales Tax/Service/Tip) dan discountPct dalam persen angka (misal 11 untuk 11%, 0 jika tidak ada). Jika pajak/diskon berupa nominal, konversi ke persen terhadap subtotal (bulatkan 1 desimal).
+- metode hanya salah satu dari: "Cash" (tunai), "QRIS" (QRIS/PayNow/DuitNow/PromptPay/Alipay/WeChat/GrabPay/e-wallet), atau "Transfer/Debit" (Visa/Mastercard/Amex/Debit/Credit/Card/Apple Pay/NETS/EFTPOS/Transfer). Default "Cash" jika tidak jelas.`;
 
       const { data, provider, model } = await callGeminiGenerateContent(apiKey, {
         contents: [{
@@ -5500,23 +5832,25 @@ Aturan:
           temperature: 0.1,
           responseMimeType: 'application/json'
         }
-      });
+      }, { timeoutMs: 25000 });
       const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const cleaned = txt.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
       const parsed = JSON.parse(cleaned);
+      const currency = normalizeOcrCurrency(parsed.currency);
       const shortProv = provider.id === 'vertex' ? 'Vertex' : 'AI Vision';
       return {
         merchant: String(parsed.merchant || '').trim(),
-        total: Math.max(Math.round(Number(parsed.total) || 0), 0),
+        currency,
+        total: roundOcrAmount(parsed.total, currency),
         taxPct: Math.max(Number(parsed.taxPct) || 0, 0),
         discountPct: Math.min(Math.max(Number(parsed.discountPct) || 0, 0), 100),
-        metode: ['Cash', 'QRIS', 'Transfer'].includes(parsed.metode) ? parsed.metode : 'Cash',
+        metode: normalizeOcrMetode(parsed.metode),
         date: /^\d{4}-\d{2}-\d{2}$/.test(parsed.date || '') ? parsed.date : '',
         items: Array.isArray(parsed.items) ? parsed.items
           .map(it => ({
             name: String(it.name || '').trim(),
             qty: Math.max(parseInt(it.qty, 10) || 1, 1),
-            unitPrice: Math.max(Math.round(Number(it.unitPrice) || 0), 0)
+            unitPrice: roundOcrAmount(it.unitPrice, currency)
           }))
           .filter(it => it.name && it.unitPrice > 0) : [],
         rawText: parsed.rawSummary ? `${parsed.rawSummary}\n\n${cleaned}` : cleaned,
@@ -5661,6 +5995,13 @@ Aturan:
             }
           }
         });
+        // PSM 6 (single uniform block of text) prevents Tesseract from splitting left item & right price columns!
+        try {
+          await worker.setParameters({
+            tessedit_pageseg_mode: '6',
+            preserve_interword_spaces: '1'
+          });
+        } catch (_) {}
         ocrOfflineState = 'ready';
         if (!prefs.ocrOfflineReady) { prefs.ocrOfflineReady = true; savePrefs(); }
         syncOcrSettingsUI();
@@ -5669,152 +6010,686 @@ Aturan:
       return ocrWorkerPromise;
     }
 
-    // Smart Indonesian receipt text parser for offline OCR output
-    function parseReceiptRawText(rawText) {
-      const lines = String(rawText || '')
-        .split(/\r?\n/)
-        .map(l => l.replace(/\s+/g, ' ').trim())
-        .filter(Boolean);
-
-      const parseRpNum = s => {
-        if (!s) return 0;
-        // Strip currency prefix and handle Indonesian thousand separators (e.g. 45.000 or 45,000)
-        const clean = String(s).replace(/rp\.?/gi, '').replace(/\s+/g, '').replace(/,00$|\.00$/, '');
-        const digits = clean.replace(/[^\d]/g, '');
-        const val = parseInt(digits, 10) || 0;
-        return (val >= 100 && val <= 500000000) ? val : 0;
+    // Reconstruct visual rows from Tesseract word bounding boxes so left item & right price ALWAYS stay on one line
+    function reconstructReceiptLinesFromOcrData(data) {
+      const rawWords = [];
+      const pushWord = w => {
+        if (!w || !w.bbox) return;
+        const txt = String(w.text || '').trim();
+        if (!txt) return;
+        const { x0, y0, x1, y1 } = w.bbox;
+        const bw = x1 - x0;
+        const bh = y1 - y0;
+        if (bw <= 0 || bh <= 0) return;
+        // Skip tiny speck noise unless it's a digit or meaningful symbol
+        if ((w.confidence ?? 60) < 12 && !/[0-9a-zA-Z]/.test(txt)) return;
+        rawWords.push({ text: txt, x0, y0, x1, y1, yMid: (y0 + y1) / 2, h: bh, conf: w.confidence ?? 60 });
       };
 
-      // Guess merchant from top 1-3 non-numeric header lines
+      if (Array.isArray(data?.words) && data.words.length) {
+        data.words.forEach(pushWord);
+      } else if (Array.isArray(data?.lines) && data.lines.length) {
+        data.lines.forEach(ln => (ln.words || []).forEach(pushWord));
+      } else if (Array.isArray(data?.blocks) && data.blocks.length) {
+        data.blocks.forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(ln => (ln.words || []).forEach(pushWord))));
+      }
+
+      if (rawWords.length < 3) {
+        return String(data?.text || '').split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      }
+
+      // Estimate median word height for adaptive row tolerance
+      const heights = rawWords.map(w => w.h).sort((a, b) => a - b);
+      const medH = Math.max(10, Math.min(72, heights[Math.floor(heights.length * 0.5)] || 22));
+      const yTol = medH * 0.62;
+
+      // Sort top-to-bottom, then left-to-right
+      rawWords.sort((a, b) => (a.yMid - b.yMid) || (a.x0 - b.x0));
+
+      const rows = [];
+      for (const w of rawWords) {
+        let bestRow = null;
+        let bestDist = Infinity;
+        // Check last few rows (handles slight receipt tilt gracefully)
+        for (let r = rows.length - 1; r >= Math.max(0, rows.length - 4); r--) {
+          const row = rows[r];
+          const overlap = Math.min(w.y1, row.y1) - Math.max(w.y0, row.y0);
+          const minH = Math.min(w.h, row.avgH);
+          const dist = Math.abs(w.yMid - row.avgY);
+          if (dist <= yTol || (minH > 0 && overlap / minH >= 0.42)) {
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestRow = row;
+            }
+          }
+        }
+        if (bestRow) {
+          bestRow.words.push(w);
+          const cnt = bestRow.words.length;
+          bestRow.avgY = ((bestRow.avgY * (cnt - 1)) + w.yMid) / cnt;
+          bestRow.avgH = ((bestRow.avgH * (cnt - 1)) + w.h) / cnt;
+          bestRow.y0 = Math.min(bestRow.y0, w.y0);
+          bestRow.y1 = Math.max(bestRow.y1, w.y1);
+        } else {
+          rows.push({ words: [w], avgY: w.yMid, avgH: w.h, y0: w.y0, y1: w.y1 });
+        }
+      }
+
+      rows.sort((a, b) => a.avgY - b.avgY);
+
+      return rows.map(row => {
+        row.words.sort((a, b) => a.x0 - b.x0);
+        let out = '';
+        for (let i = 0; i < row.words.length; i++) {
+          const cur = row.words[i];
+          if (i > 0) {
+            const gap = cur.x0 - row.words[i - 1].x1;
+            out += gap > medH * 1.15 ? '   ' : ' ';
+          }
+          out += cur.text;
+        }
+        return out.trim();
+      }).filter(Boolean);
+    }
+
+    // Smart Indonesian & International receipt parser (supports IDR + foreign currencies & decimal prices)
+    function parseReceiptRawText(rawText, prebuiltLines = null) {
+      const rawLines = (Array.isArray(prebuiltLines) && prebuiltLines.length)
+        ? prebuiltLines.map(l => String(l || '').trim()).filter(Boolean)
+        : String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      // Detect receipt currency from symbols, ISO codes, tax terms & price patterns
+      const detectReceiptCurrency = arr => {
+        const text = arr.join('\n');
+        const upper = text.toUpperCase();
+        const scores = {};
+        const add = (code, pts) => { scores[code] = (scores[code] || 0) + pts; };
+
+        // Explicit ISO codes
+        const isoChecks = [
+          ['IDR', /\b(IDR|RUPIAH)\b/g, 8],
+          ['SGD', /\b(SGD)\b/g, 8],
+          ['MYR', /\b(MYR|RINGGIT)\b/g, 8],
+          ['USD', /\b(USD)\b/g, 8],
+          ['EUR', /\b(EUR|EURO)\b/g, 8],
+          ['GBP', /\b(GBP|STERLING)\b/g, 8],
+          ['AUD', /\b(AUD)\b/g, 8],
+          ['CAD', /\b(CAD)\b/g, 8],
+          ['NZD', /\b(NZD)\b/g, 8],
+          ['HKD', /\b(HKD)\b/g, 8],
+          ['TWD', /\b(TWD|NTD)\b/g, 8],
+          ['JPY', /\b(JPY|YEN)\b/g, 8],
+          ['KRW', /\b(KRW|WON)\b/g, 8],
+          ['THB', /\b(THB|BAHT)\b/g, 8],
+          ['CNY', /\b(CNY|RMB|YUAN)\b/g, 8],
+          ['CHF', /\b(CHF)\b/g, 8],
+          ['SAR', /\b(SAR|RIYAL)\b/g, 8],
+          ['AED', /\b(AED|DIRHAM)\b/g, 8],
+          ['PHP', /\b(PHP|PESO)\b/g, 8],
+          ['VND', /\b(VND|DONG)\b/g, 8],
+          ['INR', /\b(INR|RUPEE)\b/g, 8]
+        ];
+        for (const [code, re, pts] of isoChecks) {
+          const hits = upper.match(re);
+          if (hits) add(code, Math.min(hits.length, 3) * pts);
+        }
+
+        // Currency symbols
+        if (/(?:^|[\s:(])rp\.?\s*\d/i.test(text)) add('IDR', 10);
+        if (/\b(?:s\$|sg\$)\s*\d/i.test(text)) add('SGD', 10);
+        if (/(?:^|[\s:(])rm\s*\d/i.test(text)) add('MYR', 10);
+        if (/\bus\$\s*\d/i.test(text)) add('USD', 10);
+        if (/\b(?:a\$|au\$)\s*\d/i.test(text)) add('AUD', 10);
+        if (/\b(?:c\$|ca\$)\s*\d/i.test(text)) add('CAD', 10);
+        if (/\bhk\$\s*\d/i.test(text)) add('HKD', 10);
+        if (/\bnt\$\s*\d/i.test(text)) add('TWD', 10);
+        if (/€\s*\d|\d\s*€/.test(text)) add('EUR', 10);
+        if (/£\s*\d/.test(text)) add('GBP', 10);
+        if (/₩\s*\d/.test(text)) add('KRW', 10);
+        if (/฿\s*\d|\d\s*฿/.test(text)) add('THB', 10);
+        if (/₫\s*\d|\d\s*₫/.test(text)) add('VND', 10);
+        if (/₱\s*\d/.test(text)) add('PHP', 10);
+        if (/₹\s*\d/.test(text)) add('INR', 10);
+        if (/¥\s*\d/.test(text)) {
+          if (/CNY|RMB|CHINA|BEIJING|SHANGHAI/i.test(upper)) add('CNY', 9);
+          else add('JPY', 9);
+        }
+
+        // Country, tax & local payment clues
+        if (/\b(PPN|PB\s*-?1|NPWP|TUNAI|KEMBALI|KEMBALIAN|QRIS|INDOMARET|ALFAMART|ALFAMIDI|TERIMA\s+KASIH)\b/i.test(text)) add('IDR', 7);
+        if (/\b(SINGAPORE|PAYNOW|NETS|GST\s*REG|UEN\b)\b/i.test(text)) add('SGD', 7);
+        if (/\b(MALAYSIA|SDN\.?\s*BHD\.?|DUITNOW|SST\b|KUALA\s+LUMPUR|SELANGOR|PENANG|JOHOR)\b/i.test(text)) add('MYR', 7);
+        if (/\b(SALES\s+TAX|STATE\s+TAX|GRATUITY|TIP\s+GUIDE|USA\b|UNITED\s+STATES)\b/i.test(text)) add('USD', 6);
+        if (/\b(AUSTRALIA|ABN\b|EFTPOS|SYDNEY|MELBOURNE|BRISBANE)\b/i.test(text)) add('AUD', 6);
+        if (/\b(UNITED\s+KINGDOM|LONDON|MANCHESTER|VAT\s*NO\.?\s*GB)\b/i.test(text)) add('GBP', 6);
+        if (/\b(MWST|UST\b|TVA\b|IVA\b|BETRAG|SUMME|GESAMT|TOTAL\s+TTC|PARIS|BERLIN|AMSTERDAM|MADRID|ROMA)\b/i.test(text)) add('EUR', 6);
+        if (/\b(THAILAND|BANGKOK|PROMPTPAY|PHUKET)\b/i.test(text)) add('THB', 6);
+        if (/\b(TOKYO|OSAKA|KYOTO|SHIBUYA|SHINJUKU|JAPAN)\b/i.test(text)) add('JPY', 6);
+        if (/\b(SEOUL|BUSAN|KOREA)\b/i.test(text)) add('KRW', 6);
+        if (/\b(CGST|SGST|IGST|INDIA)\b/i.test(text)) add('INR', 6);
+        if (/\b(DUBAI|ABU\s+DHABI|UAE\b)\b/i.test(text)) add('AED', 6);
+
+        // Generic '$' sign (not preceded by S/A/C/HK/NT/US)
+        const bareDollarCount = (text.match(/(?<![A-Za-z])\$\s*\d/g) || []).length;
+        if (bareDollarCount > 0) {
+          if (scores.SGD) add('SGD', 5);
+          else if (scores.AUD) add('AUD', 5);
+          else if (scores.CAD) add('CAD', 5);
+          else if (scores.HKD) add('HKD', 5);
+          else if (scores.TWD) add('TWD', 5);
+          else add('USD', 6);
+        }
+
+        // Check decimal vs Indonesian thousand-separator signature if still tied/empty
+        const decPrices = (text.match(/\b\d{1,4}[.,]\d{2}\b/g) || []).filter(x => !/[.,]00$/.test(x)).length;
+        const idrThousands = (text.match(/\b\d{1,3}\.\d{3}(?:\.\d{3})?\b/g) || []).length;
+        if (Object.keys(scores).length === 0) {
+          if (decPrices >= 2 && idrThousands === 0 && /\b(TAX|SUBTOTAL|CHANGE|CASH|VISA|MASTERCARD|RECEIPT|THANK\s+YOU)\b/i.test(text)) {
+            if (/\bGST\b/i.test(text)) add('SGD', 4);
+            else if (/\bVAT\b/i.test(text)) add('EUR', 4);
+            else add('USD', 4);
+          } else {
+            return 'IDR';
+          }
+        }
+
+        let best = 'IDR';
+        let bestScore = 0;
+        for (const [code, sc] of Object.entries(scores)) {
+          if (sc > bestScore) { bestScore = sc; best = code; }
+        }
+        return bestScore > 0 ? best : 'IDR';
+      };
+
+      const detectedCurrency = detectReceiptCurrency(rawLines);
+      const isZeroDec = isOcrZeroDec(detectedCurrency);
+
+      // Fix OCR character confusion ONLY inside candidate price/number strings (never product names)
+      const fixNumericOcr = token => {
+        if (!token) return '';
+        let t = String(token).trim();
+        t = t.replace(/^(?:rp\.?|idr|us\$|sg\$|s\$|rm|myr|usd|sgd|eur|gbp|aud|cad|hk\$|nt\$|a\$|c\$|chf|sar|aed|thb|jpy|krw|cny|php|vnd|inr|[€£¥₩฿₫₱₹$])\s*/i, '')
+          .replace(/\s*(?:,-|\/-|[€£¥₩฿₫₱₹])$/g, '')
+          .trim();
+        const core = t.replace(/[\s.,()\-–]/g, '');
+        if (!core) return '';
+        const digitCount = (core.match(/\d/g) || []).length;
+        if (digitCount === 0 || (digitCount / core.length < 0.45 && !/[.,][oO0D]{2,3}$/.test(t))) return '';
+        return t
+          .replace(/[oODQ]/g, '0')
+          .replace(/[lI|!]/g, '1')
+          .replace(/[sS]/g, '5')
+          .replace(/B/g, '8')
+          .replace(/[zZ]/g, '2');
+      };
+
+      const parsePriceToken = (rawToken, { allowSmall = false } = {}) => {
+        const rawStr = String(rawToken || '');
+        if (/[\/:%]/.test(rawStr)) return 0;
+        const fixed = fixNumericOcr(rawStr);
+        if (!fixed) return 0;
+        const isNeg = /^\s*[-–(]/.test(rawStr);
+        let s = fixed.replace(/[()\-–\s]/g, '');
+        if (/^08\d{7,}$/.test(s.replace(/[.,]/g, ''))) return 0;
+
+        const hasCurSym = /(?:rp\.?|idr|rm|s\$|sg\$|us\$|a\$|c\$|hk\$|nt\$|[€£¥₩฿₫₱₹$])/i.test(rawStr);
+
+        if (isZeroDec) {
+          s = s.replace(/([.,]00)$/, '');
+          const hasSep = /[.,]/.test(s);
+          if (hasSep && /^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(s)) return 0;
+          const digits = s.replace(/[^\d]/g, '');
+          if (!digits || digits.length > 9) return 0;
+          const val = parseInt(digits, 10) || 0;
+          if (!hasSep && !hasCurSym && val >= 2020 && val <= 2035) return 0;
+          const minVal = detectedCurrency === 'JPY'
+            ? (allowSmall || hasCurSym ? 10 : 50)
+            : (allowSmall ? 100 : (hasSep || hasCurSym ? 100 : 500));
+          if (val < minVal || val > 250000000) return 0;
+          return isNeg ? -val : val;
+        }
+
+        // Foreign decimal currency (USD, SGD, MYR, EUR, GBP, AUD, THB, etc.)
+        if (/^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(s)) return 0;
+        const lastDot = s.lastIndexOf('.');
+        const lastComma = s.lastIndexOf(',');
+        let normalized = s;
+        if (lastDot !== -1 && lastComma !== -1) {
+          if (lastComma > lastDot) normalized = s.replace(/\./g, '').replace(',', '.');
+          else normalized = s.replace(/,/g, '');
+        } else if (lastComma !== -1) {
+          if (/,\d{2}$/.test(s)) normalized = s.replace(',', '.');
+          else if (/,\d{3}$/.test(s)) normalized = s.replace(/,/g, '');
+          else return 0;
+        } else if (lastDot !== -1) {
+          if (/\.\d{2}$/.test(s)) normalized = s;
+          else if (/\.\d{3}$/.test(s)) normalized = s.replace(/\./g, '');
+          else return 0;
+        } else {
+          // Plain integer without decimal separator: only accept if prefixed by currency symbol or reasonable size
+          if (!hasCurSym && !allowSmall) return 0;
+        }
+
+        const val = Math.round((parseFloat(normalized) || 0) * 100) / 100;
+        if (!hasCurSym && Number.isInteger(val) && val >= 2020 && val <= 2035) return 0;
+        if (val < 0.05 || val > 500000) return 0;
+        return isNeg ? -val : val;
+      };
+
+      // Extract all price-like numbers from a line (with character index)
+      const findPriceTokens = line => {
+        const curPref = `(?:(?:rp\\.?|idr|us\\$|sg\\$|s\\$|rm|myr|usd|sgd|eur|gbp|aud|cad|hk\\$|nt\\$|a\\$|c\\$|chf|sar|aed|thb|jpy|krw|cny|php|vnd|inr|[€£¥₩฿₫₱₹$])\\s*)`;
+        const re = isZeroDec
+          ? new RegExp(`(?<![a-zA-Z0-9\\/:])([-(]?\\s*${curPref}?(?:[0-9oOlIsSB]{1,3}(?:[.,]\\s?[0-9oOlIsSB]{3})+|[0-9oOlIsSB]{1,3}\\s[0-9oOlIsSB]{3}(?:\\s[0-9oOlIsSB]{3})?|[0-9]{3,8})(?:[.,]00)?(?:\\s*,-)?\\)?)(?![a-zA-Z0-9\\/:%])`, 'gi')
+          : new RegExp(`(?<![a-zA-Z0-9\\/:])([-(]?\\s*(?:${curPref}(?:[0-9oOlIsSB]{1,3}(?:[.,][0-9oOlIsSB]{3})*(?:[.,][0-9oOlIsSB]{2})?|[0-9oOlIsSB]{1,6}(?:[.,][0-9oOlIsSB]{2})?)|(?:[0-9oOlIsSB]{1,3}(?:[.,][0-9oOlIsSB]{3})*|[0-9oOlIsSB]{1,5})[.,][0-9oOlIsSB]{2})(?:\\s*[€£¥₩฿₫₱₹])?\\)?)(?![a-zA-Z0-9\\/:%])`, 'gi');
+
+        const out = [];
+        let m;
+        while ((m = re.exec(line)) !== null) {
+          const val = parsePriceToken(m[1]);
+          if (val !== 0) {
+            out.push({ raw: m[1], val, abs: Math.abs(val), index: m.index, end: m.index + m[0].length });
+          }
+        }
+        return out;
+      };
+
+      // Helper to extract receipt date (YYYY-MM-DD) if present
+      const extractDateFromLines = arr => {
+        const monthMap = {
+          jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6,
+          jul: 7, agu: 8, agt: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12
+        };
+        for (const l of arr.slice(0, 14)) {
+          let m = l.match(/\b(202[0-9])[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+          if (m) {
+            const [, y, mo, da] = m;
+            if (+mo >= 1 && +mo <= 12 && +da >= 1 && +da <= 31) {
+              return `${y}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
+            }
+          }
+          m = l.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](202[0-9]|[2-3][0-9])\b/);
+          if (m) {
+            let [, a, b, y] = m;
+            if (y.length === 2) y = '20' + y;
+            let da = +a, mo = +b;
+            // Handle US MM/DD/YYYY when currency is USD and second number > 12 or USD format
+            if (detectedCurrency === 'USD' && da <= 12 && mo <= 31 && (mo > 12 || /\//.test(m[0]))) {
+              [mo, da] = [da, mo];
+            }
+            if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
+              return `${y}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
+            }
+          }
+          m = l.match(/\b(\d{1,2})\s+(jan|feb|mar|apr|mei|may|jun|jul|agu|agt|aug|sep|okt|oct|nov|des|dec)[a-z]*\s+(202[0-9]|[2-3][0-9])\b/i);
+          if (m) {
+            let [, da, monTxt, y] = m;
+            const mo = monthMap[monTxt.slice(0, 3).toLowerCase()];
+            if (y.length === 2) y = '20' + y;
+            if (mo && +da >= 1 && +da <= 31) {
+              return `${y}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
+            }
+          }
+          m = l.match(/\b(jan|feb|mar|apr|mei|may|jun|jul|agu|agt|aug|sep|okt|oct|nov|des|dec)[a-z]*\s+(\d{1,2}),?\s+(202[0-9]|[2-3][0-9])\b/i);
+          if (m) {
+            let [, monTxt, da, y] = m;
+            const mo = monthMap[monTxt.slice(0, 3).toLowerCase()];
+            if (y.length === 2) y = '20' + y;
+            if (mo && +da >= 1 && +da <= 31) {
+              return `${y}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
+            }
+          }
+        }
+        return '';
+      };
+
+      const isDividerLine = l => /^[\s\-=_*.:~+]{4,}$/.test(l);
+      const isTableHeaderLine = l => /(item|menu|barang|produk|nama|desc|description|ket|article)/i.test(l) && /(qty|jml|jumlah|harga|price|amt|amount|total|sub)/i.test(l);
+
+      const metaLineRe = /\b(jl\.?|jalan|gg\.?|gang|blok|rt\.?\s*\d|rw\.?\s*\d|kec\.?|kab\.?|kota|telp|tlp|tel\.?:|phone|wa\b|hp\.|npwp|uen\b|abn\b|gst\s*reg|vat\s*no|www\.|\.com|\.co\.id|\.sg|\.my|instagram|ig\s*:|kasir|cashier|operator|waiter|waitress|server|host|meja|table|no\.?\s*(?:nota|struk|order|trx|inv|ref|bill)|invoice|receipt|tax\s*invoice|bill\s*no|check\s*#|order\s*#|tgl|tanggal|date|waktu|time|jam|shift|terminal|station|customer|pelanggan|guest|member|poin|point|terima\s*kasih|thank\s*you|thanks|selamat\s*(?:datang|menikmati)|wifi|password|barang\s*yang\s*sudah|follow\s*us|powered\s*by|dicetak|print|copy|reprint|dine\s*in|take\s*away|takeaway|to\s*go|pesanan|antrian|queue|sdn\.?\s*bhd\.?|pte\.?\s*ltd\.?|inc\.?|llc\b)\b/i;
+
+      const grandTotalRe = /\b(grand\s*total|total\s*bayar|total\s*belanja|total\s*tagihan|total\s*pembayaran|total\s*transaksi|total\s*akhir|total\s*nett|nett?\s*total|jumlah\s*bayar|tagihan|amount\s*due|total\s*due|balance\s*due|total\s*to\s*pay|to\s*pay|total\s*incl|total\s*amount|total\s*ttc|gesamt|summe|betrag|a\s*payer)\b/i;
+      const plainTotalRe = /^(?:total|jumlah|nett|netto|balance)\b/i;
+      const nonMoneyTotalRe = /\b(total\s*(?:item|items|qty|pcs|barang|produk|menu|diskon|discount|hemat|potongan|pajak|ppn|tax|gst|vat|kembalian|savings?|saved)|jml\s*item|qty\s*total|items?\s*sold|item\s*count)\b/i;
+      const subtotalRe = /\b(sub\s*[- ]?\s*total|harga\s*jual|total\s*harga|jumlah\s*harga|sub\s*jumlah|dpp|net\s*amount|total\s*excl)\b/i;
+      const taxRe = /\b(ppn|pb\s*-?\s*1|pajak|tax|sales\s*tax|state\s*tax|rest\s*tax|gst|sst|vat|hst|cgst|sgst|mwst|tva|iva|service|servis|sc\b|svc\s*chg|service\s*charge|biaya\s*layanan|layanan|biaya\s*admin|admin\s*fee|tip|gratuity|ongkir|delivery|packaging|bungkus|levy)\b/i;
+      const discRe = /\b(diskon|discount|disc\.?|potongan|voucher|promo|cashback|kupon|coupon|rebate|off\b|member\s*disc)\b/i;
+      const infoHematRe = /\b(anda\s*hemat|total\s*hemat|hemat\s*anda|you\s*saved?|total\s*savings?)\b/i;
+      const paymentRe = /\b(tunai|cash|bayar|dibayar|uang\s*tunai|kembali|kembalian|change|change\s*due|tendered|qris|gopay|ovo|dana|shopeepay|linkaja|paynow|duitnow|promptpay|grabpay|alipay|wechat|tng|touch\s*n\s*go|debit|kredit|credit|kartu|card|visa|mastercard|amex|contactless|apple\s*pay|google\s*pay|nets|eftpos|bca|mandiri|bni|bri|edc|transfer|non\s*tunai|e-?wallet|payment|paid|rounding|pembulatan)\b/i;
+      const anySummaryRe = l => nonMoneyTotalRe.test(l) || grandTotalRe.test(l) || plainTotalRe.test(l) || subtotalRe.test(l) || taxRe.test(l) || discRe.test(l) || infoHematRe.test(l) || paymentRe.test(l);
+
+      // Clean out divider lines while noting table header index
+      const lines = [];
+      let tableHeaderIdx = -1;
+      for (const l of rawLines) {
+        if (isDividerLine(l)) continue;
+        if (tableHeaderIdx === -1 && isTableHeaderLine(l)) {
+          tableHeaderIdx = lines.length;
+        }
+        lines.push(l);
+      }
+
+      // Guess merchant from top lines before table header / prices
       let merchant = '';
-      for (const l of lines.slice(0, 4)) {
-        if (l.length >= 3 && /[a-zA-Z]{3,}/.test(l) && !/^(jl\.|jalan|telp|no\.|tgl|date|kasir|struk|nota|receipt)/i.test(l)) {
-          merchant = l.replace(/[^a-zA-Z0-9 &'.\-/]/g, '').trim().slice(0, 40);
+      const headerLimit = tableHeaderIdx > 0 ? Math.min(tableHeaderIdx, 6) : Math.min(lines.length, 5);
+      for (let i = 0; i < headerLimit; i++) {
+        const l = lines[i];
+        if (l.length < 3 || l.length > 48) continue;
+        if (!/[a-zA-Z]{3,}/.test(l)) continue;
+        if (metaLineRe.test(l) || anySummaryRe(l) || isTableHeaderLine(l)) continue;
+        if (/^(struk|nota|bon|kuitansi|kwitansi|receipt|tax\s*invoice|pt\.|cv\.)\b/i.test(l)) continue;
+        if (findPriceTokens(l).length > 0) continue;
+        merchant = l.replace(/[^a-zA-Z0-9 &'.\-/]/g, '').replace(/\s+/g, ' ').trim().slice(0, 42);
+        if (merchant.length >= 3) break;
+      }
+
+      // Detect payment method across whole receipt
+      const fullLower = lines.join(' ').toLowerCase();
+      let metode = 'Cash';
+      if (/qris|gopay|ovo|dana|shopeepay|linkaja|paynow|duitnow|promptpay|grabpay|alipay|wechat|e-?wallet|tng/.test(fullLower)) metode = 'QRIS';
+      else if (/debit|kredit|credit|visa|mastercard|amex|contactless|apple\s*pay|google\s*pay|nets|eftpos|bca|mandiri|bni|bri|transfer|va\b|edc|non\s*tunai|\bcard\b/.test(fullLower)) metode = 'Transfer/Debit';
+
+      const detectedDate = extractDateFromLines(lines);
+
+      // Locate where the Summary/Footer section begins
+      let footerStartIdx = lines.length;
+      for (let i = Math.max(tableHeaderIdx + 1, 0); i < lines.length; i++) {
+        const l = lines[i];
+        if (subtotalRe.test(l) || grandTotalRe.test(l) || plainTotalRe.test(l) || paymentRe.test(l)) {
+          footerStartIdx = i;
           break;
         }
       }
 
-      // Detect payment method
-      const fullLower = lines.join(' ').toLowerCase();
-      let metode = 'Cash';
-      if (/qris|gopay|ovo|dana|shopeepay|linkaja/.test(fullLower)) metode = 'QRIS';
-      else if (/debit|kredit|credit|bca|mandiri|bni|bri|transfer|va\b|edc/.test(fullLower)) metode = 'Transfer';
+      // Helper: clean item name
+      const cleanItemName = raw => {
+        return String(raw || '')
+          .replace(/^\s*\d{1,2}\s*[.)]\s+/, '')
+          .replace(/^\s*[-*•+]+\s*/, '')
+          .replace(/\s+(?:pcs|pc|ea|each|porsi|cup|btl|botol|box|bks|pack|pkt|kg|gr|g|ltr|ml|unit|bh|buah|lsn|pax|set)\.?\s*$/i, '')
+          .replace(/[\s\-*.:@xX]+$/, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      };
 
+      const isValidItemName = name => {
+        if (!name || name.length < 2) return false;
+        if (!/[a-zA-Z]{2,}/.test(name)) return false;
+        if (metaLineRe.test(name) || isTableHeaderLine(name)) return false;
+        if (/^(qty|jml|pcs|item|items|harga|price|total|subtotal|tunai|cash|kembali|change|ppn|tax|gst|sst|vat|pajak|service|diskon|disc|discount|qris|debit|credit|visa|mastercard|bayar|paid|balance)$/i.test(name)) return false;
+        return true;
+      };
+
+      const minUnit = isZeroDec ? (detectedCurrency === 'JPY' ? 10 : 100) : 0.05;
+      const mathTol = ref => isZeroDec ? Math.max(100, ref * 0.03) : Math.max(0.05, ref * 0.03);
+
+      // Stage 1: Parse items in body section (before footerStartIdx)
+      const items = [];
+      const bodyStart = tableHeaderIdx >= 0 ? tableHeaderIdx + 1 : 0;
+      let pendingName = '';
+      let inlineItemDisc = 0;
+
+      for (let i = bodyStart; i < footerStartIdx; i++) {
+        const l = lines[i];
+        if (metaLineRe.test(l) || isTableHeaderLine(l) || nonMoneyTotalRe.test(l)) {
+          pendingName = '';
+          continue;
+        }
+
+        const prices = findPriceTokens(l);
+
+        if ((discRe.test(l) || /^\s*[-–(]\s*(?:rp\.?|rm|s\$|us\$|[€£¥₩฿₫₱₹$])?\s*\d/i.test(l)) && prices.length > 0) {
+          const discAmt = prices[prices.length - 1].abs;
+          if (discAmt > 0) inlineItemDisc += discAmt;
+          pendingName = '';
+          continue;
+        }
+
+        if (taxRe.test(l)) {
+          pendingName = '';
+          continue;
+        }
+
+        if (prices.length === 0) {
+          const cand = cleanItemName(l);
+          if (isValidItemName(cand) && !/\b\d{1,2}[:/]\d{2}\b/.test(l) && !/^\d{6,}$/.test(l.replace(/\s+/g, ''))) {
+            pendingName = cand;
+          } else {
+            pendingName = '';
+          }
+          continue;
+        }
+
+        const lastP = prices[prices.length - 1];
+        const firstP = prices[0];
+        const beforeFirst = l.slice(0, firstP.index).trim();
+        const beforeLast = l.slice(0, lastP.index).trim();
+
+        const qtyOnlyLineRe = /^(?:(\d{1,2})\s*(?:pcs|pc|ea|each|porsi|cup|btl|box|bks|pack|unit|bh|pax)?\s*[xX*@]?\s*|x\s*(\d{1,2})\s*@?\s*)$/i;
+        const beforeFirstNoUnit = beforeFirst.replace(/\b(?:pcs|pc|ea|each|porsi|cup|btl|botol|box|bks|pack|pkt|unit|bh|buah|pax)\b\.?/gi, '').trim();
+
+        if (pendingName && (beforeFirstNoUnit === '' || qtyOnlyLineRe.test(beforeFirstNoUnit) || /^@$/.test(beforeFirstNoUnit))) {
+          let qty = 1;
+          const qm = beforeFirstNoUnit.match(/(\d{1,2})/);
+          if (qm) qty = Math.max(1, Math.min(99, parseInt(qm[1], 10) || 1));
+
+          let unitPrice = 0;
+          if (prices.length >= 2) {
+            const pA = prices[prices.length - 2].abs;
+            const pB = prices[prices.length - 1].abs;
+            if (qty > 1 && Math.abs(qty * pA - pB) <= mathTol(pB)) {
+              unitPrice = pA;
+            } else if (qty === 1 && pA > 0 && pB > pA && Math.abs(pB / pA - Math.round(pB / pA)) < 0.02 && Math.round(pB / pA) <= 30) {
+              qty = Math.round(pB / pA);
+              unitPrice = pA;
+            } else {
+              unitPrice = roundOcrAmount(pB / qty, detectedCurrency);
+            }
+          } else {
+            const hasExplicitUnitSign = /[xX*@]\s*$/.test(beforeFirstNoUnit) || /\d\s*[xX*]\s*@?$/.test(beforeFirstNoUnit);
+            unitPrice = hasExplicitUnitSign ? roundOcrAmount(lastP.abs, detectedCurrency) : roundOcrAmount(lastP.abs / qty, detectedCurrency);
+          }
+          if (unitPrice >= minUnit) {
+            items.push({ name: pendingName.slice(0, 52), qty, unitPrice });
+          }
+          pendingName = '';
+          continue;
+        }
+
+        let qty = 1;
+        let unitPrice = 0;
+        let name = '';
+
+        if (prices.length >= 2) {
+          const pUnit = prices[prices.length - 2].abs;
+          const pTotal = prices[prices.length - 1].abs;
+          let leftPart = beforeFirst;
+
+          const endQtyM = leftPart.match(/(?:^|\s)(\d{1,2})\s*(?:pcs|pc|ea|each|porsi|cup|btl|box|bks|unit|bh|pax)?\s*[xX*@]?\s*$/i);
+          const startQtyM = leftPart.match(/^\s*(\d{1,2})\s*[xX*]\s+(.+)$/);
+          if (endQtyM && parseInt(endQtyM[1], 10) >= 1 && parseInt(endQtyM[1], 10) <= 50) {
+            qty = parseInt(endQtyM[1], 10);
+            leftPart = leftPart.slice(0, endQtyM.index).trim();
+          } else if (startQtyM && parseInt(startQtyM[1], 10) >= 1 && parseInt(startQtyM[1], 10) <= 50) {
+            qty = parseInt(startQtyM[1], 10);
+            leftPart = startQtyM[2].trim();
+          } else if (pUnit > 0 && pTotal >= pUnit && Math.abs(pTotal / pUnit - Math.round(pTotal / pUnit)) < 0.02 && Math.round(pTotal / pUnit) <= 30) {
+            qty = Math.round(pTotal / pUnit);
+          }
+
+          if (Math.abs(qty * pUnit - pTotal) <= mathTol(pTotal)) {
+            unitPrice = roundOcrAmount(pUnit, detectedCurrency);
+          } else {
+            unitPrice = roundOcrAmount(pTotal / qty, detectedCurrency);
+          }
+          name = cleanItemName(leftPart);
+        } else {
+          let leftPart = beforeLast;
+
+          const trailX1 = leftPart.match(/(?:^|\s)[xX*]\s*(\d{1,2})\s*$/);
+          const trailX2 = leftPart.match(/(?:^|\s)(\d{1,2})\s*[xX*@]\s*$/);
+          const trailParen = leftPart.match(/(?:^|\s)\((\d{1,2})\)\s*$/);
+          const trailUnit = leftPart.match(/(?:^|\s)(\d{1,2})\s*(?:pcs|pc|ea|each|porsi|cup|btl|box|bks|unit|bh|pax)\.?\s*$/i);
+          const trailBare = leftPart.match(/^(.+[a-zA-Z]{2,})\s{2,}(\d{1,2})\s*$/);
+          const leadX = leftPart.match(/^\s*(\d{1,2})\s*[xX*]\s+(.+)$/);
+          const leadBare = leftPart.match(/^\s*(\d{1,2})\s+([a-zA-Z].+)$/);
+
+          let isUnitPriceOnly = false;
+          if (trailX2) {
+            qty = Math.max(1, parseInt(trailX2[1], 10) || 1);
+            leftPart = leftPart.slice(0, trailX2.index).trim();
+            if (/[xX*@]\s*$/.test(beforeLast)) isUnitPriceOnly = true;
+          } else if (trailX1) {
+            qty = Math.max(1, parseInt(trailX1[1], 10) || 1);
+            leftPart = leftPart.slice(0, trailX1.index).trim();
+          } else if (trailParen) {
+            qty = Math.max(1, parseInt(trailParen[1], 10) || 1);
+            leftPart = leftPart.slice(0, trailParen.index).trim();
+          } else if (trailUnit) {
+            qty = Math.max(1, parseInt(trailUnit[1], 10) || 1);
+            leftPart = leftPart.slice(0, trailUnit.index).trim();
+          } else if (trailBare && parseInt(trailBare[2], 10) <= 30) {
+            qty = Math.max(1, parseInt(trailBare[2], 10) || 1);
+            leftPart = trailBare[1].trim();
+          } else if (leadX && parseInt(leadX[1], 10) <= 50) {
+            qty = Math.max(1, parseInt(leadX[1], 10) || 1);
+            leftPart = leadX[2].trim();
+          } else if (leadBare && parseInt(leadBare[1], 10) <= 30 && !/^\s*\d+[.)]/.test(leftPart)) {
+            qty = Math.max(1, parseInt(leadBare[1], 10) || 1);
+            leftPart = leadBare[2].trim();
+          }
+
+          name = cleanItemName(leftPart);
+          unitPrice = isUnitPriceOnly ? roundOcrAmount(lastP.abs, detectedCurrency) : roundOcrAmount(lastP.abs / qty, detectedCurrency);
+        }
+
+        if (isValidItemName(name) && unitPrice >= minUnit) {
+          items.push({ name: name.slice(0, 52), qty, unitPrice });
+        }
+        pendingName = '';
+      }
+
+      // Stage 2: Parse Summary / Footer numbers
       let grandTotal = 0;
       let subtotal = 0;
       let taxVal = 0;
       let taxPct = 0;
-      let discVal = 0;
+      let discVal = inlineItemDisc;
       let discPct = 0;
-      const items = [];
+      let cashPaid = 0;
+      let cashChange = 0;
+      let nonCashPaid = 0;
 
-      const ignoreLineRe = /(total|subtotal|sub\s*total|ppn|tax|pajak|service|servis|pb1|diskon|discount|disc|hemat|promo|voucher|tunai|cash|kembali|change|kembalian|qris|debit|bayar|payment|paid|nett|rounding|pembulatan|dpp|non\s*tunai|bca|mandiri|gopay|ovo|dana)/i;
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i];
+        if (nonMoneyTotalRe.test(l)) continue;
 
-      for (let idx = 0; idx < lines.length; idx++) {
-        const l = lines[idx];
-        // Find price token at end of line (e.g. 25.000, 12,500, Rp 45.000)
-        const priceMatches = [...l.matchAll(/(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,8})(?:[.,]00)?(?=\s*$|\s*[a-zA-Z]{0,2}$)/gi)];
-        const endPrice = priceMatches.length ? parseRpNum(priceMatches[priceMatches.length - 1][1]) : 0;
-
-        // Check percentage mention
+        const prices = findPriceTokens(l);
+        const endPrice = prices.length ? prices[prices.length - 1].abs : 0;
         const pctMatch = l.match(/(\d{1,2}(?:[.,]\d)?)\s*%/);
 
-        if (/(grand\s*total|total\s*bayar|total\s*belanja|total\s*harga|\btotal\b)/i.test(l) && !/sub\s*total/i.test(l)) {
+        if (subtotalRe.test(l)) {
+          if (endPrice > 0) subtotal = Math.max(subtotal, endPrice);
+          continue;
+        }
+        if (grandTotalRe.test(l) || (i >= footerStartIdx && plainTotalRe.test(l))) {
           if (endPrice > 0) grandTotal = Math.max(grandTotal, endPrice);
           continue;
         }
-        if (/sub\s*total/i.test(l)) {
-          if (endPrice > 0) subtotal = endPrice;
+        if (taxRe.test(l)) {
+          if (endPrice > 0) taxVal += endPrice;
+          else if (pctMatch) taxPct += parseFloat(pctMatch[1].replace(',', '.')) || 0;
           continue;
         }
-        if (/(ppn|pajak|tax|pb1|service|servis)/i.test(l)) {
-          if (pctMatch) taxPct = Math.max(taxPct, parseFloat(pctMatch[1].replace(',', '.')) || 0);
-          else if (endPrice > 0) taxVal += endPrice;
+        if (infoHematRe.test(l)) {
           continue;
         }
-        if (/(diskon|discount|disc|potongan|voucher|hemat)/i.test(l)) {
-          if (pctMatch) discPct = Math.max(discPct, parseFloat(pctMatch[1].replace(',', '.')) || 0);
-          else if (endPrice > 0) discVal += endPrice;
+        if (discRe.test(l) && i >= footerStartIdx) {
+          if (endPrice > 0) discVal += endPrice;
+          else if (pctMatch) discPct += parseFloat(pctMatch[1].replace(',', '.')) || 0;
           continue;
         }
-
-        // Line item detection:
-        // Pattern 1: "2 x Kopi Susu 36.000" or "Kopi Susu 2x18.000 36.000" or "Kopi Susu 25.000"
-        if (endPrice > 0 && !ignoreLineRe.test(l)) {
-          const beforePrice = l.slice(0, priceMatches[priceMatches.length - 1].index).trim();
-          let qty = 1;
-          let name = beforePrice;
-
-          // Pattern "2x 15.000" or "2 x @15.000" inside line
-          const qxInline = beforePrice.match(/(?:^|\s)(\d{1,2})\s*[xX*]\s*@?\s*(?:\d{1,3}(?:[.,]\d{3})+|\d{3,7})?/);
-          if (qxInline) {
-            qty = Math.max(parseInt(qxInline[1], 10) || 1, 1);
-            name = beforePrice.replace(qxInline[0], ' ').trim();
-          } else {
-            const leadQty = beforePrice.match(/^(\d{1,2})\s+([a-zA-Z].*)$/);
-            if (leadQty && parseInt(leadQty[1], 10) <= 30) {
-              qty = parseInt(leadQty[1], 10);
-              name = leadQty[2].trim();
-            }
-          }
-          // If name is empty, maybe previous line held the item name (common Indomaret/Alfamart 2-line format)
-          if ((!name || name.length < 2) && idx > 0 && !ignoreLineRe.test(lines[idx - 1]) && !/\d{4,}/.test(lines[idx - 1])) {
-            name = lines[idx - 1];
-          }
-          name = name.replace(/^[\-\*\.\s]+|[\-\*\.\s@]+$/g, '').trim();
-          if (name.length >= 2 && /[a-zA-Z]/.test(name)) {
-            const unitPrice = Math.round(endPrice / qty);
-            if (unitPrice >= 500) {
-              items.push({ name: name.slice(0, 50), qty, unitPrice });
-            }
-          }
+        if (i >= footerStartIdx && /\b(kembali|kembalian|change|change\s*due)\b/i.test(l)) {
+          if (endPrice > 0) cashChange = endPrice;
+          continue;
+        }
+        if (i >= footerStartIdx && /\b(tunai|cash|uang\s*tunai|bayar|dibayar|tendered)\b/i.test(l)) {
+          if (endPrice > 0) cashPaid = Math.max(cashPaid, endPrice);
+          continue;
+        }
+        if (i >= footerStartIdx && /\b(qris|gopay|ovo|dana|shopeepay|paynow|duitnow|promptpay|grabpay|debit|kredit|credit|visa|mastercard|amex|card|transfer|non\s*tunai|eftpos|nets)\b/i.test(l)) {
+          if (endPrice > 0) nonCashPaid = Math.max(nonCashPaid, endPrice);
+          continue;
         }
       }
 
+      // Stage 3: Cross-check math & compute smart fallbacks
       const itemsSum = items.reduce((s, it) => s + it.qty * it.unitPrice, 0);
       const baseSub = subtotal || itemsSum;
-      if (!taxPct && taxVal > 0 && baseSub > 0) taxPct = Math.round((taxVal / baseSub) * 1000) / 10;
-      if (!discPct && discVal > 0 && baseSub > 0) discPct = Math.min(Math.round((discVal / baseSub) * 1000) / 10, 100);
+
+      if (!taxPct && taxVal > 0 && baseSub > 0) {
+        taxPct = Math.min(Math.round((taxVal / baseSub) * 1000) / 10, 50);
+      }
+      if (!discPct && discVal > 0 && baseSub > 0) {
+        discPct = Math.min(Math.round((discVal / baseSub) * 1000) / 10, 100);
+      }
+
       if (!grandTotal) {
-        grandTotal = Math.round(Math.max(baseSub + taxVal - discVal, 0));
+        if (cashPaid > 0 && cashChange > 0 && cashPaid > cashChange) {
+          grandTotal = roundOcrAmount(cashPaid - cashChange, detectedCurrency);
+        } else if (nonCashPaid > 0) {
+          grandTotal = roundOcrAmount(nonCashPaid, detectedCurrency);
+        } else if (baseSub > 0) {
+          const effTax = taxVal > 0 ? taxVal : (baseSub * (taxPct / 100));
+          const effDisc = discVal > 0 ? discVal : (baseSub * (discPct / 100));
+          grandTotal = roundOcrAmount(Math.max(baseSub + effTax - effDisc, 0), detectedCurrency);
+        } else if (cashPaid > 0) {
+          grandTotal = roundOcrAmount(cashPaid, detectedCurrency);
+        }
       }
 
       return {
         merchant: merchant || 'Struk Belanja',
-        total: grandTotal,
+        currency: detectedCurrency,
+        total: roundOcrAmount(grandTotal, detectedCurrency),
         taxPct,
         discountPct: discPct,
         metode,
-        date: '',
+        date: detectedDate,
         items,
-        rawText: String(rawText || '').trim(),
-        engine: 'Offline Ringan'
+        rawText: lines.join('\n'),
+        engine: 'Offline v36'
       };
     }
 
     async function runOfflineFastOcr(canvas) {
       setOcrProgress('Memuat engine OCR ringan (~1,9 MB)...', 12);
       const worker = await getLightweightOcrWorker(setOcrProgress);
-      setOcrProgress('Membaca teks struk...', 58);
+      setOcrProgress('Membaca teks & posisi kolom struk...', 58);
       const { data } = await worker.recognize(canvas);
-      setOcrProgress('Menganalisis item & nominal...', 96);
-      return parseReceiptRawText(data?.text || '');
+      setOcrProgress('Menyusun baris & menganalisis nota...', 94);
+      const reconstructedLines = reconstructReceiptLinesFromOcrData(data);
+      const parsed = parseReceiptRawText(data?.text || '', reconstructedLines);
+      return parsed;
     }
 
     function renderOcrItemsEditor() {
       const box = $('ocrItemsList');
       const cntEl = $('ocrItemCount');
+      const cur = getOcrCurrency();
+      const zeroDec = isOcrZeroDec(cur);
       if (cntEl) cntEl.textContent = ocrParsedItems.length;
       if (!box) return;
       if (!ocrParsedItems.length) {
         box.innerHTML = `<div class="text-[11px] text-slate-400 text-center py-2.5 rounded-xl bg-slate-50">Belum ada item terpisah. Kamu tetap bisa simpan Total ke Catat Cepat atau tambah item manual.</div>`;
+        updateOcrMathBanner();
         return;
       }
       box.innerHTML = ocrParsedItems.map((it, idx) => `
         <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-1.5 rounded-xl">
           <input type="text" data-ocr-name="${idx}" value="${escapeHtml(it.name)}" placeholder="Nama item" class="col-span-5 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-800 outline-none" />
           <input type="number" min="1" data-ocr-qty="${idx}" value="${it.qty}" title="Qty" class="col-span-2 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-1 py-1 text-[11px] font-semibold text-center text-slate-900 outline-none num-tabular" />
-          <input type="text" inputmode="numeric" data-ocr-price="${idx}" value="${(it.unitPrice || 0).toLocaleString('id-ID')}" placeholder="Harga" class="col-span-4 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-900 outline-none num-tabular" />
+          <input type="text" inputmode="${zeroDec ? 'numeric' : 'decimal'}" data-ocr-price="${idx}" value="${escapeHtml(formatOcrInputVal(it.unitPrice, cur))}" placeholder="Harga" class="col-span-4 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-900 outline-none num-tabular" />
           <button type="button" data-ocr-del="${idx}" class="col-span-1 text-slate-400 hover:text-rose-500 flex items-center justify-center p-1" title="Hapus item">×</button>
         </div>
       `).join('');
@@ -5826,33 +6701,113 @@ Aturan:
         ocrParsedItems[Number(el.dataset.ocrQty)].qty = Math.max(parseInt(el.value, 10) || 1, 1);
       }));
       box.querySelectorAll('[data-ocr-price]').forEach(el => el.addEventListener('input', () => {
-        fmtDots(el);
-        ocrParsedItems[Number(el.dataset.ocrPrice)].unitPrice = parseFlexRp(el.value);
+        const activeCur = getOcrCurrency();
+        if (isOcrZeroDec(activeCur)) fmtDots(el);
+        ocrParsedItems[Number(el.dataset.ocrPrice)].unitPrice = parseOcrAmount(el.value, activeCur);
       }));
       box.querySelectorAll('[data-ocr-del]').forEach(el => el.addEventListener('click', () => {
         ocrParsedItems.splice(Number(el.dataset.ocrDel), 1);
         renderOcrItemsEditor();
       }));
+      updateOcrMathBanner();
+    }
+
+    function updateOcrMathBanner() {
+      const banner = $('ocrMathCheckBanner');
+      if (!banner) return;
+      const cur = getOcrCurrency();
+      const valid = ocrParsedItems.filter(it => it.name.trim() && it.unitPrice > 0);
+      const totalVal = parseOcrAmount($('ocrResTotal')?.value || '', cur);
+      if (!valid.length || !totalVal) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const sub = valid.reduce((s, it) => s + it.qty * it.unitPrice, 0);
+      const tax = parseFloat(String($('ocrResTax')?.value || '0').replace(',', '.')) || 0;
+      const disc = Math.min(Math.max(parseFloat(String($('ocrResDisc')?.value || '0').replace(',', '.')) || 0, 0), 100);
+      const est = roundOcrAmount(sub * (1 - disc / 100) * (1 + tax / 100), cur);
+      const diff = roundOcrAmount(Math.abs(est - totalVal), cur);
+      const tol = isOcrZeroDec(cur)
+        ? Math.max(cur === 'JPY' ? 10 : 500, totalVal * 0.02)
+        : Math.max(0.05, totalVal * 0.02);
+      const ok = diff <= tol;
+      banner.className = ok
+        ? 'text-[10px] font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700'
+        : 'text-[10px] font-medium px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-700';
+      banner.textContent = ok
+        ? `Jumlah item (${formatOcrMoney(est, cur)}) cocok dengan Total ✓`
+        : `Hitungan item: ${formatOcrMoney(est, cur)} vs Total ${formatOcrMoney(totalVal, cur)} (selisih ${formatOcrMoney(diff, cur)} — cek item/pajak atau coba filter Tajam)`;
+      banner.classList.remove('hidden');
     }
 
     if ($('ocrAddBlankItemBtn')) $('ocrAddBlankItemBtn').addEventListener('click', () => {
       ocrParsedItems.push({ name: 'Item baru', qty: 1, unitPrice: 0 });
       renderOcrItemsEditor();
     });
-    if ($('ocrResTotal')) $('ocrResTotal').addEventListener('input', () => fmtDots($('ocrResTotal')));
+    if ($('ocrResCurrency')) $('ocrResCurrency').addEventListener('change', () => {
+      const prevCur = ocrDetectedCurrency;
+      const nextCur = getOcrCurrency();
+      const rawTotal = parseOcrAmount($('ocrResTotal')?.value || '', prevCur);
+      ocrDetectedCurrency = nextCur;
+      if ($('ocrResTotal')) $('ocrResTotal').value = formatOcrInputVal(rawTotal, nextCur);
+      renderOcrItemsEditor();
+      syncOcrCurrencyUI();
+    });
+    if ($('ocrResTotal')) $('ocrResTotal').addEventListener('input', () => {
+      if (isOcrZeroDec(getOcrCurrency())) fmtDots($('ocrResTotal'));
+      syncOcrCurrencyUI();
+    });
+    if ($('ocrResTax')) $('ocrResTax').addEventListener('input', updateOcrMathBanner);
+    if ($('ocrResDisc')) $('ocrResDisc').addEventListener('input', updateOcrMathBanner);
+    if ($('ocrItemsList')) $('ocrItemsList').addEventListener('input', updateOcrMathBanner);
 
-    async function handleOcrFile(file) {
+    if ($('ocrCopyRawBtn')) $('ocrCopyRawBtn').addEventListener('click', () => {
+      const txt = $('ocrRawText')?.textContent || '';
+      if (!txt) return;
+      navigator.clipboard?.writeText(txt)
+        .then(() => showToast('Teks mentah OCR disalin!', 'ok'))
+        .catch(() => showToast('Gagal menyalin teks', 'warn'));
+    });
+
+    if ($('ocrRotateBtn')) $('ocrRotateBtn').addEventListener('click', () => {
+      if (!ocrCurrentFile) return;
+      ocrCurrentRotation = (ocrCurrentRotation + 90) % 360;
+      handleOcrFile(ocrCurrentFile, { keepAdjustments: true });
+    });
+    if ($('ocrFilterAutoBtn')) $('ocrFilterAutoBtn').addEventListener('click', () => {
+      ocrCurrentFilter = 'auto'; syncOcrFilterButtons();
+      if (ocrCurrentFile) handleOcrFile(ocrCurrentFile, { keepAdjustments: true, forceOffline: prefs.ocrMode === 'offline' || !(prefs.geminiApiKey || '').trim() });
+    });
+    if ($('ocrFilterSharpBtn')) $('ocrFilterSharpBtn').addEventListener('click', () => {
+      ocrCurrentFilter = 'sharp'; syncOcrFilterButtons();
+      if (ocrCurrentFile) handleOcrFile(ocrCurrentFile, { keepAdjustments: true, forceOffline: true });
+    });
+    if ($('ocrFilterOrigBtn')) $('ocrFilterOrigBtn').addEventListener('click', () => {
+      ocrCurrentFilter = 'orig'; syncOcrFilterButtons();
+      if (ocrCurrentFile) handleOcrFile(ocrCurrentFile, { keepAdjustments: true, forceOffline: true });
+    });
+
+    async function handleOcrFile(file, opts = {}) {
       if (!file) return;
+      if (!opts.keepAdjustments) {
+        ocrCurrentFile = file;
+        ocrCurrentRotation = 0;
+        ocrCurrentFilter = 'auto';
+        syncOcrFilterButtons();
+      }
       if ($('ocrPreviewWrap')) $('ocrPreviewWrap').classList.remove('hidden');
       if ($('ocrResultWrap')) $('ocrResultWrap').classList.add('hidden');
       if ($('ocrUsedEnginePill')) $('ocrUsedEnginePill').classList.add('hidden');
-      setOcrProgress('Mengoptimalkan ukuran foto struk...', 8);
+      setOcrProgress('Membersihkan bayangan & menajamkan teks struk...', 8);
 
       try {
-        const prep = await prepareReceiptImage(file);
+        const prep = await prepareReceiptImage(file, {
+          rotationDeg: ocrCurrentRotation,
+          filterMode: ocrCurrentFilter
+        });
         if ($('ocrPreviewImg')) $('ocrPreviewImg').src = prep.cleanDataUrl;
 
-        const mode = prefs.ocrMode === 'offline' ? 'offline' : 'hybrid';
+        const mode = opts.forceOffline ? 'offline' : (prefs.ocrMode === 'offline' ? 'offline' : 'hybrid');
         const apiKey = (prefs.geminiApiKey || '').trim();
         let result = null;
         let fellBack = false;
@@ -5864,7 +6819,7 @@ Aturan:
             setOcrProgress('Selesai!', 100);
           } catch (aiErr) {
             fellBack = true;
-            setOcrProgress('AI Vision tidak merespons, beralih ke OCR offline ringan...', 20);
+            setOcrProgress('AI Vision tidak merespons, beralih ke OCR offline v36...', 20);
           }
         }
 
@@ -5875,23 +6830,29 @@ Aturan:
 
         if ($('ocrProgressWrap')) $('ocrProgressWrap').classList.add('hidden');
         if ($('ocrUsedEnginePill')) {
-          $('ocrUsedEnginePill').textContent = fellBack ? `${result.engine} (Fallback)` : result.engine;
+          const fltLabel = ocrCurrentFilter === 'sharp' ? ' • Tajam' : (ocrCurrentFilter === 'orig' ? ' • Asli' : '');
+          $('ocrUsedEnginePill').textContent = fellBack ? `${result.engine} (Fallback)` : `${result.engine}${result.engine.includes('Offline') ? fltLabel : ''}`;
           $('ocrUsedEnginePill').classList.remove('hidden');
         }
 
+        ocrDetectedCurrency = normalizeOcrCurrency(result.currency);
+        ocrDetectedDate = result.date || '';
+        populateOcrCurrencySelect(ocrDetectedCurrency);
+
         if ($('ocrResMerchant')) $('ocrResMerchant').value = result.merchant || 'Struk Belanja';
-        if ($('ocrResTotal')) $('ocrResTotal').value = result.total > 0 ? result.total.toLocaleString('id-ID') : '';
+        if ($('ocrResTotal')) $('ocrResTotal').value = formatOcrInputVal(result.total, ocrDetectedCurrency);
         if ($('ocrResTax')) $('ocrResTax').value = String(result.taxPct || 0);
         if ($('ocrResDisc')) $('ocrResDisc').value = String(result.discountPct || 0);
-        if ($('ocrResMetode')) $('ocrResMetode').value = result.metode || 'Cash';
+        if ($('ocrResMetode')) $('ocrResMetode').value = normalizeOcrMetode(result.metode);
         if ($('ocrRawText')) $('ocrRawText').textContent = result.rawText || '(tidak ada teks terbaca)';
         ocrParsedItems = (result.items || []).map(x => ({ ...x }));
         renderOcrItemsEditor();
+        syncOcrCurrencyUI();
         if ($('ocrResultWrap')) $('ocrResultWrap').classList.remove('hidden');
         showToast(
           result.total > 0
-            ? `Struk terbaca (${result.engine}): ${formatRp(result.total)}`
-            : `Teks dibaca (${result.engine}), silakan cek/lengkapi nominal`,
+            ? `Struk terbaca (${result.engine}): ${formatOcrMoney(result.total, ocrDetectedCurrency)}`
+            : `Teks dibaca (${result.engine}), coba filter Tajam atau lengkapi nominal`,
           result.total > 0 ? 'ok' : 'warn'
         );
       } catch (err) {
@@ -5903,59 +6864,77 @@ Aturan:
     if ($('ocrCameraInput')) $('ocrCameraInput').addEventListener('change', e => handleOcrFile(e.target.files?.[0]));
     if ($('ocrGalleryInput')) $('ocrGalleryInput').addEventListener('change', e => handleOcrFile(e.target.files?.[0]));
 
-    // Apply OCR result -> Catat Cepat
+    // Apply OCR result -> Catat Cepat (preserves foreign currency & auto-updates live FX conversion)
     if ($('ocrApplyQuickBtn')) $('ocrApplyQuickBtn').addEventListener('click', () => {
+      const cur = getOcrCurrency();
       const merchant = ($('ocrResMerchant')?.value || '').trim() || 'Struk Belanja';
-      const total = parseFlexRp($('ocrResTotal')?.value || '');
-      const metode = $('ocrResMetode')?.value || 'Cash';
+      const total = parseOcrAmount($('ocrResTotal')?.value || '', cur);
+      const metode = normalizeOcrMetode($('ocrResMetode')?.value || 'Cash');
       const validItems = ocrParsedItems.filter(it => it.name.trim() && it.unitPrice > 0);
-      const calcTotal = total > 0 ? total : validItems.reduce((s, it) => s + it.qty * it.unitPrice, 0);
+      const itemsSum = roundOcrAmount(validItems.reduce((s, it) => s + it.qty * it.unitPrice, 0), cur);
+      const calcTotal = total > 0 ? total : itemsSum;
 
       closeOcrModal();
       switchTab('input');
       setFormType('Keluar', true);
-      selectedCurrency = 'IDR';
+      selectedCurrency = cur;
       manualCurrencyOverride = true;
       updateCurrencyPill();
       updateAmountPrefixAndQuickChips();
-      selectedMetode = metode;
+      selectedMetode = METODE[metode] ? metode : 'Cash';
       manualMetode = true;
       renderMetodeChips();
 
       $('quickInput').value = merchant;
-      if (calcTotal > 0) $('amountInput').value = calcTotal.toLocaleString('id-ID');
+      if (calcTotal > 0) $('amountInput').value = formatOcrInputVal(calcTotal, cur);
+      if (ocrDetectedDate && $('dateInput')) $('dateInput').value = ocrDetectedDate;
       if ($('clearInputBtn')) $('clearInputBtn').classList.remove('hidden');
       if ($('noteInput')) {
-        $('noteInput').value = validItems.length
-          ? validItems.map(it => `${it.qty > 1 ? `${it.qty}× ` : ''}${it.name.trim()} (${formatRp(it.qty * it.unitPrice)})`).join(', ')
+        const itemsText = validItems.length
+          ? validItems.map(it => `${it.qty > 1 ? `${it.qty}× ` : ''}${it.name.trim()} (${formatOcrMoney(roundOcrAmount(it.qty * it.unitPrice, cur), cur)})`).join(', ')
           : 'Dari Scan Struk';
+        $('noteInput').value = cur !== 'IDR' && calcTotal > 0
+          ? `[${cur} ${formatOcrMoney(calcTotal, cur)} ≈ ${formatRp(convertToIdr(calcTotal, cur))}] ${itemsText}`
+          : itemsText;
       }
       const parsed = parseQuickText(`${merchant} ${validItems.map(i => i.name).join(' ')}`);
       if (parsed.category) {
         selectedCatId = parsed.category.id;
         renderCategoryChips();
       }
+      updateFxPreview();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast('Hasil scan masuk ke Catat Cepat!', 'ok');
+      showToast(
+        cur !== 'IDR' && calcTotal > 0
+          ? `Struk ${cur} masuk ke Catat Cepat (≈ ${formatRp(convertToIdr(calcTotal, cur))})!`
+          : 'Hasil scan masuk ke Catat Cepat!',
+        'ok'
+      );
     });
 
-    // Apply OCR result -> Split Bill Cepat
+    // Apply OCR result -> Split Bill Cepat (auto-converts foreign currency to IDR via live FX rate)
     if ($('ocrApplySplitBtn')) $('ocrApplySplitBtn').addEventListener('click', () => {
+      const cur = getOcrCurrency();
       const merchant = ($('ocrResMerchant')?.value || '').trim() || 'Struk Belanja';
-      const total = parseFlexRp($('ocrResTotal')?.value || '');
+      const total = parseOcrAmount($('ocrResTotal')?.value || '', cur);
       const taxVal = parseFloat(String($('ocrResTax')?.value || '0').replace(',', '.')) || 0;
       const discVal = Math.min(Math.max(parseFloat(String($('ocrResDisc')?.value || '0').replace(',', '.')) || 0, 0), 100);
       const validItems = ocrParsedItems.filter(it => it.name.trim() && it.unitPrice > 0);
+      const toIdr = v => cur === 'IDR' ? Math.round(v) : convertToIdr(v, cur);
 
       if (!validItems.length && total > 0) {
-        sbItems.push({ name: merchant, unitPrice: total, price: total, qty: 1, who: [], mode: 'equal', shares: {} });
+        const idrTot = toIdr(total);
+        const label = cur === 'IDR' ? merchant : `${merchant} (${formatForeignShort(total, cur)})`;
+        sbItems.push({ name: label, unitPrice: idrTot, price: idrTot, qty: 1, who: [], mode: 'equal', shares: {} });
       } else if (validItems.length) {
         validItems.forEach(it => {
           const qty = Math.max(parseInt(it.qty, 10) || 1, 1);
+          const idrUnit = toIdr(it.unitPrice);
+          const label = cur === 'IDR' ? it.name.trim() : `${it.name.trim()} (${formatForeignShort(it.unitPrice, cur)})`;
           sbItems.push({
-            name: it.name.trim(),
-            unitPrice: it.unitPrice,
-            price: it.unitPrice * qty,
+            name: label,
+            unitPrice: idrUnit,
+            price: idrUnit * qty,
             qty,
             who: [],
             mode: qty > 1 ? 'shares' : 'equal',
@@ -5976,7 +6955,12 @@ Aturan:
       setTimeout(() => {
         $('splitBillCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 80);
-      showToast(`${validItems.length || 1} item struk masuk ke Split Bill!`, 'ok');
+      showToast(
+        cur !== 'IDR'
+          ? `${validItems.length || 1} item (${cur} → IDR) masuk ke Split Bill!`
+          : `${validItems.length || 1} item struk masuk ke Split Bill!`,
+        'ok'
+      );
     });
 
     function scheduleOcrBackgroundWarmup(delayMs = 2500) {
@@ -6003,6 +6987,7 @@ Aturan:
     $('filterMonth').value = getLocalDateStr(0).slice(0, 7);
     syncSettingsInputs();
     populateCurrencySelect();
+    populateOcrCurrencySelect('IDR');
     updateFxInfoText();
     renderIconPicker();
     renderMetodeChips();
