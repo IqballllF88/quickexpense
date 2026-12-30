@@ -186,6 +186,20 @@
     html.dark #typeExpenseBtn.bg-white { background-color: #232c3d !important; color: #fda4af !important; }
     html.dark #typeIncomeBtn.bg-white { background-color: #232c3d !important; color: #6ee7b7 !important; }
 
+    /* Prevent form controls from overflowing narrow mobile grids */
+    input, select, textarea { min-width: 0; max-width: 100%; }
+
+    /* Currency modal active code badge (proper contrast in light & dark mode) */
+    .cur-code-badge-active { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
+    html.dark .cur-code-badge-active { background: rgba(15, 23, 42, 0.14); color: #0b0e14; }
+    html.dark .pick-cur-btn.bg-slate-900 .cur-rate-active { color: #475569 !important; }
+
+    /* Settings sub-bar active button in dark mode */
+    html.dark .settings-sub-tab.bg-slate-900 {
+      background-color: var(--accent-bg) !important;
+      color: var(--accent-fg) !important;
+    }
+
     /* Inputs & Focus Rings */
     html.dark .focus\:bg-white:focus { background-color: #131822 !important; }
     html.dark .focus\:border-slate-900:focus { border-color: rgba(241, 245, 249, 0.45) !important; }
@@ -336,9 +350,6 @@
       <button type="button" data-tab="tools" draggable="true" class="nav-tab flex-1 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-2 sm:px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">
         <i data-lucide="calculator" class="w-3.5 h-3.5"></i> <span>Peralatan</span>
       </button>
-      <button type="button" data-tab="categories" draggable="true" class="nav-tab flex-1 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-2 sm:px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">
-        <i data-lucide="tag" class="w-3.5 h-3.5"></i> <span data-i18n="tabCategories">Kategori</span>
-      </button>
       <button type="button" data-tab="settings" draggable="true" class="nav-tab flex-1 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-2 sm:px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">
         <i data-lucide="settings" class="w-3.5 h-3.5"></i> <span>Pengaturan</span>
       </button>
@@ -392,9 +403,14 @@
 
         <!-- Quick Shorthand Bar -->
         <div>
-          <label for="quickInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-            <span data-i18n="descLabel">Deskripsi / Catat Cepat</span>
-          </label>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label for="quickInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <span data-i18n="descLabel">Deskripsi / Catat Cepat</span>
+            </label>
+            <button type="button" id="openOcrQuickBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition">
+              <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> <span>Scan Struk</span>
+            </button>
+          </div>
           <div class="relative">
             <input
               id="quickInput"
@@ -652,11 +668,11 @@
           <button type="button" id="resetBillsBtn" title="Hapus semua pengingat tagihan" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
         </div>
         <div class="space-y-1.5">
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-            <input id="billNameInput" type="text" placeholder="Nama (mis: Kos, iCloud €3)" class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
-            <input id="billAmountInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Nominal (mis: 20.000 / $10)" class="rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none" />
-            <div class="flex gap-1.5">
-              <input id="billDayInput" type="number" min="1" max="31" placeholder="Tgl (1-31)" class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-2 text-xs font-semibold text-slate-900 outline-none" />
+          <div class="grid grid-cols-12 gap-2">
+            <input id="billNameInput" type="text" placeholder="Nama (mis: Kos, iCloud €3)" class="col-span-12 sm:col-span-5 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
+            <input id="billAmountInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Nominal (mis: 20.000 / $10)" class="col-span-12 sm:col-span-4 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none" />
+            <div class="col-span-12 sm:col-span-3 flex gap-1.5 min-w-0">
+              <input id="billDayInput" type="number" min="1" max="31" placeholder="Tgl (1-31)" class="flex-1 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-2 text-xs font-semibold text-slate-900 outline-none" />
               <button type="button" id="addBillBtn" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">+</button>
             </div>
           </div>
@@ -675,13 +691,13 @@
           <button type="button" id="resetDebtsBtn" title="Hapus semua utang/piutang" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-          <select id="debtTypeInput" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none">
+          <select id="debtTypeInput" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 outline-none">
             <option value="piutang">Piutang (dipinjam)</option>
             <option value="utang">Utang (meminjam)</option>
           </select>
-          <input id="debtPersonInput" type="text" placeholder="Nama orang" class="rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
-          <input id="debtAmountInput" type="text" inputmode="text" placeholder="Nominal (50.000 / $5)" class="rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none" />
-          <button type="button" id="addDebtBtn" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Tambah</button>
+          <input id="debtPersonInput" type="text" placeholder="Nama orang" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
+          <input id="debtAmountInput" type="text" inputmode="text" placeholder="Nominal (50.000 / $5)" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none" />
+          <button type="button" id="addDebtBtn" class="w-full px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Tambah</button>
         </div>
         <div id="debtSummaryRow" class="grid grid-cols-2 gap-2 text-xs hidden"></div>
         <div id="debtList" class="space-y-2"></div>
@@ -718,9 +734,9 @@
           <button type="button" id="resetGoalsBtn" title="Hapus semua target tabungan" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input id="goalNameInput" type="text" placeholder="Nama target (mis: Dana Darurat)" class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
-          <div class="flex gap-1.5">
-            <input id="goalTargetInput" type="number" min="0" step="10000" placeholder="Target Rp" class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none" />
+          <input id="goalNameInput" type="text" placeholder="Nama target (mis: Dana Darurat)" class="sm:col-span-2 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
+          <div class="flex gap-1.5 min-w-0">
+            <input id="goalTargetInput" type="number" min="0" step="10000" placeholder="Target Rp" class="flex-1 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none" />
             <button type="button" id="addGoalBtn" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">+</button>
           </div>
         </div>
@@ -759,23 +775,28 @@
 
       <!-- Split Bill Cepat (Offline, pilih item per orang + pajak gabungan) -->
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
-        <div class="flex items-start justify-between gap-2">
+        <div id="splitBillCard" class="flex items-start justify-between gap-2">
           <div>
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Split Bill Cepat</h2>
-            <p class="text-[11px] text-slate-400 mt-0.5">100% offline. Pilih siapa yang ikut tiap item, lalu pajak gabungan otomatis dibagi.</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Bisa scan struk otomatis atau input manual. Pilih siapa ikut tiap item, pajak &amp; diskon dibagi proporsional.</p>
           </div>
-          <button type="button" id="resetSplitBtn" title="Reset split bill" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" id="openOcrSplitBtn" title="Scan struk ke Split Bill" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition">
+              <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> <span>Scan</span>
+            </button>
+            <button type="button" id="resetSplitBtn" title="Reset split bill" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
+          </div>
         </div>
         <div class="flex gap-2">
           <input id="sbPersonInput" type="text" placeholder="Tambah orang, pisah koma (mis: budi, rahmat, joko)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
           <button type="button" id="sbAddPersonBtn" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold shrink-0">+ Orang</button>
         </div>
         <div id="sbPeopleList" class="flex flex-wrap gap-1.5"></div>
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-          <input id="sbItemNameInput" type="text" placeholder="Nama item (mis: Ramen)" class="sm:col-span-5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
-          <input id="sbItemPriceInput" type="text" inputmode="text" placeholder="Harga (45.000)" class="sm:col-span-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none" />
-          <input id="sbItemQtyInput" type="number" min="1" value="1" title="Jumlah item" placeholder="Qty" class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-2 text-xs font-semibold text-slate-900 outline-none text-center" />
-          <button type="button" id="sbAddItemBtn" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">+ Item</button>
+        <div class="grid grid-cols-12 gap-2">
+          <input id="sbItemNameInput" type="text" placeholder="Nama item (mis: Ramen)" class="col-span-12 sm:col-span-5 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
+          <input id="sbItemPriceInput" type="text" inputmode="text" placeholder="Harga (45.000)" class="col-span-6 sm:col-span-3 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none" />
+          <input id="sbItemQtyInput" type="number" min="1" value="1" title="Jumlah item" placeholder="Qty" class="col-span-3 sm:col-span-2 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2 py-2 text-xs font-semibold text-slate-900 outline-none text-center" />
+          <button type="button" id="sbAddItemBtn" class="col-span-3 sm:col-span-2 px-2.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold whitespace-nowrap">+ Item</button>
         </div>
         <div id="sbItemList" class="space-y-2"></div>
         <div class="grid grid-cols-2 gap-2 pt-1">
@@ -857,54 +878,20 @@
 
     </section>
 
-    <!-- TAB 3: KATEGORI -->
-    <section id="tab-categories" class="tab-panel hidden tab-fade space-y-4">
-      <form id="catForm" class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
-        <h2 class="text-sm font-bold text-slate-900" id="catFormTitle"><span data-i18n="addCatTitle">Tambah Kategori Baru</span></h2>
-        <input type="hidden" id="editCatId" value="" />
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input id="catName" type="text" placeholder="Nama kategori (mis. Kopi)" required class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
-          <select id="catType" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 outline-none">
-            <option value="Keluar" data-i18n="out">Keluar</option>
-            <option value="Masuk" data-i18n="in">Masuk</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1"><span data-i18n="kwLabel">Kata Kunci Deteksi Otomatis</span></label>
-          <input id="catKeywords" type="text" placeholder="Pisahkan dengan koma: kopi, matcha, cafe, boba" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
-          <p class="text-[11px] text-slate-400 mt-1"><span data-i18n="kwHelp">Setiap kali kamu mengetik salah satu kata ini, kategori langsung terpilih otomatis.</span></p>
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Ikon</label>
-          <div id="iconPicker" class="flex flex-wrap gap-1.5"></div>
-        </div>
-
-        <div class="flex gap-2">
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition" id="catSaveBtn">Simpan Kategori</button>
-          <button type="button" id="catCancelEditBtn" class="hidden px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition" data-i18n="cancel">Batal</button>
-        </div>
-      </form>
-
-      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="tagManageTitle">Tag Kantong Kustom</h2>
-        <form id="tagForm" class="flex gap-2">
-          <input id="newTagInput" type="text" placeholder="Tambah tag baru (mis. #liburan)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium outline-none focus:bg-white focus:border-slate-900 transition" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">+ Tag</button>
-        </form>
-        <div id="tagManageList" class="flex flex-wrap gap-1.5"></div>
-      </div>
-
-      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-2.5">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2" data-i18n="catManageTitle">Daftar Kategori & Kata Kunci</h2>
-        <div id="categoryManageList" class="space-y-2"></div>
-      </div>
-    </section>
-
-    <!-- TAB 4: PENGATURAN SYNC -->
+    <!-- TAB 4: PENGATURAN & KATEGORI -->
     <section id="tab-settings" class="tab-panel hidden tab-fade space-y-4">
+      <!-- Sub-bar Pengaturan -->
+      <div id="settingsSubBar" class="flex bg-white p-1.5 rounded-2xl border border-slate-200/70 shadow-soft gap-1">
+        <button type="button" data-settings-sub="general" class="settings-sub-tab flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition bg-slate-900 text-white shadow-sm">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> <span>Umum &amp; Sync</span>
+        </button>
+        <button type="button" data-settings-sub="categories" class="settings-sub-tab flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition text-slate-500 hover:text-slate-900 hover:bg-slate-50">
+          <i data-lucide="tag" class="w-3.5 h-3.5"></i> <span data-i18n="tabCategories">Kategori &amp; Tag</span>
+        </button>
+      </div>
+
+      <!-- Sub-panel: Umum & Sync -->
+      <div id="settings-sub-general" class="space-y-4 tab-fade">
       <!-- Preferensi Fitur Pintar -->
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
         <div>
@@ -915,7 +902,7 @@
           <div class="flex items-center justify-between gap-3">
             <div>
               <div class="text-xs font-semibold text-slate-800">Kalkulator Jam Kerja</div>
-              <div class="text-[10px] text-slate-400">Tampilkan estimasi jam kerja di Peralatan &amp; Simulasi</div>
+              <div class="text-[10px] text-slate-400">Tampilkan estimasi jam/shift kerja di Simulasi Sebelum Beli</div>
             </div>
             <label class="relative inline-flex items-center cursor-pointer shrink-0">
               <input id="toggleWorkHours" type="checkbox" class="sr-only peer" />
@@ -1005,6 +992,49 @@
         </div>
       </div>
 
+      <!-- Pengaturan Scan Struk (OCR Hybrid) -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Scan Struk (OCR Hybrid)</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Otomatis pakai AI Vision saat online + API Key terisi. Engine OCR offline ringan (~1,9 MB) otomatis diunduh di latar belakang saat ada internet agar siap dipakai tanpa sinyal.</p>
+          </div>
+          <span id="ocrEngineStatusBadge" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 shrink-0">Offline Ringan</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-700">Mode Scan</span>
+          <div class="inline-flex bg-slate-100 p-0.5 rounded-lg" role="group">
+            <button type="button" id="ocrModeHybridBtn" class="px-2.5 py-1 rounded-md text-[10px] font-semibold transition bg-white text-slate-900 shadow-sm">Hybrid (Auto)</button>
+            <button type="button" id="ocrModeOfflineBtn" class="px-2.5 py-1 rounded-md text-[10px] font-semibold transition text-slate-500">Offline Saja</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-50">
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold text-slate-700">Data OCR Offline (~1,9 MB)</div>
+            <div id="ocrOfflineStatusText" class="text-[10px] text-slate-400 truncate">Menunggu koneksi untuk unduh otomatis...</div>
+          </div>
+          <button type="button" id="ocrPrepareOfflineBtn" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[10px] font-semibold shrink-0 transition">Siapkan</button>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="geminiApiKeyInput" class="block text-[11px] font-semibold text-slate-500">Gemini / Vertex API Key (Opsional, mendukung AIzaSy... &amp; AQ....)</label>
+          <div class="flex gap-1.5 min-w-0">
+            <div class="relative flex-1 min-w-0">
+              <input id="geminiApiKeyInput" type="password" autocomplete="off" placeholder="AIzaSy... atau AQ...." class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white pl-3 pr-8 py-2 text-xs font-medium text-slate-800 outline-none" />
+              <button type="button" id="toggleGeminiKeyVisBtn" title="Tampilkan/sembunyikan key" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <button type="button" id="testGeminiKeyBtn" title="Uji koneksi API Key" class="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold shrink-0 transition">Tes</button>
+            <button type="button" id="saveGeminiKeyBtn" class="px-3 sm:px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">Simpan</button>
+          </div>
+          <div id="geminiKeyTestResult" class="hidden text-[11px] font-medium px-3 py-2 rounded-xl leading-snug"></div>
+          <p class="text-[10px] text-slate-400 leading-relaxed">Disimpan lokal di perangkat. Otomatis deteksi format <span class="font-semibold text-slate-500">AQ.</span> (Vertex AI Express) maupun <span class="font-semibold text-slate-500">AIzaSy</span> (AI Studio). Tanpa key, OCR offline ringan tetap jalan 100% di browser.</p>
+        </div>
+      </div>
+
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="backupTitle">Backup & Kelola Data Lokal</h2>
         <div class="grid grid-cols-2 gap-2">
@@ -1019,6 +1049,53 @@
         <button type="button" id="syncAllPendingBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
           <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Ulang Semua Pending
         </button>
+      </div>
+      </div>
+
+      <!-- Sub-panel: Kategori & Tag -->
+      <div id="settings-sub-categories" class="hidden space-y-4 tab-fade">
+      <form id="catForm" class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+        <h2 class="text-sm font-bold text-slate-900" id="catFormTitle"><span data-i18n="addCatTitle">Tambah Kategori Baru</span></h2>
+        <input type="hidden" id="editCatId" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="catName" type="text" placeholder="Nama kategori (mis. Kopi)" required class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
+          <select id="catType" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 outline-none">
+            <option value="Keluar" data-i18n="out">Keluar</option>
+            <option value="Masuk" data-i18n="in">Masuk</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1"><span data-i18n="kwLabel">Kata Kunci Deteksi Otomatis</span></label>
+          <input id="catKeywords" type="text" placeholder="Pisahkan dengan koma: kopi, matcha, cafe, boba" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
+          <p class="text-[11px] text-slate-400 mt-1"><span data-i18n="kwHelp">Setiap kali kamu mengetik salah satu kata ini, kategori langsung terpilih otomatis.</span></p>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Ikon</label>
+          <div id="iconPicker" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition" id="catSaveBtn">Simpan Kategori</button>
+          <button type="button" id="catCancelEditBtn" class="hidden px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition" data-i18n="cancel">Batal</button>
+        </div>
+      </form>
+
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="tagManageTitle">Tag Kantong Kustom</h2>
+        <form id="tagForm" class="flex gap-2">
+          <input id="newTagInput" type="text" placeholder="Tambah tag baru (mis. #liburan)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium outline-none focus:bg-white focus:border-slate-900 transition" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">+ Tag</button>
+        </form>
+        <div id="tagManageList" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-2.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2" data-i18n="catManageTitle">Daftar Kategori & Kata Kunci</h2>
+        <div id="categoryManageList" class="space-y-2"></div>
+      </div>
       </div>
     </section>
 
@@ -1110,6 +1187,113 @@
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
         </button>
         <button type="button" id="doneTxDetailBtn" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OCR Scan Struk Modal (Hybrid: Gemini AI Vision + Lightweight Offline Tesseract fast ~1.9MB) -->
+  <div id="ocrModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-[2px] p-2.5 sm:p-4">
+    <div class="bg-white w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl p-5 border border-slate-200/80 shadow-card space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-bold text-slate-900">Scan Struk Belanja</h3>
+            <span id="ocrModalEngineBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600">Hybrid</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">Foto struk atau pilih dari galeri. Bisa langsung ke Catat Cepat atau Split Bill.</p>
+        </div>
+        <button type="button" id="closeOcrModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Hidden File Inputs -->
+      <input id="ocrCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+      <input id="ocrGalleryInput" type="file" accept="image/*" class="hidden" />
+
+      <!-- Source Buttons -->
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="ocrPickCameraBtn" class="py-3 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
+          <i data-lucide="camera" class="w-4 h-4"></i> <span>Ambil Foto</span>
+        </button>
+        <button type="button" id="ocrPickGalleryBtn" class="py-3 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-2 transition">
+          <i data-lucide="image" class="w-4 h-4"></i> <span>Pilih Galeri</span>
+        </button>
+      </div>
+
+      <!-- Quick Mode Toggle inside Modal -->
+      <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-slate-50 text-[11px]">
+        <span id="ocrQuickHint" class="text-slate-500 leading-snug">Otomatis pakai AI Vision jika API key diisi, selain itu OCR offline ringan (~1,9 MB).</span>
+        <button type="button" id="ocrOpenSettingsBtn" class="text-slate-700 font-semibold underline decoration-dotted shrink-0">Atur Key</button>
+      </div>
+
+      <!-- Image Preview & Progress -->
+      <div id="ocrPreviewWrap" class="hidden space-y-2.5">
+        <div class="relative rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-50 flex items-center justify-center max-h-44">
+          <img id="ocrPreviewImg" alt="Preview struk" class="max-h-44 w-auto object-contain" />
+          <span id="ocrUsedEnginePill" class="hidden absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-900/85 text-white"></span>
+        </div>
+
+        <div id="ocrProgressWrap" class="hidden space-y-1.5 rounded-2xl bg-slate-50 p-3">
+          <div class="flex items-center justify-between text-[11px]">
+            <span id="ocrStatusText" class="font-semibold text-slate-700">Memproses gambar...</span>
+            <span id="ocrProgressPct" class="font-bold text-slate-500 num-tabular">0%</span>
+          </div>
+          <div class="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
+            <div id="ocrProgressBar" class="h-full bg-slate-900 rounded-full transition-all duration-200" style="width: 10%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editable Extracted Result -->
+      <div id="ocrResultWrap" class="hidden space-y-3 tab-fade">
+        <div class="grid grid-cols-12 gap-2">
+          <div class="col-span-7">
+            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Toko / Keterangan</label>
+            <input id="ocrResMerchant" type="text" placeholder="Nama toko / struk" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none" />
+          </div>
+          <div class="col-span-5">
+            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Total (Rp)</label>
+            <input id="ocrResTotal" type="text" inputmode="numeric" placeholder="0" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 outline-none num-tabular" />
+          </div>
+          <div class="col-span-4">
+            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Pajak (%)</label>
+            <input id="ocrResTax" type="text" inputmode="decimal" value="0" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none num-tabular" />
+          </div>
+          <div class="col-span-4">
+            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Diskon (%)</label>
+            <input id="ocrResDisc" type="text" inputmode="decimal" value="0" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none num-tabular" />
+          </div>
+          <div class="col-span-4">
+            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Metode</label>
+            <select id="ocrResMetode" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-800 outline-none">
+              <option value="Cash">Cash</option>
+              <option value="QRIS">QRIS</option>
+              <option value="Transfer">Transfer</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Detected Line Items -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Item Terdeteksi (<span id="ocrItemCount">0</span>)</span>
+            <button type="button" id="ocrAddBlankItemBtn" class="text-[10px] font-semibold text-slate-600 hover:text-slate-900">+ Tambah Item</button>
+          </div>
+          <div id="ocrItemsList" class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5"></div>
+        </div>
+
+        <!-- Raw Text Collapsible -->
+        <details id="ocrRawDetails" class="rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+          <summary class="cursor-pointer font-semibold text-slate-600 select-none">Lihat teks mentah OCR</summary>
+          <pre id="ocrRawText" class="mt-2 whitespace-pre-wrap break-words font-mono text-[10px] leading-relaxed text-slate-600 max-h-32 overflow-y-auto"></pre>
+        </details>
+
+        <!-- Apply Actions -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" id="ocrApplyQuickBtn" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Masuk Catat Cepat</button>
+          <button type="button" id="ocrApplySplitBtn" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Masuk Split Bill</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1368,12 +1552,12 @@
         const rate = code === 'IDR' ? 'Utama' : `1 ${code} ≈ ${formatRp(getIdrPerUnit(code))}`;
         return `<button type="button" data-pick-cur="${code}" class="pick-cur-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition ${active ? 'bg-slate-900 text-white' : 'hover:bg-slate-50 text-slate-800'}">
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold shrink-0" style="${active ? 'background:rgba(255,255,255,0.18);color:#fff' : `background:${col.bg};color:${col.fg}`}">${code}</span>
+            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold shrink-0 ${active ? 'cur-code-badge-active' : ''}" ${active ? '' : `style="background:${col.bg};color:${col.fg}"`}>${code}</span>
             <div class="min-w-0">
               <div class="text-xs font-semibold truncate">${name}${sym !== code ? ` (${sym})` : ''}</div>
             </div>
           </div>
-          <span class="text-[10px] font-medium shrink-0 ml-2 ${active ? 'text-slate-300' : 'text-slate-400'}">${rate}</span>
+          <span class="text-[10px] font-medium shrink-0 ml-2 ${active ? 'cur-rate-active text-slate-300' : 'text-slate-400'}">${rate}</span>
         </button>`;
       }).join('') : `<div class="text-center py-6 text-xs text-slate-400">Mata uang tidak ditemukan.</div>`;
 
@@ -3270,7 +3454,34 @@
         .replace(/"/g, '&quot;');
     }
 
+    let currentSettingsSubTab = 'general';
+
+    function switchSettingsSubTab(subName) {
+      currentSettingsSubTab = subName === 'categories' ? 'categories' : 'general';
+      const genPanel = $('settings-sub-general');
+      const catPanel = $('settings-sub-categories');
+      if (genPanel) genPanel.classList.toggle('hidden', currentSettingsSubTab !== 'general');
+      if (catPanel) catPanel.classList.toggle('hidden', currentSettingsSubTab !== 'categories');
+      document.querySelectorAll('.settings-sub-tab').forEach(btn => {
+        const active = btn.dataset.settingsSub === currentSettingsSubTab;
+        btn.className = `settings-sub-tab flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition ${
+          active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
+        }`;
+      });
+      if (currentSettingsSubTab === 'categories') renderCategoryManager();
+      refreshIcons();
+    }
+
+    document.querySelectorAll('.settings-sub-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchSettingsSubTab(btn.dataset.settingsSub));
+    });
+
     function switchTab(tabName) {
+      if (tabName === 'categories') {
+        switchTab('settings');
+        switchSettingsSubTab('categories');
+        return;
+      }
       currentTab = tabName;
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       const activePanel = $(`tab-${tabName}`);
@@ -3292,7 +3503,7 @@
       if (tabName === 'history') { renderHistory(); renderMonthlyReport(); }
       if (tabName === 'plan') renderPlanTab();
       if (tabName === 'tools') { updateSimResult(); renderPlanTab(); updateAllocation(); renderSplitBill(); updateCpuResult(); updateInstResult(); }
-      if (tabName === 'categories') renderCategoryManager();
+      if (tabName === 'settings') switchSettingsSubTab(currentSettingsSubTab);
       refreshIcons();
     }
 
@@ -3697,9 +3908,14 @@
           }).join('');
 
           goalBox.querySelectorAll('[data-del-goal]').forEach(btn => btn.addEventListener('click', () => {
-            if (window._activeGoalCustomId === btn.dataset.delGoal) window._activeGoalCustomId = null;
-            plan.goals = plan.goals.filter(x => x.id !== btn.dataset.delGoal);
-            saveState(); renderPlanTab(); refreshIcons();
+            const g = plan.goals.find(x => x.id === btn.dataset.delGoal);
+            if (!g) return;
+            openConfirm('Hapus target tabungan?', `Target "${g.name}" akan dihapus dari daftar.`, () => {
+              if (window._activeGoalCustomId === g.id) window._activeGoalCustomId = null;
+              plan.goals = plan.goals.filter(x => x.id !== g.id);
+              saveState(); renderPlanTab(); refreshIcons();
+              showToast('Target tabungan dihapus', 'ok');
+            });
           }));
           goalBox.querySelectorAll('[data-add-goal]').forEach(btn => btn.addEventListener('click', () => {
             const g = plan.goals.find(x => x.id === btn.dataset.addGoal);
@@ -3788,21 +4004,67 @@
                 <div class="text-[10px] text-slate-400">${formatRp(b.amount)}${b.currency && b.currency !== "IDR" && b.foreignDisplay ? ` (${escapeHtml(b.foreignDisplay)})` : ""} • Jatuh tempo tgl ${b.dueDay}</div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-toggle-bill="${b.id}" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold border transition ${paid ? 'bg-white text-slate-500 border-slate-200' : 'bg-slate-900 text-white border-slate-900'}">${paid ? 'Batal' : 'Tandai Lunas'}</button>
+                <button type="button" data-toggle-bill="${b.id}" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold border transition ${paid ? 'bg-white text-slate-500 border-slate-200' : 'bg-slate-900 text-white border-slate-900'}">${paid ? 'Batal' : 'Lunas & Catat'}</button>
                 <button type="button" data-del-bill="${b.id}" class="text-slate-400 hover:text-rose-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>`;
           }).join('');
-          billBox.querySelectorAll('[data-toggle-bill]').forEach(btn => btn.addEventListener('click', () => {
+          billBox.querySelectorAll('[data-toggle-bill]').forEach(btn => btn.addEventListener('click', async () => {
             const b = plan.bills.find(x => x.id === btn.dataset.toggleBill);
-            if (b) {
-              b.lastPaidMonth = b.lastPaidMonth === m.monthKey ? '' : m.monthKey;
+            if (!b) return;
+            const wasPaid = b.lastPaidMonth === m.monthKey;
+            if (wasPaid) {
+              b.lastPaidMonth = '';
               saveState(); renderPlanTab(); renderBillReminderBanner(); refreshIcons();
+              showToast(`Status lunas "${b.name}" dibatalkan`, 'ok');
+              return;
+            }
+            b.lastPaidMonth = m.monthKey;
+            const billCat = state.categories.find(c => c.id === 'cat_tagihan')
+              || state.categories.find(c => c.type === 'Keluar' && /tagihan|kuota|bill|listrik/i.test(c.name))
+              || state.categories.find(c => c.type === 'Keluar')
+              || state.categories[0];
+            const isForeign = Boolean(b.currency && b.currency !== 'IDR');
+            const curColor = isForeign ? getCurrencyColor(b.currency) : null;
+            const billIdr = isForeign && b.foreignAmount ? convertToIdr(Number(b.foreignAmount), b.currency) : (Number(b.amount) || 0);
+            if (isForeign && billIdr > 0) b.amount = billIdr;
+            const tx = {
+              id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              tanggal: getLocalDateStr(0),
+              jam: getLocalTimeStr(),
+              tipe: 'Keluar',
+              nominal: billIdr,
+              currency: isForeign ? b.currency : 'IDR',
+              foreignAmount: isForeign ? (Number(b.foreignAmount) || null) : null,
+              foreignDisplay: isForeign ? (b.foreignDisplay || formatForeignShort(Number(b.foreignAmount) || 0, b.currency)) : '',
+              currencyBg: curColor ? curColor.bg : '',
+              currencyFg: curColor ? curColor.fg : '',
+              kategori: billCat ? billCat.name : 'Tagihan & Kuota',
+              kategoriId: billCat ? billCat.id : 'cat_tagihan',
+              tag: '',
+              keterangan: b.name,
+              metode: 'Transfer',
+              catatan: `Tagihan rutin (jatuh tempo tgl ${b.dueDay})`,
+              syncStatus: state.settings.apiUrl ? 'pending' : 'local'
+            };
+            state.transactions.unshift(tx);
+            saveState();
+            renderAll();
+            if (state.settings.apiUrl) {
+              const ok = await pushTransaction(tx);
+              showToast(ok ? `"${b.name}" lunas, dicatat & sync!` : `"${b.name}" lunas & dicatat lokal`, ok ? 'ok' : 'warn');
+            } else {
+              showToast(`"${b.name}" lunas & dicatat (${formatRp(billIdr)})`, 'ok');
             }
           }));
           billBox.querySelectorAll('[data-del-bill]').forEach(btn => btn.addEventListener('click', () => {
-            plan.bills = plan.bills.filter(x => x.id !== btn.dataset.delBill);
-            saveState(); renderPlanTab(); renderBillReminderBanner(); refreshIcons();
+            const b = plan.bills.find(x => x.id === btn.dataset.delBill);
+            if (!b) return;
+            openConfirm('Hapus pengingat tagihan?', `Tagihan "${b.name}" akan dihapus dari jadwal rutin.`, () => {
+              plan.bills = plan.bills.filter(x => x.id !== b.id);
+              saveState(); renderPlanTab(); renderBillReminderBanner(); refreshIcons();
+              showToast('Pengingat tagihan dihapus', 'ok');
+            });
           }));
         }
       }
@@ -3820,7 +4082,7 @@
       renderPaydayBar();
       if (currentTab === 'history') { renderHistory(); renderMonthlyReport(); }
       if (currentTab === 'plan') renderPlanTab();
-      if (currentTab === 'categories') renderCategoryManager();
+      if (currentTab === 'settings' && currentSettingsSubTab === 'categories') renderCategoryManager();
       refreshIcons();
     }
 
@@ -4020,14 +4282,19 @@
     if ($('resetGoalsBtn')) $('resetGoalsBtn').addEventListener('click', () => {
       const plan = getPlan();
       if (!plan.goals.length) return;
-      if (!confirm('Hapus semua target tabungan?')) return;
-      plan.goals = []; saveState(); renderPlanTab(); showToast('Semua target tabungan dihapus', 'ok');
+      openConfirm('Hapus semua target tabungan?', 'Semua progres target tabungan akan dihapus dari perangkat ini.', () => {
+        window._activeGoalCustomId = null;
+        plan.goals = []; saveState(); renderPlanTab(); refreshIcons();
+        showToast('Semua target tabungan dihapus', 'ok');
+      });
     });
     if ($('resetBillsBtn')) $('resetBillsBtn').addEventListener('click', () => {
       const plan = getPlan();
       if (!plan.bills.length) return;
-      if (!confirm('Hapus semua pengingat tagihan?')) return;
-      plan.bills = []; saveState(); renderPlanTab(); renderBillReminderBanner(); showToast('Semua pengingat tagihan dihapus', 'ok');
+      openConfirm('Hapus semua pengingat tagihan?', 'Semua jadwal tagihan rutin akan dihapus dari perangkat ini.', () => {
+        plan.bills = []; saveState(); renderPlanTab(); renderBillReminderBanner(); refreshIcons();
+        showToast('Semua pengingat tagihan dihapus', 'ok');
+      });
     });
 
     // --- v21 Features Engine ---
@@ -4158,8 +4425,13 @@
         if (d) { d.paid = !d.paid; saveState(); renderDebts(); refreshIcons(); }
       }));
       list.querySelectorAll('[data-del-debt]').forEach(b => b.addEventListener('click', () => {
-        plan.debts = plan.debts.filter(x => x.id !== b.dataset.delDebt);
-        saveState(); renderDebts(); refreshIcons();
+        const d = plan.debts.find(x => x.id === b.dataset.delDebt);
+        if (!d) return;
+        openConfirm('Hapus catatan ini?', `Catatan ${d.type === 'piutang' ? 'piutang' : 'utang'} dengan "${d.person}" akan dihapus.`, () => {
+          plan.debts = plan.debts.filter(x => x.id !== d.id);
+          saveState(); renderDebts(); refreshIcons();
+          showToast('Catatan dihapus', 'ok');
+        });
       }));
     }
 
@@ -4440,14 +4712,74 @@
         return { p, ci: idx % 8, base, extra, total: Math.round(Math.max(base + extra, 0)) };
       });
       const grandTotal = lines.reduce((s, x) => s + x.total, 0);
+      const validLines = lines.filter(x => x.total > 0);
       rBox.innerHTML = `<div class="rounded-2xl bg-slate-50 p-3 space-y-1.5 text-xs">
-        ${lines.map(x => `<div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5 font-semibold sb-txt-${x.ci}"><span class="w-2 h-2 rounded-full shrink-0 sb-dot-${x.ci}"></span>${escapeHtml(x.p)}</span><span class="font-bold sb-txt-${x.ci}">${formatRp(x.total)}</span></div>`).join('')}
-        <div class="pt-1.5 mt-1 border-t border-slate-200 flex justify-between font-bold text-slate-900"><span>Total (${formatRp(grandSub)}${metaLabel})</span><span>${formatRp(grandTotal)}</span></div>
-        <button type="button" id="copySplitBtn" class="mt-2 w-full py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-semibold">Salin Rekap</button>
+        ${lines.map(x => `<div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5 font-semibold sb-txt-${x.ci}"><span class="w-2 h-2 rounded-full shrink-0 sb-dot-${x.ci}"></span>${escapeHtml(x.p)}</span><span class="font-bold sb-txt-${x.ci} num-tabular">${formatRp(x.total)}</span></div>`).join('')}
+        <div class="pt-1.5 mt-1 border-t border-slate-200 flex justify-between font-bold text-slate-900"><span>Total (${formatRp(grandSub)}${metaLabel})</span><span class="num-tabular">${formatRp(grandTotal)}</span></div>
+        <div class="pt-1.5 grid grid-cols-2 gap-1.5">
+          <button type="button" id="copySplitBtn" class="py-1.5 px-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-[11px] font-semibold transition">Salin Rekap</button>
+          <button type="button" id="sbLogMineBtn" ${validLines.length ? '' : 'disabled'} class="py-1.5 px-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-[11px] font-semibold transition ${validLines.length ? '' : 'opacity-40 cursor-not-allowed'}">Catat Porsiku</button>
+        </div>
+        <div id="sbPickMineBox" class="hidden pt-2 border-t border-slate-200/80 space-y-1.5 tab-fade">
+          <div class="text-[10px] font-semibold text-slate-400">Pilih namamu untuk masuk ke Catat Cepat:</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${validLines.map(x => `<button type="button" data-sb-log-person="${escapeHtml(x.p)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-slate-400 text-[11px] font-semibold sb-txt-${x.ci} transition"><span class="w-2 h-2 rounded-full shrink-0 sb-dot-${x.ci}"></span>${escapeHtml(x.p)} <span class="text-slate-400 font-bold num-tabular">${formatRp(x.total)}</span></button>`).join('')}
+          </div>
+        </div>
       </div>`;
       $('copySplitBtn').addEventListener('click', () => {
         const text = `Rekap Split Bill:\n` + lines.map(x => `- ${x.p}: ${formatRp(x.total)}`).join('\n') + `\nTotal: ${formatRp(grandTotal)}`;
         navigator.clipboard.writeText(text).then(() => showToast('Rekap disalin!', 'ok')).catch(() => showToast('Gagal menyalin', 'warn'));
+      });
+      const fillSplitToQuickInput = (personName) => {
+        const row = lines.find(x => x.p === personName);
+        if (!row || row.total <= 0) return;
+        const myItems = [];
+        sbItems.forEach(it => {
+          const qty = Math.max(Number(it.qty) || 1, 1);
+          if (qty > 1 && it.mode !== 'equal') {
+            const cnt = Number(it.shares && it.shares[personName]) || 0;
+            if (cnt > 0) myItems.push(cnt > 1 ? `${cnt}× ${it.name}` : it.name);
+          } else if (it.who && it.who.includes(personName)) {
+            myItems.push(it.name);
+          }
+        });
+        const label = myItems.length ? `Split bill: ${myItems.slice(0, 3).join(', ')}${myItems.length > 3 ? ` +${myItems.length - 3}` : ''}` : `Split bill (${personName})`;
+        const noteParts = [];
+        if (myItems.length) noteParts.push(`Item: ${myItems.join(', ')}`);
+        if (taxPct > 0) noteParts.push(`Pajak ${taxPct}%`);
+        if (discPct > 0) noteParts.push(`Diskon ${discPct}%`);
+        switchTab('input');
+        setFormType('Keluar', true);
+        selectedCurrency = 'IDR';
+        manualCurrencyOverride = true;
+        updateCurrencyPill();
+        updateAmountPrefixAndQuickChips();
+        $('quickInput').value = label;
+        $('amountInput').value = row.total.toLocaleString('id-ID');
+        if ($('noteInput')) $('noteInput').value = noteParts.join(' • ');
+        if ($('clearInputBtn')) $('clearInputBtn').classList.remove('hidden');
+        const parsed = parseQuickText(label);
+        if (parsed.category) {
+          selectedCatId = parsed.category.id;
+          renderCategoryChips();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast(`Porsi ${personName} (${formatRp(row.total)}) siap dicatat!`, 'ok');
+      };
+      const logBtn = $('sbLogMineBtn');
+      const pickBox = $('sbPickMineBox');
+      if (logBtn && validLines.length) {
+        logBtn.addEventListener('click', () => {
+          if (validLines.length === 1) {
+            fillSplitToQuickInput(validLines[0].p);
+          } else if (pickBox) {
+            pickBox.classList.toggle('hidden');
+          }
+        });
+      }
+      rBox.querySelectorAll('[data-sb-log-person]').forEach(b => {
+        b.addEventListener('click', () => fillSplitToQuickInput(b.dataset.sbLogPerson));
       });
     }
 
@@ -4520,7 +4852,12 @@
       if (!nav || !Array.isArray(prefs.tabOrder) || !prefs.tabOrder.length) return;
       const btns = Array.from(nav.querySelectorAll('.nav-tab'));
       const map = new Map(btns.map(b => [b.dataset.tab, b]));
-      prefs.tabOrder.forEach(t => { if (map.has(t)) { nav.appendChild(map.get(t)); map.delete(t); } });
+      const cleanOrder = prefs.tabOrder.filter(t => map.has(t));
+      if (cleanOrder.length !== prefs.tabOrder.length) {
+        prefs.tabOrder = cleanOrder;
+        savePrefs();
+      }
+      cleanOrder.forEach(t => { if (map.has(t)) { nav.appendChild(map.get(t)); map.delete(t); } });
       map.forEach(b => nav.appendChild(b));
     }
 
@@ -4638,8 +4975,11 @@
       saveState(); renderDebts(); refreshIcons(); showToast('Catatan disimpan!', 'ok');
     });
     if ($('resetDebtsBtn')) $('resetDebtsBtn').addEventListener('click', () => {
-      if (!getPlan().debts.length || !confirm('Hapus semua utang & piutang?')) return;
-      getPlan().debts = []; saveState(); renderDebts(); showToast('Semua catatan dihapus', 'ok');
+      if (!getPlan().debts.length) return;
+      openConfirm('Hapus semua utang & piutang?', 'Seluruh catatan utang dan piutang akan dihapus dari perangkat ini.', () => {
+        getPlan().debts = []; saveState(); renderDebts(); refreshIcons();
+        showToast('Semua catatan dihapus', 'ok');
+      });
     });
 
     // Alokasi Gaji
@@ -4733,6 +5073,848 @@
       $('instPriceInput').value = ''; $('instDpInput').value = ''; $('instMonthsInput').value = '6'; $('instRateInput').value = '2.5'; updateInstResult();
     });
 
+
+    // =========================================================================
+    // HYBRID OCR ENGINE (v31): Gemini AI Vision + Auto-Cached Offline Tesseract
+    // =========================================================================
+    const OCR_CACHE_NAME = 'quickexpense-ocr-v1';
+    const OCR_TESS_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    const OCR_WORKER_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js';
+    const OCR_LANG_PATH = 'https://tessdata.projectnaptha.com/4.0.0_fast';
+    const OCR_LANG_URL = `${OCR_LANG_PATH}/eng.traineddata.gz`;
+
+    let ocrTargetContext = 'input'; // 'input' or 'split'
+    let ocrParsedItems = [];
+    let ocrTesseractPromise = null;
+    let ocrWorkerPromise = null;
+    let ocrWarmupPromise = null;
+    let ocrOfflineState = prefs.ocrOfflineReady ? 'ready' : 'idle'; // 'idle' | 'downloading' | 'ready' | 'savedata'
+
+    function syncOcrSettingsUI() {
+      const mode = prefs.ocrMode === 'offline' ? 'offline' : 'hybrid';
+      const hasKey = Boolean((prefs.geminiApiKey || '').trim());
+      const onCls = 'px-2.5 py-1 rounded-md text-[10px] font-semibold transition bg-white text-slate-900 shadow-sm';
+      const offCls = 'px-2.5 py-1 rounded-md text-[10px] font-semibold transition text-slate-500';
+      if ($('ocrModeHybridBtn')) $('ocrModeHybridBtn').className = mode === 'hybrid' ? onCls : offCls;
+      if ($('ocrModeOfflineBtn')) $('ocrModeOfflineBtn').className = mode === 'offline' ? onCls : offCls;
+      if ($('geminiApiKeyInput') && document.activeElement !== $('geminiApiKeyInput')) {
+        $('geminiApiKeyInput').value = prefs.geminiApiKey || '';
+      }
+      const badge = $('ocrEngineStatusBadge');
+      const modalBadge = $('ocrModalEngineBadge');
+      const hint = $('ocrQuickHint');
+      const offStatus = $('ocrOfflineStatusText');
+      const prepBtn = $('ocrPrepareOfflineBtn');
+
+      const usingAi = mode === 'hybrid' && hasKey && navigator.onLine;
+      const isOffReady = ocrOfflineState === 'ready';
+      const badgeText = usingAi
+        ? 'AI Vision + Offline'
+        : (isOffReady ? 'Siap Offline ✓' : (ocrOfflineState === 'downloading' ? 'Menyiapkan...' : 'Offline Ringan'));
+      const badgeGood = usingAi || isOffReady;
+
+      if (badge) {
+        badge.textContent = badgeText;
+        badge.className = `px-2 py-0.5 rounded-lg text-[10px] font-bold shrink-0 ${badgeGood ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`;
+      }
+      if (modalBadge) {
+        modalBadge.textContent = badgeText;
+        modalBadge.className = `px-2 py-0.5 rounded-md text-[10px] font-bold ${badgeGood ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`;
+      }
+      if (offStatus) {
+        if (ocrOfflineState === 'ready') {
+          offStatus.textContent = 'Tersimpan di perangkat • Siap dipakai tanpa sinyal ✓';
+          offStatus.className = 'text-[10px] font-semibold text-emerald-600 truncate';
+        } else if (ocrOfflineState === 'downloading') {
+          offStatus.textContent = 'Sedang mengunduh di latar belakang...';
+          offStatus.className = 'text-[10px] font-semibold text-amber-600 truncate';
+        } else if (ocrOfflineState === 'savedata') {
+          offStatus.textContent = 'Mode Hemat Data aktif — klik Siapkan untuk unduh manual.';
+          offStatus.className = 'text-[10px] text-slate-400 truncate';
+        } else {
+          offStatus.textContent = navigator.onLine ? 'Belum tersimpan — siap diunduh otomatis.' : 'Butuh internet sebentar untuk unduh pertama.';
+          offStatus.className = 'text-[10px] text-slate-400 truncate';
+        }
+      }
+      if (prepBtn) {
+        prepBtn.disabled = ocrOfflineState === 'downloading';
+        prepBtn.textContent = ocrOfflineState === 'downloading' ? 'Mengunduh...' : (isOffReady ? 'Perbarui' : 'Siapkan');
+        prepBtn.className = `px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[10px] font-semibold shrink-0 transition ${ocrOfflineState === 'downloading' ? 'opacity-50 cursor-wait' : ''}`;
+      }
+      if (hint) {
+        if (usingAi) {
+          hint.textContent = isOffReady
+            ? 'Mode Hybrid aktif: pakai Gemini AI Vision (OCR offline sudah siap sebagai cadangan).'
+            : 'Mode Hybrid aktif: pakai Gemini AI Vision (fallback otomatis ke OCR offline jika gagal).';
+        } else if (isOffReady) {
+          hint.textContent = 'OCR Offline Ringan sudah tersimpan di perangkat & siap scan tanpa internet.';
+        } else if (ocrOfflineState === 'downloading') {
+          hint.textContent = 'OCR Offline Ringan (~1,9 MB) sedang disiapkan di latar belakang...';
+        } else {
+          hint.textContent = 'Mode Offline Ringan (~1,9 MB, otomatis ter-cache saat online). Tambah API Key untuk akurasi maksimal.';
+        }
+      }
+    }
+
+    if ($('ocrModeHybridBtn')) $('ocrModeHybridBtn').addEventListener('click', () => {
+      prefs.ocrMode = 'hybrid'; savePrefs(); syncOcrSettingsUI();
+    });
+    if ($('ocrModeOfflineBtn')) $('ocrModeOfflineBtn').addEventListener('click', () => {
+      prefs.ocrMode = 'offline'; savePrefs(); syncOcrSettingsUI();
+    });
+    if ($('toggleGeminiKeyVisBtn')) $('toggleGeminiKeyVisBtn').addEventListener('click', () => {
+      const inp = $('geminiApiKeyInput');
+      if (!inp) return;
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+    function getGeminiProviderPlan(apiKey) {
+      const isVertexExpress = /^AQ\./i.test(String(apiKey || '').trim());
+      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+      const vertex = {
+        id: 'vertex',
+        label: 'Vertex AI Express',
+        buildUrl: (m, k) => `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(k)}`
+      };
+      const studio = {
+        id: 'aistudio',
+        label: 'Google AI Studio',
+        buildUrl: (m, k) => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(k)}`
+      };
+      const providers = isVertexExpress ? [vertex, studio] : [studio, vertex];
+      return { isVertexExpress, providers, models };
+    }
+
+    async function callGeminiGenerateContent(apiKey, payload) {
+      const { providers, models } = getGeminiProviderPlan(apiKey);
+      let lastErrMsg = 'API tidak merespons';
+      for (const provider of providers) {
+        let authFailedOnThisProvider = false;
+        for (const model of models) {
+          const url = provider.buildUrl(model, apiKey);
+          try {
+            const resp = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!resp.ok) {
+              let detail = `HTTP ${resp.status}`;
+              try {
+                const errJson = await resp.json();
+                if (errJson?.error?.message) detail = `HTTP ${resp.status}: ${errJson.error.message}`;
+              } catch (_) {}
+              lastErrMsg = `${provider.label} (${model}) — ${detail}`;
+              if (resp.status === 401 || resp.status === 403) {
+                authFailedOnThisProvider = true;
+                break; // try next provider instead of looping models on same rejected endpoint
+              }
+              continue;
+            }
+            const data = await resp.json();
+            return { data, provider, model };
+          } catch (netErr) {
+            lastErrMsg = `${provider.label} — ${netErr?.message || 'Gagal terhubung'}`;
+            break;
+          }
+        }
+        if (!authFailedOnThisProvider && lastErrMsg.includes('HTTP 429')) break;
+      }
+      throw new Error(lastErrMsg);
+    }
+
+    function setGeminiTestResult(type, msg) {
+      const box = $('geminiKeyTestResult');
+      if (!box) return;
+      if (!msg) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        return;
+      }
+      const clsMap = {
+        loading: 'text-[11px] font-medium px-3 py-2 rounded-xl leading-snug bg-slate-100 text-slate-600',
+        ok: 'text-[11px] font-medium px-3 py-2 rounded-xl leading-snug bg-emerald-50 text-emerald-700',
+        err: 'text-[11px] font-medium px-3 py-2 rounded-xl leading-snug bg-rose-50 text-rose-600'
+      };
+      box.className = clsMap[type] || clsMap.loading;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    if ($('geminiApiKeyInput')) $('geminiApiKeyInput').addEventListener('input', () => {
+      setGeminiTestResult('', '');
+    });
+
+    if ($('saveGeminiKeyBtn')) $('saveGeminiKeyBtn').addEventListener('click', () => {
+      const key = ($('geminiApiKeyInput')?.value || '').trim();
+      prefs.geminiApiKey = key;
+      savePrefs();
+      syncOcrSettingsUI();
+      if (!key) setGeminiTestResult('', '');
+      showToast(key ? 'API Key tersimpan lokal!' : 'API Key dihapus (pakai OCR offline ringan)', 'ok');
+    });
+
+    if ($('testGeminiKeyBtn')) $('testGeminiKeyBtn').addEventListener('click', async () => {
+      const key = ($('geminiApiKeyInput')?.value || '').trim() || (prefs.geminiApiKey || '').trim();
+      if (!key) {
+        setGeminiTestResult('err', 'Masukkan API Key (AIzaSy... atau AQ....) terlebih dahulu.');
+        showToast('API Key masih kosong', 'warn');
+        return;
+      }
+      if (!navigator.onLine) {
+        setGeminiTestResult('err', 'Sedang offline. Sambungkan internet untuk menguji API Key.');
+        showToast('Tidak ada koneksi internet', 'warn');
+        return;
+      }
+      const btn = $('testGeminiKeyBtn');
+      const prevTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '...';
+      const hintProv = /^AQ\./i.test(key) ? 'Vertex AI Express' : 'Google AI Studio';
+      setGeminiTestResult('loading', `Menguji koneksi ke ${hintProv}...`);
+      const t0 = Date.now();
+      try {
+        const res = await callGeminiGenerateContent(key, {
+          contents: [{ role: 'user', parts: [{ text: 'Balas tepat satu kata: OK' }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 8 }
+        });
+        const ms = Date.now() - t0;
+        const unsaved = key !== (prefs.geminiApiKey || '').trim();
+        const msg = `✓ Terhubung ke ${res.provider.label} (${res.model}, ${ms} ms)${unsaved ? ' — klik Simpan untuk menerapkan.' : '.'}`;
+        setGeminiTestResult('ok', msg);
+        showToast(`API Key valid (${res.provider.label})!`, 'ok');
+      } catch (err) {
+        setGeminiTestResult('err', `✗ Gagal: ${err?.message || 'Key tidak valid atau ditolak server.'}`);
+        showToast('Tes API Key gagal', 'warn');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevTxt;
+      }
+    });
+
+    function openOcrModal(targetCtx) {
+      ocrTargetContext = targetCtx || 'input';
+      syncOcrSettingsUI();
+      if ($('ocrModal')) $('ocrModal').classList.remove('hidden');
+      // Highlight preferred destination button
+      if ($('ocrApplyQuickBtn') && $('ocrApplySplitBtn')) {
+        if (ocrTargetContext === 'split') {
+          $('ocrApplySplitBtn').className = 'py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition';
+          $('ocrApplyQuickBtn').className = 'py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition';
+        } else {
+          $('ocrApplyQuickBtn').className = 'py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition';
+          $('ocrApplySplitBtn').className = 'py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition';
+        }
+      }
+      refreshIcons();
+    }
+
+    function closeOcrModal() {
+      if ($('ocrModal')) $('ocrModal').classList.add('hidden');
+    }
+
+    if ($('openOcrQuickBtn')) $('openOcrQuickBtn').addEventListener('click', () => openOcrModal('input'));
+    if ($('openOcrSplitBtn')) $('openOcrSplitBtn').addEventListener('click', () => openOcrModal('split'));
+    if ($('closeOcrModalBtn')) $('closeOcrModalBtn').addEventListener('click', closeOcrModal);
+    if ($('ocrModal')) $('ocrModal').addEventListener('click', e => { if (e.target === $('ocrModal')) closeOcrModal(); });
+    if ($('ocrOpenSettingsBtn')) $('ocrOpenSettingsBtn').addEventListener('click', () => {
+      closeOcrModal();
+      switchTab('settings');
+      switchSettingsSubTab('general');
+      setTimeout(() => $('geminiApiKeyInput')?.focus(), 120);
+    });
+    if ($('ocrPickCameraBtn')) $('ocrPickCameraBtn').addEventListener('click', () => {
+      if ($('ocrCameraInput')) { $('ocrCameraInput').value = ''; $('ocrCameraInput').click(); }
+    });
+    if ($('ocrPickGalleryBtn')) $('ocrPickGalleryBtn').addEventListener('click', () => {
+      if ($('ocrGalleryInput')) { $('ocrGalleryInput').value = ''; $('ocrGalleryInput').click(); }
+    });
+
+    function setOcrProgress(text, pct) {
+      if ($('ocrProgressWrap')) $('ocrProgressWrap').classList.remove('hidden');
+      if ($('ocrStatusText')) $('ocrStatusText').textContent = text;
+      const p = Math.max(0, Math.min(100, Math.round(pct)));
+      if ($('ocrProgressPct')) $('ocrProgressPct').textContent = p + '%';
+      if ($('ocrProgressBar')) $('ocrProgressBar').style.width = p + '%';
+    }
+
+    // Resize & prepare image (returns both clean JPEG base64 for AI Vision and high-contrast canvas for offline OCR)
+    function prepareReceiptImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Format gambar tidak didukung'));
+          img.onload = () => {
+            const maxW = 1280;
+            const scale = img.width > maxW ? (maxW / img.width) : 1;
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+
+            // 1. Clean resized JPEG for preview & Gemini Vision
+            const cClean = document.createElement('canvas');
+            cClean.width = w; cClean.height = h;
+            const ctxClean = cClean.getContext('2d');
+            ctxClean.drawImage(img, 0, 0, w, h);
+            const cleanDataUrl = cClean.toDataURL('image/jpeg', 0.84);
+
+            // 2. High-contrast grayscale canvas for sharper offline thermal-receipt OCR
+            const cGray = document.createElement('canvas');
+            cGray.width = w; cGray.height = h;
+            const ctxGray = cGray.getContext('2d', { willReadFrequently: true });
+            ctxGray.drawImage(img, 0, 0, w, h);
+            try {
+              const imgData = ctxGray.getImageData(0, 0, w, h);
+              const d = imgData.data;
+              // Compute simple luminance bounds for gentle contrast stretch
+              let minL = 255, maxL = 0;
+              for (let i = 0; i < d.length; i += 16) {
+                const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                if (l < minL) minL = l;
+                if (l > maxL) maxL = l;
+              }
+              const span = Math.max(maxL - minL, 30);
+              for (let i = 0; i < d.length; i += 4) {
+                let l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                l = ((l - minL) / span) * 255;
+                // Gentle S-curve boost to keep thermal receipt text crisp
+                l = l < 135 ? Math.max(0, l * 0.72) : Math.min(255, 135 + (l - 135) * 1.35);
+                d[i] = d[i + 1] = d[i + 2] = l;
+              }
+              ctxGray.putImageData(imgData, 0, 0);
+            } catch (_) {}
+
+            resolve({
+              cleanDataUrl,
+              base64: cleanDataUrl.split(',')[1],
+              ocrCanvas: cGray
+            });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Engine A: Gemini AI Vision (Structured JSON extraction)
+    async function runGeminiVisionOcr(base64Jpeg, apiKey) {
+      const promptText = `Ekstrak informasi dari struk belanja / bukti bayar ini menjadi JSON murni (tanpa markdown/backticks) dengan format:
+{"merchant":"nama toko singkat","total":0,"taxPct":0,"discountPct":0,"metode":"Cash|QRIS|Transfer","date":"YYYY-MM-DD atau kosong","items":[{"name":"nama item","qty":1,"unitPrice":0}],"rawSummary":"ringkasan singkat"}
+Aturan:
+- Semua nominal dalam angka integer Rupiah (tanpa Rp/titik/koma).
+- Jika harga di struk adalah harga total untuk qty>1, hitung unitPrice = Math.round(lineTotal / qty).
+- taxPct dan discountPct dalam persen angka (misal 11 untuk PPN 11%, 0 jika tidak ada). Jika pajak/diskon berupa nominal Rp, konversi ke persen terhadap subtotal (bulatkan 1 desimal).
+- metode hanya salah satu dari: "Cash", "QRIS", "Transfer". Default "Cash" jika tidak jelas.`;
+
+      const { data, provider, model } = await callGeminiGenerateContent(apiKey, {
+        contents: [{
+          role: 'user',
+          parts: [
+            { text: promptText },
+            { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } }
+          ]
+        }],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json'
+        }
+      });
+      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleaned = txt.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+      const shortProv = provider.id === 'vertex' ? 'Vertex' : 'AI Vision';
+      return {
+        merchant: String(parsed.merchant || '').trim(),
+        total: Math.max(Math.round(Number(parsed.total) || 0), 0),
+        taxPct: Math.max(Number(parsed.taxPct) || 0, 0),
+        discountPct: Math.min(Math.max(Number(parsed.discountPct) || 0, 0), 100),
+        metode: ['Cash', 'QRIS', 'Transfer'].includes(parsed.metode) ? parsed.metode : 'Cash',
+        date: /^\d{4}-\d{2}-\d{2}$/.test(parsed.date || '') ? parsed.date : '',
+        items: Array.isArray(parsed.items) ? parsed.items
+          .map(it => ({
+            name: String(it.name || '').trim(),
+            qty: Math.max(parseInt(it.qty, 10) || 1, 1),
+            unitPrice: Math.max(Math.round(Number(it.unitPrice) || 0), 0)
+          }))
+          .filter(it => it.name && it.unitPrice > 0) : [],
+        rawText: parsed.rawSummary ? `${parsed.rawSummary}\n\n${cleaned}` : cleaned,
+        engine: `${shortProv} (${model.replace('gemini-', '')})`
+      };
+    }
+
+    // Engine B: Lightweight Offline OCR (Auto-cached Tesseract.js v5 + tessdata_fast eng ~1.9MB)
+    function loadTesseractLib() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (ocrTesseractPromise) return ocrTesseractPromise;
+      ocrTesseractPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = OCR_TESS_JS;
+        s.async = true;
+        s.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('Tesseract gagal dimuat'));
+        s.onerror = () => { ocrTesseractPromise = null; reject(new Error('Gagal memuat engine OCR (butuh internet untuk unduhan pertama)')); };
+        document.head.appendChild(s);
+      });
+      return ocrTesseractPromise;
+    }
+
+    async function checkOcrOfflineCached() {
+      try {
+        if (!('caches' in window)) return Boolean(prefs.ocrOfflineReady);
+        const cache = await caches.open(OCR_CACHE_NAME);
+        const keys = await cache.keys();
+        const urls = keys.map(r => r.url);
+        const hasTess = urls.some(u => u.includes('tesseract.min.js'));
+        const hasWorker = urls.some(u => u.includes('worker.min.js'));
+        const hasCore = urls.some(u => u.includes('tesseract.js-core'));
+        const hasLang = urls.some(u => u.includes('eng.traineddata'));
+        return hasTess && hasWorker && hasLang && (hasCore || Boolean(prefs.ocrOfflineReady));
+      } catch (_) {
+        return Boolean(prefs.ocrOfflineReady);
+      }
+    }
+
+    async function cacheOcrUrlsDirectly(urls, force = false) {
+      if (!('caches' in window)) return;
+      try {
+        const cache = await caches.open(OCR_CACHE_NAME);
+        await Promise.allSettled(urls.map(async u => {
+          if (!force) {
+            const hit = await cache.match(u);
+            if (hit) return;
+          }
+          const res = await fetch(u, { mode: 'cors' });
+          if (res && res.ok) await cache.put(u, res.clone());
+        }));
+      } catch (_) {}
+    }
+
+    async function warmupOcrOffline({ silent = true, force = false } = {}) {
+      if (ocrWarmupPromise) return ocrWarmupPromise;
+      if (!navigator.onLine) {
+        if (!silent) showToast('Butuh koneksi internet sebentar untuk mengunduh OCR offline', 'warn');
+        syncOcrSettingsUI();
+        return false;
+      }
+      if (silent && !force) {
+        const already = await checkOcrOfflineCached();
+        if (already) {
+          ocrOfflineState = 'ready';
+          if (!prefs.ocrOfflineReady) { prefs.ocrOfflineReady = true; savePrefs(); }
+          syncOcrSettingsUI();
+          return true;
+        }
+        if (navigator.connection && navigator.connection.saveData) {
+          ocrOfflineState = 'savedata';
+          syncOcrSettingsUI();
+          return false;
+        }
+      }
+
+      ocrWarmupPromise = (async () => {
+        ocrOfflineState = 'downloading';
+        syncOcrSettingsUI();
+        try {
+          // 1. Ensure main script, worker & fast traineddata are in persistent Cache Storage
+          await cacheOcrUrlsDirectly([OCR_TESS_JS, OCR_WORKER_JS, OCR_LANG_URL], force);
+
+          // 2. Warm up a temporary worker once so the exact browser-compatible WASM core
+          //    is fetched & cached AND eng.traineddata.gz is written to IndexedDB
+          const T = await loadTesseractLib();
+          const tmpWorker = await T.createWorker('eng', 1, {
+            workerPath: OCR_WORKER_JS,
+            langPath: OCR_LANG_PATH,
+            cacheMethod: 'write'
+          });
+          await tmpWorker.terminate();
+
+          // 3. Safeguard for first-ever visit before SW controls page: cache any core files fetched
+          try {
+            const coreUrls = performance.getEntriesByType('resource')
+              .map(e => e.name)
+              .filter(u => u.includes('tesseract.js-core'));
+            if (coreUrls.length) await cacheOcrUrlsDirectly([...new Set(coreUrls)], false);
+          } catch (_) {}
+
+          ocrOfflineState = 'ready';
+          prefs.ocrOfflineReady = true;
+          savePrefs();
+          syncOcrSettingsUI();
+          if (!silent) showToast('OCR Offline (~1,9 MB) siap dipakai tanpa internet!', 'ok');
+          return true;
+        } catch (err) {
+          ocrOfflineState = (await checkOcrOfflineCached()) ? 'ready' : 'idle';
+          syncOcrSettingsUI();
+          if (!silent) showToast(err?.message || 'Gagal menyiapkan OCR offline', 'warn');
+          return false;
+        } finally {
+          ocrWarmupPromise = null;
+        }
+      })();
+      return ocrWarmupPromise;
+    }
+
+    if ($('ocrPrepareOfflineBtn')) {
+      $('ocrPrepareOfflineBtn').addEventListener('click', () => {
+        const force = ocrOfflineState === 'ready';
+        warmupOcrOffline({ silent: false, force });
+      });
+    }
+
+    async function getLightweightOcrWorker(onProgress) {
+      const T = await loadTesseractLib();
+      if (ocrWorkerPromise) return ocrWorkerPromise;
+      ocrWorkerPromise = (async () => {
+        const worker = await T.createWorker('eng', 1, {
+          workerPath: OCR_WORKER_JS,
+          langPath: OCR_LANG_PATH,
+          cacheMethod: 'write',
+          logger: m => {
+            if (!m || !onProgress) return;
+            if (m.status === 'loading language traineddata') {
+              onProgress('Memuat model OCR ringan (~1,9 MB)...', 15 + (m.progress || 0) * 35);
+            } else if (m.status === 'initializing api') {
+              onProgress('Menyiapkan engine OCR...', 52);
+            } else if (m.status === 'recognizing text') {
+              onProgress('Membaca teks struk secara offline...', 55 + (m.progress || 0) * 42);
+            }
+          }
+        });
+        ocrOfflineState = 'ready';
+        if (!prefs.ocrOfflineReady) { prefs.ocrOfflineReady = true; savePrefs(); }
+        syncOcrSettingsUI();
+        return worker;
+      })().catch(err => { ocrWorkerPromise = null; throw err; });
+      return ocrWorkerPromise;
+    }
+
+    // Smart Indonesian receipt text parser for offline OCR output
+    function parseReceiptRawText(rawText) {
+      const lines = String(rawText || '')
+        .split(/\r?\n/)
+        .map(l => l.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      const parseRpNum = s => {
+        if (!s) return 0;
+        // Strip currency prefix and handle Indonesian thousand separators (e.g. 45.000 or 45,000)
+        const clean = String(s).replace(/rp\.?/gi, '').replace(/\s+/g, '').replace(/,00$|\.00$/, '');
+        const digits = clean.replace(/[^\d]/g, '');
+        const val = parseInt(digits, 10) || 0;
+        return (val >= 100 && val <= 500000000) ? val : 0;
+      };
+
+      // Guess merchant from top 1-3 non-numeric header lines
+      let merchant = '';
+      for (const l of lines.slice(0, 4)) {
+        if (l.length >= 3 && /[a-zA-Z]{3,}/.test(l) && !/^(jl\.|jalan|telp|no\.|tgl|date|kasir|struk|nota|receipt)/i.test(l)) {
+          merchant = l.replace(/[^a-zA-Z0-9 &'.\-/]/g, '').trim().slice(0, 40);
+          break;
+        }
+      }
+
+      // Detect payment method
+      const fullLower = lines.join(' ').toLowerCase();
+      let metode = 'Cash';
+      if (/qris|gopay|ovo|dana|shopeepay|linkaja/.test(fullLower)) metode = 'QRIS';
+      else if (/debit|kredit|credit|bca|mandiri|bni|bri|transfer|va\b|edc/.test(fullLower)) metode = 'Transfer';
+
+      let grandTotal = 0;
+      let subtotal = 0;
+      let taxVal = 0;
+      let taxPct = 0;
+      let discVal = 0;
+      let discPct = 0;
+      const items = [];
+
+      const ignoreLineRe = /(total|subtotal|sub\s*total|ppn|tax|pajak|service|servis|pb1|diskon|discount|disc|hemat|promo|voucher|tunai|cash|kembali|change|kembalian|qris|debit|bayar|payment|paid|nett|rounding|pembulatan|dpp|non\s*tunai|bca|mandiri|gopay|ovo|dana)/i;
+
+      for (let idx = 0; idx < lines.length; idx++) {
+        const l = lines[idx];
+        // Find price token at end of line (e.g. 25.000, 12,500, Rp 45.000)
+        const priceMatches = [...l.matchAll(/(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,8})(?:[.,]00)?(?=\s*$|\s*[a-zA-Z]{0,2}$)/gi)];
+        const endPrice = priceMatches.length ? parseRpNum(priceMatches[priceMatches.length - 1][1]) : 0;
+
+        // Check percentage mention
+        const pctMatch = l.match(/(\d{1,2}(?:[.,]\d)?)\s*%/);
+
+        if (/(grand\s*total|total\s*bayar|total\s*belanja|total\s*harga|\btotal\b)/i.test(l) && !/sub\s*total/i.test(l)) {
+          if (endPrice > 0) grandTotal = Math.max(grandTotal, endPrice);
+          continue;
+        }
+        if (/sub\s*total/i.test(l)) {
+          if (endPrice > 0) subtotal = endPrice;
+          continue;
+        }
+        if (/(ppn|pajak|tax|pb1|service|servis)/i.test(l)) {
+          if (pctMatch) taxPct = Math.max(taxPct, parseFloat(pctMatch[1].replace(',', '.')) || 0);
+          else if (endPrice > 0) taxVal += endPrice;
+          continue;
+        }
+        if (/(diskon|discount|disc|potongan|voucher|hemat)/i.test(l)) {
+          if (pctMatch) discPct = Math.max(discPct, parseFloat(pctMatch[1].replace(',', '.')) || 0);
+          else if (endPrice > 0) discVal += endPrice;
+          continue;
+        }
+
+        // Line item detection:
+        // Pattern 1: "2 x Kopi Susu 36.000" or "Kopi Susu 2x18.000 36.000" or "Kopi Susu 25.000"
+        if (endPrice > 0 && !ignoreLineRe.test(l)) {
+          const beforePrice = l.slice(0, priceMatches[priceMatches.length - 1].index).trim();
+          let qty = 1;
+          let name = beforePrice;
+
+          // Pattern "2x 15.000" or "2 x @15.000" inside line
+          const qxInline = beforePrice.match(/(?:^|\s)(\d{1,2})\s*[xX*]\s*@?\s*(?:\d{1,3}(?:[.,]\d{3})+|\d{3,7})?/);
+          if (qxInline) {
+            qty = Math.max(parseInt(qxInline[1], 10) || 1, 1);
+            name = beforePrice.replace(qxInline[0], ' ').trim();
+          } else {
+            const leadQty = beforePrice.match(/^(\d{1,2})\s+([a-zA-Z].*)$/);
+            if (leadQty && parseInt(leadQty[1], 10) <= 30) {
+              qty = parseInt(leadQty[1], 10);
+              name = leadQty[2].trim();
+            }
+          }
+          // If name is empty, maybe previous line held the item name (common Indomaret/Alfamart 2-line format)
+          if ((!name || name.length < 2) && idx > 0 && !ignoreLineRe.test(lines[idx - 1]) && !/\d{4,}/.test(lines[idx - 1])) {
+            name = lines[idx - 1];
+          }
+          name = name.replace(/^[\-\*\.\s]+|[\-\*\.\s@]+$/g, '').trim();
+          if (name.length >= 2 && /[a-zA-Z]/.test(name)) {
+            const unitPrice = Math.round(endPrice / qty);
+            if (unitPrice >= 500) {
+              items.push({ name: name.slice(0, 50), qty, unitPrice });
+            }
+          }
+        }
+      }
+
+      const itemsSum = items.reduce((s, it) => s + it.qty * it.unitPrice, 0);
+      const baseSub = subtotal || itemsSum;
+      if (!taxPct && taxVal > 0 && baseSub > 0) taxPct = Math.round((taxVal / baseSub) * 1000) / 10;
+      if (!discPct && discVal > 0 && baseSub > 0) discPct = Math.min(Math.round((discVal / baseSub) * 1000) / 10, 100);
+      if (!grandTotal) {
+        grandTotal = Math.round(Math.max(baseSub + taxVal - discVal, 0));
+      }
+
+      return {
+        merchant: merchant || 'Struk Belanja',
+        total: grandTotal,
+        taxPct,
+        discountPct: discPct,
+        metode,
+        date: '',
+        items,
+        rawText: String(rawText || '').trim(),
+        engine: 'Offline Ringan'
+      };
+    }
+
+    async function runOfflineFastOcr(canvas) {
+      setOcrProgress('Memuat engine OCR ringan (~1,9 MB)...', 12);
+      const worker = await getLightweightOcrWorker(setOcrProgress);
+      setOcrProgress('Membaca teks struk...', 58);
+      const { data } = await worker.recognize(canvas);
+      setOcrProgress('Menganalisis item & nominal...', 96);
+      return parseReceiptRawText(data?.text || '');
+    }
+
+    function renderOcrItemsEditor() {
+      const box = $('ocrItemsList');
+      const cntEl = $('ocrItemCount');
+      if (cntEl) cntEl.textContent = ocrParsedItems.length;
+      if (!box) return;
+      if (!ocrParsedItems.length) {
+        box.innerHTML = `<div class="text-[11px] text-slate-400 text-center py-2.5 rounded-xl bg-slate-50">Belum ada item terpisah. Kamu tetap bisa simpan Total ke Catat Cepat atau tambah item manual.</div>`;
+        return;
+      }
+      box.innerHTML = ocrParsedItems.map((it, idx) => `
+        <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-1.5 rounded-xl">
+          <input type="text" data-ocr-name="${idx}" value="${escapeHtml(it.name)}" placeholder="Nama item" class="col-span-5 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-800 outline-none" />
+          <input type="number" min="1" data-ocr-qty="${idx}" value="${it.qty}" title="Qty" class="col-span-2 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-1 py-1 text-[11px] font-semibold text-center text-slate-900 outline-none num-tabular" />
+          <input type="text" inputmode="numeric" data-ocr-price="${idx}" value="${(it.unitPrice || 0).toLocaleString('id-ID')}" placeholder="Harga" class="col-span-4 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-900 outline-none num-tabular" />
+          <button type="button" data-ocr-del="${idx}" class="col-span-1 text-slate-400 hover:text-rose-500 flex items-center justify-center p-1" title="Hapus item">×</button>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('[data-ocr-name]').forEach(el => el.addEventListener('input', () => {
+        ocrParsedItems[Number(el.dataset.ocrName)].name = el.value;
+      }));
+      box.querySelectorAll('[data-ocr-qty]').forEach(el => el.addEventListener('input', () => {
+        ocrParsedItems[Number(el.dataset.ocrQty)].qty = Math.max(parseInt(el.value, 10) || 1, 1);
+      }));
+      box.querySelectorAll('[data-ocr-price]').forEach(el => el.addEventListener('input', () => {
+        fmtDots(el);
+        ocrParsedItems[Number(el.dataset.ocrPrice)].unitPrice = parseFlexRp(el.value);
+      }));
+      box.querySelectorAll('[data-ocr-del]').forEach(el => el.addEventListener('click', () => {
+        ocrParsedItems.splice(Number(el.dataset.ocrDel), 1);
+        renderOcrItemsEditor();
+      }));
+    }
+
+    if ($('ocrAddBlankItemBtn')) $('ocrAddBlankItemBtn').addEventListener('click', () => {
+      ocrParsedItems.push({ name: 'Item baru', qty: 1, unitPrice: 0 });
+      renderOcrItemsEditor();
+    });
+    if ($('ocrResTotal')) $('ocrResTotal').addEventListener('input', () => fmtDots($('ocrResTotal')));
+
+    async function handleOcrFile(file) {
+      if (!file) return;
+      if ($('ocrPreviewWrap')) $('ocrPreviewWrap').classList.remove('hidden');
+      if ($('ocrResultWrap')) $('ocrResultWrap').classList.add('hidden');
+      if ($('ocrUsedEnginePill')) $('ocrUsedEnginePill').classList.add('hidden');
+      setOcrProgress('Mengoptimalkan ukuran foto struk...', 8);
+
+      try {
+        const prep = await prepareReceiptImage(file);
+        if ($('ocrPreviewImg')) $('ocrPreviewImg').src = prep.cleanDataUrl;
+
+        const mode = prefs.ocrMode === 'offline' ? 'offline' : 'hybrid';
+        const apiKey = (prefs.geminiApiKey || '').trim();
+        let result = null;
+        let fellBack = false;
+
+        if (mode === 'hybrid' && apiKey && navigator.onLine) {
+          try {
+            setOcrProgress('Membaca struk dengan Gemini AI Vision...', 35);
+            result = await runGeminiVisionOcr(prep.base64, apiKey);
+            setOcrProgress('Selesai!', 100);
+          } catch (aiErr) {
+            fellBack = true;
+            setOcrProgress('AI Vision tidak merespons, beralih ke OCR offline ringan...', 20);
+          }
+        }
+
+        if (!result) {
+          result = await runOfflineFastOcr(prep.ocrCanvas);
+          setOcrProgress('Selesai!', 100);
+        }
+
+        if ($('ocrProgressWrap')) $('ocrProgressWrap').classList.add('hidden');
+        if ($('ocrUsedEnginePill')) {
+          $('ocrUsedEnginePill').textContent = fellBack ? `${result.engine} (Fallback)` : result.engine;
+          $('ocrUsedEnginePill').classList.remove('hidden');
+        }
+
+        if ($('ocrResMerchant')) $('ocrResMerchant').value = result.merchant || 'Struk Belanja';
+        if ($('ocrResTotal')) $('ocrResTotal').value = result.total > 0 ? result.total.toLocaleString('id-ID') : '';
+        if ($('ocrResTax')) $('ocrResTax').value = String(result.taxPct || 0);
+        if ($('ocrResDisc')) $('ocrResDisc').value = String(result.discountPct || 0);
+        if ($('ocrResMetode')) $('ocrResMetode').value = result.metode || 'Cash';
+        if ($('ocrRawText')) $('ocrRawText').textContent = result.rawText || '(tidak ada teks terbaca)';
+        ocrParsedItems = (result.items || []).map(x => ({ ...x }));
+        renderOcrItemsEditor();
+        if ($('ocrResultWrap')) $('ocrResultWrap').classList.remove('hidden');
+        showToast(
+          result.total > 0
+            ? `Struk terbaca (${result.engine}): ${formatRp(result.total)}`
+            : `Teks dibaca (${result.engine}), silakan cek/lengkapi nominal`,
+          result.total > 0 ? 'ok' : 'warn'
+        );
+      } catch (err) {
+        if ($('ocrProgressWrap')) $('ocrProgressWrap').classList.add('hidden');
+        showToast(err?.message || 'Gagal membaca struk', 'warn');
+      }
+    }
+
+    if ($('ocrCameraInput')) $('ocrCameraInput').addEventListener('change', e => handleOcrFile(e.target.files?.[0]));
+    if ($('ocrGalleryInput')) $('ocrGalleryInput').addEventListener('change', e => handleOcrFile(e.target.files?.[0]));
+
+    // Apply OCR result -> Catat Cepat
+    if ($('ocrApplyQuickBtn')) $('ocrApplyQuickBtn').addEventListener('click', () => {
+      const merchant = ($('ocrResMerchant')?.value || '').trim() || 'Struk Belanja';
+      const total = parseFlexRp($('ocrResTotal')?.value || '');
+      const metode = $('ocrResMetode')?.value || 'Cash';
+      const validItems = ocrParsedItems.filter(it => it.name.trim() && it.unitPrice > 0);
+      const calcTotal = total > 0 ? total : validItems.reduce((s, it) => s + it.qty * it.unitPrice, 0);
+
+      closeOcrModal();
+      switchTab('input');
+      setFormType('Keluar', true);
+      selectedCurrency = 'IDR';
+      manualCurrencyOverride = true;
+      updateCurrencyPill();
+      updateAmountPrefixAndQuickChips();
+      selectedMetode = metode;
+      manualMetode = true;
+      renderMetodeChips();
+
+      $('quickInput').value = merchant;
+      if (calcTotal > 0) $('amountInput').value = calcTotal.toLocaleString('id-ID');
+      if ($('clearInputBtn')) $('clearInputBtn').classList.remove('hidden');
+      if ($('noteInput')) {
+        $('noteInput').value = validItems.length
+          ? validItems.map(it => `${it.qty > 1 ? `${it.qty}× ` : ''}${it.name.trim()} (${formatRp(it.qty * it.unitPrice)})`).join(', ')
+          : 'Dari Scan Struk';
+      }
+      const parsed = parseQuickText(`${merchant} ${validItems.map(i => i.name).join(' ')}`);
+      if (parsed.category) {
+        selectedCatId = parsed.category.id;
+        renderCategoryChips();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Hasil scan masuk ke Catat Cepat!', 'ok');
+    });
+
+    // Apply OCR result -> Split Bill Cepat
+    if ($('ocrApplySplitBtn')) $('ocrApplySplitBtn').addEventListener('click', () => {
+      const merchant = ($('ocrResMerchant')?.value || '').trim() || 'Struk Belanja';
+      const total = parseFlexRp($('ocrResTotal')?.value || '');
+      const taxVal = parseFloat(String($('ocrResTax')?.value || '0').replace(',', '.')) || 0;
+      const discVal = Math.min(Math.max(parseFloat(String($('ocrResDisc')?.value || '0').replace(',', '.')) || 0, 0), 100);
+      const validItems = ocrParsedItems.filter(it => it.name.trim() && it.unitPrice > 0);
+
+      if (!validItems.length && total > 0) {
+        sbItems.push({ name: merchant, unitPrice: total, price: total, qty: 1, who: [], mode: 'equal', shares: {} });
+      } else if (validItems.length) {
+        validItems.forEach(it => {
+          const qty = Math.max(parseInt(it.qty, 10) || 1, 1);
+          sbItems.push({
+            name: it.name.trim(),
+            unitPrice: it.unitPrice,
+            price: it.unitPrice * qty,
+            qty,
+            who: [],
+            mode: qty > 1 ? 'shares' : 'equal',
+            shares: {}
+          });
+        });
+      } else {
+        showToast('Belum ada item atau total yang bisa dimasukkan', 'warn');
+        return;
+      }
+
+      if ($('sbTaxInput')) $('sbTaxInput').value = String(taxVal);
+      if ($('sbDiscountInput')) $('sbDiscountInput').value = String(discVal);
+
+      closeOcrModal();
+      switchTab('tools');
+      renderSplitBill();
+      setTimeout(() => {
+        $('splitBillCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+      showToast(`${validItems.length || 1} item struk masuk ke Split Bill!`, 'ok');
+    });
+
+    function scheduleOcrBackgroundWarmup(delayMs = 2500) {
+      const trigger = () => {
+        if (typeof requestIdleCallback === 'function') {
+          requestIdleCallback(() => warmupOcrOffline({ silent: true }), { timeout: 6000 });
+        } else {
+          warmupOcrOffline({ silent: true });
+        }
+      };
+      setTimeout(trigger, delayMs);
+    }
+
+    window.addEventListener('online', () => {
+      syncOcrSettingsUI();
+      if (ocrOfflineState !== 'ready') scheduleOcrBackgroundWarmup(2000);
+    });
+    window.addEventListener('offline', syncOcrSettingsUI);
+
+    syncOcrSettingsUI();
     applyTheme();
     initDraggableNav();
     $('dateInput').value = getLocalDateStr(0);
@@ -4752,12 +5934,16 @@
       fullSync(true);
     }
 
-    // Register Service Worker for 100% offline PWA support (Android & iPhone)
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
+    // Register Service Worker & automatically pre-cache lightweight offline OCR in background
+    window.addEventListener('load', () => {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => scheduleOcrBackgroundWarmup(2500))
+          .catch(() => scheduleOcrBackgroundWarmup(2500));
+      } else {
+        scheduleOcrBackgroundWarmup(2500);
+      }
+    });
   </script>
 </body>
 </html>

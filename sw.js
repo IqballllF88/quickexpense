@@ -1,4 +1,5 @@
-const CACHE_NAME = 'quickexpense-pwa-v28';
+const CACHE_NAME = 'quickexpense-pwa-v32';
+const OCR_CACHE_NAME = 'quickexpense-ocr-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,6 +9,11 @@ const CORE_ASSETS = [
   'https://cdn.tailwindcss.com/3.4.17',
   'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js'
 ];
+
+function isOcrAsset(url) {
+  return url.includes('cdn.jsdelivr.net/npm/tesseract.js') ||
+    url.includes('tessdata.projectnaptha.com');
+}
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -21,7 +27,11 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter(k => k !== CACHE_NAME && k !== OCR_CACHE_NAME)
+          .map(k => caches.delete(k))
+      )
     ).then(() => self.clients.claim())
   );
 });
@@ -31,8 +41,26 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
 
   const url = req.url;
-  // Always bypass live Google Apps Script sync & FX rate API
-  if (url.includes('script.google.com') || url.includes('script.googleusercontent.com') || url.includes('open.er-api.com')) {
+  // Always bypass live Google Apps Script sync, FX rate API, and Gemini Vision API
+  if (url.includes('script.google.com') || url.includes('script.googleusercontent.com') || url.includes('open.er-api.com') || url.includes('generativelanguage.googleapis.com') || url.includes('aiplatform.googleapis.com')) {
+    return;
+  }
+
+  // OCR engine, WASM core & traineddata: Immutable cache-first in persistent OCR cache
+  if (isOcrAsset(url)) {
+    event.respondWith(
+      caches.open(OCR_CACHE_NAME).then(cache =>
+        cache.match(req).then(cached => {
+          if (cached) return cached;
+          return fetch(req).then(res => {
+            if (res && (res.status === 200 || res.type === 'opaque')) {
+              cache.put(req, res.clone());
+            }
+            return res;
+          });
+        })
+      )
+    );
     return;
   }
 
