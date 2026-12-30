@@ -514,13 +514,16 @@
           </div>
           <button type="button" id="resetBillsBtn" title="Hapus semua pengingat tagihan" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-          <input id="billNameInput" type="text" placeholder="Nama (mis: Kos, Kuota)" class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
-          <input id="billAmountInput" type="number" min="0" step="1000" placeholder="Nominal Rp" class="rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none" />
-          <div class="flex gap-1.5">
-            <input id="billDayInput" type="number" min="1" max="31" placeholder="Tgl (1-31)" class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-2 text-xs font-semibold text-slate-900 outline-none" />
-            <button type="button" id="addBillBtn" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">+</button>
+        <div class="space-y-1.5">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="billNameInput" type="text" placeholder="Nama (mis: Kos, iCloud €3)" class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
+            <input id="billAmountInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Nominal (mis: 20.000 / $10)" class="rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none" />
+            <div class="flex gap-1.5">
+              <input id="billDayInput" type="number" min="1" max="31" placeholder="Tgl (1-31)" class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-2 text-xs font-semibold text-slate-900 outline-none" />
+              <button type="button" id="addBillBtn" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">+</button>
+            </div>
           </div>
+          <div id="billAmountPreview" class="hidden px-1 text-[11px] font-medium text-slate-500"></div>
         </div>
         <div id="billList" class="space-y-2"></div>
       </div>
@@ -2951,7 +2954,8 @@
       const diff = Number(first.dueDay) - dayNow;
       const status = diff < 0 ? `lewat ${Math.abs(diff)} hari` : diff === 0 ? 'jatuh tempo HARI INI' : `${diff} hari lagi`;
       const extra = dueSoon.length > 1 ? ` (+${dueSoon.length - 1} lainnya)` : '';
-      txt.textContent = `Tagihan ${first.name} (${formatRp(first.amount)}) ${status}${extra}`;
+      const fxTag = first.currency && first.currency !== "IDR" && first.foreignDisplay ? ` / ${first.foreignDisplay}` : "";
+      txt.textContent = `Tagihan ${first.name} (${formatRp(first.amount)}${fxTag}) ${status}${extra}`;
       banner.classList.remove('hidden');
     }
 
@@ -3098,20 +3102,37 @@
                 <div class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(c.name)}</div>
                 <div class="text-[10px] text-slate-400">Terpakai ${formatRp(spent)}${limit > 0 ? ` / ${formatRp(limit)} (${pct}%)` : ''}</div>
               </div>
-              <input data-cat-limit="${escapeHtml(c.name)}" type="number" min="0" step="10000" value="${limit > 0 ? limit : ''}" placeholder="Batas Rp" class="cat-limit-inp w-28 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-900 outline-none text-right" />
+              <div class="flex items-center gap-1 shrink-0">
+                <input data-cat-limit="${escapeHtml(c.name)}" type="text" inputmode="numeric" value="${limit > 0 ? Number(limit).toLocaleString('id-ID') : ''}" placeholder="Batas Rp" class="cat-limit-inp w-28 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-900 outline-none text-right" />
+                <button type="button" data-reset-cat="${escapeHtml(c.name)}" title="Reset batas ${escapeHtml(c.name)}" class="reset-single-cat p-1 rounded-lg transition ${limit > 0 ? 'text-slate-400 hover:text-slate-700 hover:bg-slate-200/70' : 'text-slate-200 pointer-events-none'}"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
+              </div>
             </div>
             ${limit > 0 ? `<div class="h-1.5 w-full bg-slate-200/80 rounded-full overflow-hidden"><div class="h-full rounded-full ${barCls}" style="width:${Math.min(pct, 100)}%"></div></div>` : ''}
           </div>`;
         }).join('');
         catBox.querySelectorAll('.cat-limit-inp').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const digits = inp.value.replace(/[^\d]/g, '');
+            inp.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+          });
           inp.addEventListener('change', () => {
             const name = inp.dataset.catLimit;
-            const val = Number(inp.value) || 0;
+            const val = Number(String(inp.value).replace(/[^\d]/g, '')) || 0;
             if (val > 0) plan.catBudgets[name] = val;
             else delete plan.catBudgets[name];
             saveState();
             renderPlanTab();
             renderOverspendBanner();
+          });
+        });
+        catBox.querySelectorAll('.reset-single-cat').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const name = btn.dataset.resetCat;
+            delete plan.catBudgets[name];
+            saveState();
+            renderPlanTab();
+            renderOverspendBanner();
+            showToast(`Batas ${name} direset`, 'ok');
           });
         });
       }
@@ -3194,7 +3215,7 @@
                   <span class="text-xs font-semibold text-slate-800 truncate ${paid ? 'line-through opacity-50' : ''}">${escapeHtml(b.name)}</span>
                   ${badge}
                 </div>
-                <div class="text-[10px] text-slate-400">${formatRp(b.amount)} • Jatuh tempo tgl ${b.dueDay}</div>
+                <div class="text-[10px] text-slate-400">${formatRp(b.amount)}${b.currency && b.currency !== "IDR" && b.foreignDisplay ? ` (${escapeHtml(b.foreignDisplay)})` : ""} • Jatuh tempo tgl ${b.dueDay}</div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button type="button" data-toggle-bill="${b.id}" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold border transition ${paid ? 'bg-white text-slate-500 border-slate-200' : 'bg-slate-900 text-white border-slate-900'}">${paid ? 'Batal' : 'Tandai Lunas'}</button>
@@ -3278,15 +3299,89 @@
       $('goalNameInput').value = ''; $('goalTargetInput').value = '';
       saveState(); renderPlanTab(); showToast('Target tabungan ditambahkan!', 'ok');
     };
+    function parseBillAmountAndCurrency(rawName, rawAmt) {
+      const nameStr = String(rawName || '').trim();
+      const amtStr = String(rawAmt || '').trim();
+      const combined = `${nameStr} ${amtStr}`.trim();
+
+      // Cek apakah ada kata/lambang mata uang asing via parseQuickText (euro, dollar, usd, singapore dolar, €, $, dll.)
+      const pCombined = parseQuickText(combined);
+      if (pCombined.currency && pCombined.currency !== 'IDR' && pCombined.amount && pCombined.amount > 0) {
+        return {
+          idr: convertToIdr(pCombined.amount, pCombined.currency),
+          currency: pCombined.currency,
+          foreignAmount: pCombined.amount,
+          foreignDisplay: formatForeignShort(pCombined.amount, pCombined.currency),
+          cleanName: nameStr || pCombined.description || 'Tagihan'
+        };
+      }
+      // Fallback: jika mata uang asing ada di amtStr atau nameStr tapi nominal terpisah di amtStr
+      const pAmt = parseQuickText(amtStr);
+      if (pAmt.currency && pAmt.currency !== 'IDR' && pAmt.amount && pAmt.amount > 0) {
+        return {
+          idr: convertToIdr(pAmt.amount, pAmt.currency),
+          currency: pAmt.currency,
+          foreignAmount: pAmt.amount,
+          foreignDisplay: formatForeignShort(pAmt.amount, pAmt.currency),
+          cleanName: nameStr || 'Tagihan'
+        };
+      }
+      // Jika hanya nominal Rupiah biasa (hapus titik pemisah ribuan)
+      const pureDigits = amtStr.replace(/[^\d]/g, '');
+      const idrVal = pureDigits ? Number(pureDigits) : (pCombined.amount || 0);
+      return {
+        idr: Math.round(Number(idrVal) || 0),
+        currency: 'IDR',
+        foreignAmount: null,
+        foreignDisplay: '',
+        cleanName: nameStr || 'Tagihan'
+      };
+    }
+
+    function hasForeignCue(str) {
+      return /[€$£¥₩₹฿₱₫]|\b(usd|eur|euro|dollar|dolar|sgd|singapore|jpy|yen|cny|yuan|rmb|gbp|pound|aud|cad|chf|krw|won|thb|baht|myr|ringgit|hkd|twd|sar|aed|inr|php|vnd)\b/i.test(str || '');
+    }
+
+    function updateBillAmountPreview() {
+      const box = $('billAmountPreview');
+      if (!box) return;
+      const rawName = $('billNameInput').value;
+      const rawAmt = $('billAmountInput').value;
+      if (!rawAmt.trim() && !hasForeignCue(rawName)) {
+        box.classList.add('hidden');
+        return;
+      }
+      const parsed = parseBillAmountAndCurrency(rawName, rawAmt);
+      if (parsed.currency !== 'IDR' && parsed.idr > 0) {
+        const col = getCurrencyColor(parsed.currency);
+        box.innerHTML = `<span class="inline-flex items-center gap-1.5">Terdeteksi <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold" style="background:${col.bg};color:${col.fg}">${escapeHtml(parsed.currency)}</span> ${escapeHtml(parsed.foreignDisplay)} ≈ <strong class="text-slate-800">${formatRp(parsed.idr)}</strong></span>`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
     const addBillAction = () => {
-      const name = $('billNameInput').value.trim();
-      const amount = Number(String($('billAmountInput').value || '').replace(/[^\d]/g, '')) || 0;
+      const rawName = $('billNameInput').value.trim();
+      const rawAmt = $('billAmountInput').value.trim();
+      const parsed = parseBillAmountAndCurrency(rawName, rawAmt);
       const dueDay = Math.min(Math.max(Number($('billDayInput').value) || 1, 1), 31);
-      if (!name || amount <= 0) { showToast('Isi nama & nominal tagihan dulu', 'warn'); return; }
+      if (!rawName || parsed.idr <= 0) { showToast('Isi nama & nominal tagihan dulu', 'warn'); return; }
       const plan = getPlan();
-      plan.bills.push({ id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, amount, dueDay, lastPaidMonth: '' });
+      plan.bills.push({
+        id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        name: rawName,
+        amount: parsed.idr,
+        currency: parsed.currency,
+        foreignAmount: parsed.foreignAmount,
+        foreignDisplay: parsed.foreignDisplay,
+        dueDay,
+        lastPaidMonth: ''
+      });
       $('billNameInput').value = ''; $('billAmountInput').value = ''; $('billDayInput').value = '';
-      saveState(); renderPlanTab(); renderBillReminderBanner(); showToast('Pengingat tagihan ditambahkan!', 'ok');
+      if ($('billAmountPreview')) $('billAmountPreview').classList.add('hidden');
+      saveState(); renderPlanTab(); renderBillReminderBanner();
+      showToast(parsed.currency !== 'IDR' ? `Tagihan tersimpan (${formatRp(parsed.idr)} / ${parsed.foreignDisplay})` : 'Pengingat tagihan ditambahkan!', 'ok');
     };
 
     if ($('saveBudgetBtn')) $('saveBudgetBtn').addEventListener('click', () => {
@@ -3310,7 +3405,20 @@
 
     if ($('addBillBtn')) $('addBillBtn').addEventListener('click', addBillAction);
     if ($('billNameInput')) $('billNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addBillAction(); } });
-    if ($('billAmountInput')) $('billAmountInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addBillAction(); } });
+    if ($('billAmountInput')) {
+      $('billAmountInput').addEventListener('input', () => {
+        const el = $('billAmountInput');
+        const v = el.value;
+        // Jika hanya angka/titik (nominal Rupiah biasa), otomatis tambahkan titik pemisah ribuan
+        if (/^[\d.]*$/.test(v)) {
+          const digits = v.replace(/[^\d]/g, '');
+          el.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+        }
+        updateBillAmountPreview();
+      });
+      $('billAmountInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addBillAction(); } });
+    }
+    if ($('billNameInput')) $('billNameInput').addEventListener('input', updateBillAmountPreview);
     if ($('billDayInput')) $('billDayInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addBillAction(); } });
 
     // Per-card reset buttons (icon-only, clean)
