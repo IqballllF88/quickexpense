@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickexpense-pwa-v9';
+const CACHE_NAME = 'quickexpense-pwa-v10';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -59,23 +59,44 @@ const openDb = () => new Promise((ok, fail) => {
   r.onerror = () => fail(r.error);
 });
 
+async function saveOutbox(db, box, remaining) {
+  return new Promise((ok, fail) => {
+    const tx = db.transaction('kv', 'readwrite');
+    const store = tx.objectStore('kv');
+    if (remaining.length === 0) store.delete('outbox');
+    else store.put({ ...box, items: remaining }, 'outbox');
+    tx.oncomplete = () => ok();
+    tx.onerror = () => fail(tx.error);
+  });
+}
+
 async function flushOutbox() {
   const db = await openDb();
-  const box = await new Promise(ok => {
-    const r = db.transaction('kv').objectStore('kv').get('outbox');
-    r.onsuccess = () => ok(r.result);
-  });
-  db.close();
-  if (!box || !box.url) return;
-  for (const item of box.items) {
-    // server menolak ID dobel, jadi aman kalau app juga mengirim
-    const res = await fetch(box.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(item)
+  try {
+    const box = await new Promise((ok, fail) => {
+      const r = db.transaction('kv').objectStore('kv').get('outbox');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => fail(r.error);
     });
-    const data = await res.json();
-    if (data.status !== 'ok') throw new Error(data.message);
+    if (!box || !box.url || !Array.isArray(box.items) || box.items.length === 0) return;
+
+    const remaining = [...box.items];
+    while (remaining.length > 0) {
+      const item = remaining[0];
+      // server menolak ID dobel, jadi aman kalau app juga mengirim
+      const res = await fetch(box.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(item)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.status !== 'ok') throw new Error(data.message || 'Sync gagal');
+      remaining.shift();
+      await saveOutbox(db, box, remaining);
+    }
+  } finally {
+    db.close();
   }
 }
 
