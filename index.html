@@ -6822,6 +6822,24 @@ Aturan:
 
       if (posItems.length) items.splice(0, items.length, ...posItems);
 
+      // Cocokkan hitungan: total = subtotal x (1 + pajak%)
+      const taxLines = lines.filter(l => isTaxLine(l));
+      if (isZeroDec && grandTotal > 0 && !discVal && taxLines.length === 1) {
+        const pm = taxLines[0].match(/(\d{1,2})\s*%/);
+        let rate = pm ? +pm[1] : 0;
+        if (!rate) rate = [10, 11].find(r => Math.abs(taxPct - r) <= 0.6) || 0;
+        if (rate) {
+          const expSub = Math.round(grandTotal / (1 + rate / 100));
+          const diff = expSub - items.reduce((a, i) => a + i.qty * i.unitPrice, 0);
+          // Hanya koreksi kalau bedanya tepat SATU digit (ciri salah baca OCR)
+          const oneDigit = (a, b) => String(a).length === String(b).length && [...String(a)].filter((c, i) => c !== String(b)[i]).length === 1;
+          const fix = items.find(i => diff && diff % i.qty === 0 && oneDigit(i.unitPrice, i.unitPrice + diff / i.qty));
+          if (fix) fix.unitPrice += diff / fix.qty;
+          if (Math.abs(expSub - items.reduce((a, i) => a + i.qty * i.unitPrice, 0)) <= 2) { subtotal = expSub; taxPct = rate; }
+          else if (pm) taxPct = rate;
+        }
+      }
+
       return {
         subtotal,
         merchant: merchant || 'Struk Belanja',
