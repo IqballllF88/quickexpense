@@ -1445,6 +1445,15 @@
         }
       }
 
+      // Transfer: "ke ..." = keluar, "dari ..." = masuk. Awalan + / - tetap menang.
+      if (/\b(tf|transfer)\b/i.test(lower)) {
+        if (!detectedType) detectedType = /\bdari\b/i.test(lower) ? 'Masuk' : 'Keluar';
+        if (!matchedCat || matchedCat.type !== detectedType) {
+          const nama = detectedType === 'Masuk' ? 'Transfer / Hadiah' : 'Lainnya';
+          matchedCat = state.categories.find(c => c.type === detectedType && c.name === nama) || null;
+        }
+      }
+
       if (!detectedType && matchedCat) detectedType = matchedCat.type;
 
       return {
