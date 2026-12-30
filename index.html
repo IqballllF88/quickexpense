@@ -287,6 +287,11 @@
           <div id="categoryChips" class="flex flex-wrap gap-1.5"></div>
         </div>
 
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Metode Bayar</label>
+          <div id="metodeChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
         <!-- Tag & Date Row -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div>
@@ -843,7 +848,7 @@
         id: tx.id, tanggal: tx.tanggal, jam: tx.jam, tipe: tx.tipe, nominal: tx.nominal,
         currency: tx.currency || 'IDR', foreignAmount: tx.foreignAmount || null,
         foreignDisplay: tx.foreignDisplay || '', currencyBg: tx.currencyBg || '', currencyFg: tx.currencyFg || '',
-        kategori: tx.kategori, tag: tx.tag, keterangan: tx.keterangan, catatan: tx.catatan || ''
+        kategori: tx.kategori, tag: tx.tag, keterangan: tx.keterangan, catatan: tx.catatan || '', metode: tx.metode || ''
       };
     }
 
@@ -901,6 +906,20 @@
         state.transactions = state.transactions.filter(t => !gone.has(t.id));
         const removed = before - state.transactions.length;
 
+        // ubahan di Sheets menimpa data di app
+        const sheetMap = new Map((data.transactions || []).map(t => [t.id, t]));
+        const fields = ['tanggal', 'jam', 'tipe', 'nominal', 'kategori', 'tag', 'keterangan', 'catatan', 'metode'];
+        let changed = 0;
+        state.transactions.forEach(t => {
+          const r = sheetMap.get(t.id);
+          if (!r || t.syncStatus !== 'synced') return;
+          const beda = fields.filter(f => String(t[f] ?? '') !== String(r[f] ?? ''));
+          if (!beda.length) return;
+          beda.forEach(f => { t[f] = r[f]; });
+          if (beda.includes('kategori')) t.kategoriId = '';
+          changed++;
+        });
+
         const known = new Set(state.transactions.map(t => t.id));
         const fresh = (data.transactions || []).filter(t => !known.has(t.id) && !gone.has(t.id)).map(t => ({
           ...t,
@@ -940,9 +959,14 @@
         state.configSynced = true;
         saveState();
         renderAll();
-        if (fresh.length || removed) showToast(`Disamakan: ${fresh.length} baru, ${removed} dihapus`, 'ok');
+        if (fresh.length || removed || changed) showToast(`Disamakan: ${fresh.length} baru, ${changed} diubah, ${removed} dihapus`, 'ok');
       } catch (e) {}
     }
+
+    // selagi app terbuka, cek ubahan dari Sheets tiap 1 menit
+    setInterval(() => {
+      if (document.visibilityState === 'visible') pullFromSheet();
+    }, 60000);
 
     let isFullSync = false;
     async function fullSync(silent = true) {
@@ -1211,6 +1235,44 @@
         : '';
       box.classList.remove('hidden');
     }
+
+    const METODE = {
+      'Cash': { bg: '#16a34a', fg: '#ffffff', re: /\b(cash|tunai)\b/i },
+      'QRIS': { bg: '#7c3aed', fg: '#ffffff', re: /\bqris\b/i },
+      'Transfer/Debit': { bg: '#dbeafe', fg: '#1e40af', re: /\b(transfer|tf|debit)\b/i }
+    };
+    let selectedMetode = 'Cash';
+    let manualMetode = false;
+
+    function detectMetode(text) {
+      return Object.keys(METODE).find(k => METODE[k].re.test(text || '')) || null;
+    }
+
+    // "transfer" dibiarkan karena bisa jadi bagian keterangan (mis. transfer dari ibu)
+    function buangKataMetode(text) {
+      return (text || '').replace(/\b(cash|tunai|qris|debit|tf)\b/ig, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function renderMetodeChips() {
+      $('metodeChips').innerHTML = Object.entries(METODE).map(([k, c]) => {
+        const style = k === selectedMetode
+          ? `background:${c.bg};color:${c.fg};border-color:${c.fg}`
+          : 'border-color:#94a3b840;color:#94a3b8';
+        return `<button type="button" data-metode="${k}" class="px-3 py-1.5 rounded-xl border text-xs font-semibold" style="${style}">${k}</button>`;
+      }).join('');
+      $('metodeChips').querySelectorAll('[data-metode]').forEach(btn => btn.addEventListener('click', () => {
+        selectedMetode = btn.dataset.metode;
+        manualMetode = true;
+        renderMetodeChips();
+      }));
+    }
+
+    $('quickInput').addEventListener('input', () => {
+      const found = detectMetode($('quickInput').value);
+      if (found) selectedMetode = found;
+      else if (!manualMetode) selectedMetode = 'Cash';
+      renderMetodeChips();
+    });
 
     // Shorthand Parser with Global Multi-Currency Detection
     function parseQuickText(raw) {
@@ -1608,7 +1670,8 @@
         kategori: activeCat ? activeCat.name : 'Lainnya',
         kategoriId: activeCat ? activeCat.id : '',
         tag: selectedTag,
-        keterangan: parsed.description || rawQuick || (activeCat ? activeCat.name : '-'),
+        keterangan: buangKataMetode(parsed.description || rawQuick) || (activeCat ? activeCat.name : '-'),
+        metode: selectedMetode,
         catatan: ($('noteInput') ? $('noteInput').value.trim() : ''),
         syncStatus: state.settings.apiUrl ? 'pending' : 'local'
       };
@@ -1625,6 +1688,9 @@
       manualCategoryOverride = false;
       manualTypeOverride = false;
       manualCurrencyOverride = false;
+      manualMetode = false;
+      selectedMetode = 'Cash';
+      renderMetodeChips();
       selectedCurrency = 'IDR';
       updateCurrencyPill();
       updateAmountPrefixAndQuickChips();
@@ -1665,7 +1731,8 @@
             kategori: tx.kategori,
             tag: tx.tag,
             keterangan: tx.keterangan,
-            catatan: tx.catatan || ''
+            catatan: tx.catatan || '',
+            metode: tx.metode || ''
           })
         });
         const data = await res.json();
@@ -1798,6 +1865,7 @@
               <span class="truncate">${escapeHtml(tx.kategori)}</span>
               <span>•</span>
               <span class="text-slate-400">${escapeHtml(tx.tag || '#pribadi')}</span>
+              ${METODE[tx.metode] ? `<span class="px-1.5 rounded-md text-[10px] font-bold shrink-0" style="background:${METODE[tx.metode].bg};color:${METODE[tx.metode].fg}">${tx.metode}</span>` : ''}
             </div>
           </div>
         </div>
@@ -1849,7 +1917,7 @@
         if (fType !== 'all' && t.tipe !== fType) return false;
         if (historyFilterTag !== 'all' && t.tag !== historyFilterTag) return false;
         if (q) {
-          const hay = `${t.keterangan} ${t.catatan || ''} ${t.kategori} ${t.tag} ${t.currency || ''} ${t.foreignDisplay || ''}`.toLowerCase();
+          const hay = `${t.keterangan} ${t.catatan || ''} ${t.kategori} ${t.tag} ${t.metode || ''} ${t.currency || ''} ${t.foreignDisplay || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -2168,9 +2236,9 @@
         showToast('Belum ada data untuk diekspor', 'warn');
         return;
       }
-      const header = ['ID', 'Tanggal', 'Jam', 'Tipe', 'Nominal_IDR', 'Mata_Uang', 'Nominal_Asing', 'Kategori', 'Tag', 'Keterangan', 'Catatan', 'Status Sync'];
+      const header = ['ID', 'Tanggal', 'Jam', 'Tipe', 'Nominal_IDR', 'Mata_Uang', 'Nominal_Asing', 'Kategori', 'Tag', 'Keterangan', 'Catatan', 'Metode', 'Status Sync'];
       const rows = state.transactions.map(t => [
-        t.id, t.tanggal, t.jam, t.tipe, t.nominal, t.currency || 'IDR', t.foreignDisplay || '', t.kategori, t.tag, t.keterangan, t.catatan || '', t.syncStatus
+        t.id, t.tanggal, t.jam, t.tipe, t.nominal, t.currency || 'IDR', t.foreignDisplay || '', t.kategori, t.tag, t.keterangan, t.catatan || '', t.metode || '', t.syncStatus
       ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
       const csv = [header.join(','), ...rows].join('\n');
       downloadFile(csv, `QuickExpense_${getLocalDateStr(0)}.csv`, 'text/csv;charset=utf-8;');
@@ -2305,6 +2373,7 @@
     populateCurrencySelect();
     updateFxInfoText();
     renderIconPicker();
+    renderMetodeChips();
     switchTab('input');
     applyLanguage();
 
