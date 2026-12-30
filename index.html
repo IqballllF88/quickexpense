@@ -6137,8 +6137,8 @@ Aturan:
       ox.fillStyle = '#fff';
       for (let y = best.y0; y <= best.y1; y++) {
         const top = (y - best.y0) / k, hh = 1 / k + 1;
-        ox.fillRect(0, top, (L[y] - best.x0 + 1) / k, hh);
-        ox.fillRect((R[y] - best.x0) / k, top, o.width, hh);
+        ox.fillRect(0, top, (L[y] - best.x0 - w * 0.04) / k, hh);
+        ox.fillRect((R[y] - best.x0 + w * 0.04) / k, top, o.width, hh);
       }
       return o;
     }
@@ -6167,6 +6167,48 @@ Aturan:
       }
       flush();
       return items.map(i => ({ name: i.opts.filter(Boolean).length ? `${i.name} (${i.opts.filter(Boolean).join(', ')})` : i.name, qty: i.qty, unitPrice: i.unitPrice }));
+    }
+
+    // Format minimarket: NAMA  QTY  HARGA  JUMLAH, diskon "(1,800)" di bawah itemnya
+    function parseMinimarket(lines) {
+      const all = lines.join('\n');
+      const chain = /alfamidi/i.test(all) ? 'Alfamidi' : /alfamart/i.test(all) ? 'Alfamart' : /ind[o0]mar(et|co)|[a-z]{3}maret\b|\bIDM\s|harga\s*jual[\s\S]*hemat/i.test(all) ? 'Indomaret' : '';
+      if (!chain) return null;
+      const num = t => +String(t).replace(/\D/g, '');
+      const lastNum = l => num((l.match(/\d[\d.,]*(?:\s?\d{3})?(?=\D*$)/) || ['0'])[0]);
+      const items = []; let total = 0, paid = 0, gross = 0, disc = 0, hj = false;
+      for (const l of lines) {
+        if (/total\s*belanja|^\W*total\s*[:;.]?\s*\d/i.test(l)) { total = lastNum(l); hj = true; continue; }
+        if (/total\s*item/i.test(l)) { gross = lastNum(l); hj = true; continue; }
+        if (/total\s*disc/i.test(l)) { disc = lastNum(l); continue; }
+        if (/harga\s*jual/i.test(l)) { gross = lastNum(l); hj = true; continue; }
+        if (/qris|debit|kredit/i.test(l)) { paid = paid || lastNum(l); hj = true; continue; }
+        if (/sedekah|donasi/i.test(l) && lastNum(l)) { items.push({ name: 'Sedekah / Donasi', qty: 1, line: lastNum(l) }); continue; }
+        if (hj) continue;
+        const last = items[items.length - 1];
+        if (/cancel|batal/i.test(l)) {
+          const k = items.map(i => i.line).lastIndexOf(lastNum(l));
+          if (k >= 0) items.splice(k, 1);
+          continue;
+        }
+        const d = l.match(/^\W*disc\w*[\s.:]*-\s*(\d[\d.,]*)/i) || l.match(/\(\s*(\d[\d.,]*)\s*\)?\W*$/);
+        if (d) { if (last && num(d[1]) < last.line) last.line -= num(d[1]); continue; }
+        // NAMA [qty] HARGA JUMLAH (qty sering terbaca ']' atau simbol, jadi dihitung ulang)
+        const m = l.match(/^(.*?[A-Za-z].*?)\s+(\d{1,3}(?:[.,]\s?\d{3})+|\d{3,7})\W+(\d{1,3}(?:\s?[.,]\s?\d{3})+|\d{3})\W*$/);
+        if (!m) continue;
+        const qm = m[1].match(/\s(\d{1,2})\W*$/);
+        let unit = num(m[2]), line = num(m[3]), qty = qm ? +qm[1] || 1 : 1;
+        if (qty * unit !== line) {
+          if (line % unit === 0 && line / unit <= 30) qty = line / unit;
+          else if (unit % 50 === 0 && (line % 50 || qty > 1)) line = qty * unit;
+        }
+        const name = m[1].replace(/\s\d{1,2}\W*$/, '').replace(/[\s\]\[|~=+«»—\-]+(1(?=\W*$))?\W*$/, m2 => /^\)/.test(m2) ? ')' : '').replace(/^[^A-Za-z]+/, '').replace(/\s+/g, ' ').trim();
+        if (name) items.push({ name, qty, line });
+      }
+      total = total || paid || (gross ? gross - disc : 0);
+      return { chain, total, items: items.map(i => i.line % i.qty
+        ? { name: `${i.qty}x ${i.name}`, qty: 1, unitPrice: i.line }
+        : { name: i.name, qty: i.qty, unitPrice: i.line / i.qty }) };
     }
 
     // Nama toko = baris tepat di atas alamat
@@ -6214,7 +6256,7 @@ Aturan:
     }
 
     // Kenali nama toko populer walau ada salah baca 1-2 huruf
-    const OCR_BRANDS = ['Indomaret','Alfamart','Alfamidi','Lawson','FamilyMart','Circle K','Superindo','Hypermart','Transmart','Carrefour','Lotte Mart','Hero','Giant','Yogya','Gramedia','Guardian','Watsons','Kimia Farma','Century','Matahari','Ace Hardware','MR DIY','Miniso','Pertamina','Shell','McDonald\'s','KFC','Burger King','Pizza Hut','Domino\'s','HokBen','Solaria','Starbucks','Kopi Kenangan','Janji Jiwa','Fore Coffee','Mixue','Chatime','J.CO','Dunkin','Richeese','Mie Gacoan','Oyi Buttermilk Chicken','Sardo Swalayan','Lai Lai'];
+    const OCR_BRANDS = ['Indomaret','Alfamart','Alfamidi','Lawson','FamilyMart','Circle K','Superindo','Hypermart','Transmart','Carrefour','Lotte Mart','Hero','Giant','Yogya','Gramedia','Guardian','Watsons','Kimia Farma','Century','Matahari','Ace Hardware','MR DIY','Miniso','Pertamina','Shell','McDonald\'s','KFC','Burger King','Pizza Hut','Domino\'s','HokBen','Solaria','Starbucks','Kopi Kenangan','Janji Jiwa','Fore Coffee','Mixue','Chatime','J.CO','Dunkin','Richeese','Mie Gacoan','Oyi Buttermilk Chicken','Dikichi','Sardo Swalayan','Lai Lai'];
     function matchOcrBrand(lines) {
       const norm = t => t.toLowerCase().replace(/0/g, 'o').replace(/[1|]/g, 'l').replace(/5/g, 's').replace(/[^a-z]/g, '');
       const lev = (a, b) => {
@@ -6242,11 +6284,13 @@ Aturan:
     // Rapikan salah baca umum pada angka & kata kunci
     function fixOcrLine(l) {
       return String(l || '')
+        .replace(/\b(\d{2}\.\d{2})\s+(?=\.\d{2}\b)/g, '$1')
         .replace(/(\d)\s*([.,])\s*(?=[0-9Oo]{3}(?![0-9A-Za-z]))/g, '$1$2')
         .replace(/\bT[O0Q]TA[L1I|]\b/gi, 'TOTAL')
         .replace(/\bSUB\s*T[O0]TA[L1I|]\b/gi, 'SUBTOTAL')
         .replace(/\bTUNA[1|L]\b/gi, 'TUNAI')
         .replace(/\bPB[Il|!](?![A-Za-z0-9])/g, 'PB1')
+        .replace(/\bSUBT[a-z0]TAL\b/gi, 'SUBTOTAL')
         .replace(/\bKEMBA[L1][I1|]\b/gi, 'KEMBALI');
     }
 
@@ -6838,6 +6882,16 @@ Aturan:
           if (Math.abs(expSub - items.reduce((a, i) => a + i.qty * i.unitPrice, 0)) <= 2) { subtotal = expSub; taxPct = rate; }
           else if (pm) taxPct = rate;
         }
+      }
+
+      const mm = parseMinimarket(lines);
+      if (mm) {
+        merchant = mm.chain;
+        if (mm.items.length) items.splice(0, items.length, ...mm.items);
+        if (mm.total) grandTotal = subtotal = mm.total;
+        taxPct = 0; discPct = 0;
+        const sum = items.reduce((a, i) => a + i.qty * i.unitPrice, 0);
+        if (mm.total && sum > mm.total && sum - mm.total < sum * 0.3) discPct = Math.round((1 - mm.total / sum) * 1000) / 10; // PPN sudah termasuk, diskon sudah dipotong dari item
       }
 
       return {
