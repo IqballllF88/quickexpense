@@ -5645,12 +5645,16 @@
             ctxClean.restore();
             const cleanDataUrl = cClean.toDataURL('image/jpeg', 0.86);
 
+            const src = cropReceiptImage(img);
+            const sW = swap ? src.height : src.width;
+            const sH = swap ? src.width : src.height;
+
             // Offline OCR canvas: upscale small images to ~1500px wide, downscale huge photos to 1650px
             let ocrScale = 1;
-            if (rawW < 1150) ocrScale = Math.min(2.2, 1450 / rawW);
-            else if (rawW > 1650) ocrScale = 1650 / rawW;
-            const ow = Math.max(1, Math.round(rawW * ocrScale));
-            const oh = Math.max(1, Math.round(rawH * ocrScale));
+            if (sW < 1150) ocrScale = Math.min(2.2, 1450 / sW);
+            else if (sW > 1650) ocrScale = 1650 / sW;
+            const ow = Math.max(1, Math.round(sW * ocrScale));
+            const oh = Math.max(1, Math.round(sH * ocrScale));
             const pad = 28; // White margin prevents Tesseract LSTM from clipping edge digits
 
             const cOcr = document.createElement('canvas');
@@ -5664,7 +5668,7 @@
             ctxOcr.save();
             ctxOcr.translate(cOcr.width / 2, cOcr.height / 2);
             ctxOcr.rotate((rotationDeg * Math.PI) / 180);
-            ctxOcr.drawImage(img, -(swap ? oh : ow) / 2, -(swap ? ow : oh) / 2, swap ? oh : ow, swap ? ow : oh);
+            ctxOcr.drawImage(src, -(swap ? oh : ow) / 2, -(swap ? ow : oh) / 2, swap ? oh : ow, swap ? ow : oh);
             ctxOcr.restore();
 
             let outCanvas = cOcr;
@@ -6095,6 +6099,86 @@ Aturan:
       }).filter(Boolean);
     }
 
+    // Potong ke area kertas nota (buang latar & tangan)
+    function cropReceiptImage(img) {
+      const k = 320 / Math.max(img.width, img.height);
+      const w = Math.round(img.width * k), h = Math.round(img.height * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      const m = new Uint8Array(w * h);
+      for (let p = 0; p < w * h; p++) {
+        const r = d[p * 4], g = d[p * 4 + 1], b = d[p * 4 + 2];
+        if (r * 0.3 + g * 0.59 + b * 0.11 > 125 && Math.max(r, g, b) - Math.min(r, g, b) < 48) m[p] = 1;
+      }
+      let best = null;
+      for (let s0 = 0; s0 < w * h; s0++) {
+        if (m[s0] !== 1) continue;
+        const st = [s0], px_ = []; m[s0] = 2;
+        let n = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
+        while (st.length) {
+          const p = st.pop(); px_.push(p); const px = p % w, py = (p / w) | 0;
+          n++; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+          for (const q of [px > 0 ? p - 1 : -1, px < w - 1 ? p + 1 : -1, p - w, p + w]) {
+            if (q >= 0 && q < w * h && m[q] === 1) { m[q] = 2; st.push(q); }
+          }
+        }
+        if (!best || n > best.n) best = { n, x0, x1, y0, y1, px: px_ };
+      }
+      if (!best) return img;
+      const bw = best.x1 - best.x0 + 1, bh = best.y1 - best.y0 + 1, area = bw * bh / (w * h);
+      if (area < 0.08 || area > 0.9 || best.n / (bw * bh) < 0.5) return img;
+      const o = document.createElement('canvas');
+      o.width = Math.round(bw / k); o.height = Math.round(bh / k);
+      o.getContext('2d').drawImage(img, best.x0 / k, best.y0 / k, o.width, o.height, 0, 0, o.width, o.height);
+      const ox = o.getContext('2d'), L = new Array(h).fill(w), R = new Array(h).fill(-1);
+      for (const p of best.px) { const px = p % w, py = (p / w) | 0; L[py] = Math.min(L[py], px); R[py] = Math.max(R[py], px); }
+      ox.fillStyle = '#fff';
+      for (let y = best.y0; y <= best.y1; y++) {
+        const top = (y - best.y0) / k, hh = 1 / k + 1;
+        ox.fillRect(0, top, (L[y] - best.x0 + 1) / k, hh);
+        ox.fillRect((R[y] - best.x0) / k, top, o.width, hh);
+      }
+      return o;
+    }
+
+    // Format POS: "1 Nama Item 22.727", baris di bawahnya = isi/varian item
+    function parsePosItems(lines) {
+      const items = [];
+      let cur = null, opt = null;
+      const flush = () => { if (cur && opt) cur.opts.push(opt); opt = null; };
+      for (const l of lines) {
+        if (/^\W*(total\s*items?|sub\s*total)\b/i.test(l)) break;
+        const main = l.match(/^[^0-9]{0,5}?(\d{1,2})\s+([A-Za-z].*?)\s+(\d{1,3}(?:[.,]\d{3})+)\W*$/);
+        if (main) {
+          flush();
+          const qty = Math.max(1, +main[1]), total = +main[3].replace(/\D/g, '');
+          cur = { name: main[2].trim(), qty, unitPrice: Math.round(total / qty), opts: [] };
+          items.push(cur);
+          continue;
+        }
+        if (!cur || /^\W*notes?\b/i.test(l)) { flush(); if (cur) cur = null; continue; }
+        if (/\bops[il1|)]|^\s*\d{1,2}\s+.*(-|\+\s*[0O])\s*$/i.test(l)) { flush(); opt = ''; continue; }
+        if (opt !== null) {
+          const t = l.trim().split(/\s{3,}/)[0].replace(/\(\s*free\s*\)|[*#]\s*new\b|\+\s*[0O]\b/gi, '').trim();
+          if (t) opt = (opt + ' ' + t).trim();
+        }
+      }
+      flush();
+      return items.map(i => ({ name: i.opts.filter(Boolean).length ? `${i.name} (${i.opts.filter(Boolean).join(', ')})` : i.name, qty: i.qty, unitPrice: i.unitPrice }));
+    }
+
+    // Nama toko = baris tepat di atas alamat
+    function merchantAboveAddress(lines) {
+      const a = lines.slice(0, 12).findIndex(l => /^\W*(jl|jln|jalan)\b/i.test(l) || /\bj[l1)}]{1,2}[.,]\s/i.test(l));
+      for (let i = a - 1; i >= 0; i--) {
+        const t = lines[i].replace(/[^a-zA-Z0-9 &'.\-]/g, '').trim();
+        if (/[a-zA-Z]{3,}/.test(t)) return t.slice(0, 42);
+      }
+      return '';
+    }
+
     // Luruskan foto miring (projection profile)
     function deskewReceiptCanvas(src) {
       const k = Math.min(1, 600 / src.width);
@@ -6130,7 +6214,7 @@ Aturan:
     }
 
     // Kenali nama toko populer walau ada salah baca 1-2 huruf
-    const OCR_BRANDS = ['Indomaret','Alfamart','Alfamidi','Lawson','FamilyMart','Circle K','Superindo','Hypermart','Transmart','Carrefour','Lotte Mart','Hero','Giant','Yogya','Gramedia','Guardian','Watsons','Kimia Farma','Century','Matahari','Ace Hardware','MR DIY','Miniso','Pertamina','Shell','McDonald\'s','KFC','Burger King','Pizza Hut','Domino\'s','HokBen','Solaria','Starbucks','Kopi Kenangan','Janji Jiwa','Fore Coffee','Mixue','Chatime','J.CO','Dunkin','Richeese','Mie Gacoan','Sardo Swalayan','Lai Lai'];
+    const OCR_BRANDS = ['Indomaret','Alfamart','Alfamidi','Lawson','FamilyMart','Circle K','Superindo','Hypermart','Transmart','Carrefour','Lotte Mart','Hero','Giant','Yogya','Gramedia','Guardian','Watsons','Kimia Farma','Century','Matahari','Ace Hardware','MR DIY','Miniso','Pertamina','Shell','McDonald\'s','KFC','Burger King','Pizza Hut','Domino\'s','HokBen','Solaria','Starbucks','Kopi Kenangan','Janji Jiwa','Fore Coffee','Mixue','Chatime','J.CO','Dunkin','Richeese','Mie Gacoan','Oyi Buttermilk Chicken','Sardo Swalayan','Lai Lai'];
     function matchOcrBrand(lines) {
       const norm = t => t.toLowerCase().replace(/0/g, 'o').replace(/[1|]/g, 'l').replace(/5/g, 's').replace(/[^a-z]/g, '');
       const lev = (a, b) => {
@@ -6162,12 +6246,13 @@ Aturan:
         .replace(/\bT[O0Q]TA[L1I|]\b/gi, 'TOTAL')
         .replace(/\bSUB\s*T[O0]TA[L1I|]\b/gi, 'SUBTOTAL')
         .replace(/\bTUNA[1|L]\b/gi, 'TUNAI')
+        .replace(/\bPB[Il|!](?![A-Za-z0-9])/g, 'PB1')
         .replace(/\bKEMBA[L1][I1|]\b/gi, 'KEMBALI');
     }
 
     function scoreOcrResult(r, conf) {
       const sum = r.items.reduce((a, i) => a + i.qty * i.unitPrice, 0);
-      const match = r.total > 0 && sum > 0 && Math.abs(sum - r.total) / r.total < 0.02;
+      const match = r.total > 0 && sum > 0 && (Math.abs(sum - r.total) / r.total < 0.02 || Math.abs(sum - r.subtotal) < 2);
       return { match, score: (match ? 50 : 0) + (r.total > 0 ? 20 : 0) + Math.min(r.items.length, 20) * 2 + (r.merchant !== 'Struk Belanja' ? 5 : 0) + (conf || 0) / 3 };
     }
 
@@ -6465,8 +6550,9 @@ Aturan:
         if (merchant.length >= 3) break;
       }
 
-      const brand = matchOcrBrand(lines);
-      if (brand) merchant = brand;
+      const above = merchantAboveAddress(lines);
+      merchant = matchOcrBrand([above]) || above || matchOcrBrand(lines) || merchant;
+      const posItems = parsePosItems(lines);
 
       // Detect payment method across whole receipt
       const fullLower = lines.join(' ').toLowerCase();
@@ -6576,7 +6662,7 @@ Aturan:
             unitPrice = hasExplicitUnitSign ? roundOcrAmount(lastP.abs, detectedCurrency) : roundOcrAmount(lastP.abs / qty, detectedCurrency);
           }
           if (unitPrice >= minUnit) {
-            items.push({ name: pendingName.slice(0, 52), qty, unitPrice });
+            items.push({ name: pendingName.slice(0, 120), qty, unitPrice });
           }
           pendingName = '';
           continue;
@@ -6734,7 +6820,10 @@ Aturan:
         }
       }
 
+      if (posItems.length) items.splice(0, items.length, ...posItems);
+
       return {
+        subtotal,
         merchant: merchant || 'Struk Belanja',
         currency: detectedCurrency,
         total: roundOcrAmount(grandTotal, detectedCurrency),
