@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickexpense-pwa-v41';
+const CACHE_NAME = 'quickexpense-pwa-v46';
 const OCR_CACHE_NAME = 'quickexpense-ocr-v1';
 const CORE_ASSETS = [
   './',
@@ -43,7 +43,7 @@ self.addEventListener('fetch', event => {
 
   const url = req.url;
   // Always bypass live Google Apps Script sync, FX rate API, and Gemini Vision API
-  if (url.includes('script.google.com') || url.includes('script.googleusercontent.com') || url.includes('open.er-api.com') || url.includes('generativelanguage.googleapis.com') || url.includes('aiplatform.googleapis.com')) {
+  if (url.includes('api.deepseek.com') || url.includes('script.google.com') || url.includes('script.googleusercontent.com') || url.includes('open.er-api.com') || url.includes('generativelanguage.googleapis.com') || url.includes('aiplatform.googleapis.com')) {
     return;
   }
 

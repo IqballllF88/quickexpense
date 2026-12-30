@@ -1031,6 +1031,12 @@
             <button type="button" id="saveGeminiKeyBtn" class="px-3 sm:px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">Simpan</button>
           </div>
           <div id="geminiKeyTestResult" class="hidden text-[11px] font-medium px-3 py-2 rounded-xl leading-snug"></div>
+          <label for="deepseekKeyInput" class="block text-[11px] font-semibold text-slate-500">DeepSeek API Key (cadangan kalau Gemini gagal, berbayar)</label>
+          <div class="flex gap-2">
+            <input id="deepseekKeyInput" type="password" autocomplete="off" placeholder="sk-..." class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
+            <button type="button" id="testDeepseekBtn" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold shrink-0">Tes</button>
+          </div>
+          <div id="deepseekTestResult" class="text-[11px] text-slate-500 break-words"></div>
           <p class="text-[10px] text-slate-400 leading-relaxed">Disimpan lokal di perangkat. Otomatis deteksi format <span class="font-semibold text-slate-500">AQ.</span> (Vertex AI Express) maupun <span class="font-semibold text-slate-500">AIzaSy</span> (AI Studio). Tanpa key, OCR offline ringan tetap jalan 100% di browser.</p>
         </div>
       </div>
@@ -5225,17 +5231,17 @@
       const vertex = {
         id: 'vertex',
         label: 'Vertex AI Express',
-        defaultModels: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
-        buildUrl: (m, k) => `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(k)}`
+        defaultModels: ['gemini-3.8-flash', 'gemini-3.5-flash-lite'],
+        buildUrl: (m, k) => `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent`
       };
       const studio = {
         id: 'aistudio',
         label: 'Google AI Studio',
-        defaultModels: ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview'],
-        buildUrl: (m, k) => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(k)}`
+        defaultModels: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'],
+        buildUrl: (m, k) => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`
       };
 
-      let providers = isVertexExpress ? [vertex, studio] : [studio, vertex];
+      let providers = [studio]; // key AQ. kini juga diterbitkan AI Studio
       if (cachedMatch) {
         providers = [...providers].sort((a, b) => (a.id === prefs.ocrWorkingProvider ? -1 : b.id === prefs.ocrWorkingProvider ? 1 : 0));
       }
@@ -5297,19 +5303,7 @@
           queue.push(cachedModel);
         }
 
-        // On Google AI Studio, fetch the live active model list first (1 fast GET) instead of guessing
-        if (provider.id === 'aistudio' && queue.length === 0) {
-          if (onStatus) onStatus('Mencari model aktif di Google AI Studio...');
-          const disc = await discoverAiStudioFlashModels(keyStr, Math.min(timeoutMs, 5500));
-          if (disc.authFailed) {
-            traces.push(`${provider.label}: ${disc.error}`);
-            continue;
-          }
-          if (disc.models.length > 0) {
-            queue.push(...disc.models);
-          }
-        }
-
+        // Pakai hanya model Flash bertier gratis (tanpa auto-discover)
         for (const m of provider.defaultModels) {
           if (!queue.includes(m)) queue.push(m);
         }
@@ -5329,7 +5323,7 @@
           try {
             const resp = await fetchWithTimeout(url, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': keyStr },
               body: JSON.stringify(payload)
             }, timeoutMs);
 
@@ -5345,7 +5339,7 @@
               } catch (_) {}
               providerLastErr = `${model} — ${detail}`;
 
-              if (resp.status === 401 || resp.status === 403 || resp.status === 429) {
+              if (resp.status === 401 || resp.status === 403) { // 429: coba model berikutnya
                 break;
               }
               if (resp.status === 400 && /api[_ ]?key/i.test(errText)) {
@@ -5372,7 +5366,8 @@
             return { data, provider, model };
           } catch (netErr) {
             providerLastErr = netErr?.message || 'Gagal terhubung';
-            break; // Immediately move to next provider on timeout / CORS / network error
+            providerLastErr = `${model} — ${providerLastErr}`;
+            continue; // timeout: coba model berikutnya
           }
         }
         if (providerLastErr) traces.push(`${provider.label}: ${providerLastErr}`);
@@ -5439,10 +5434,10 @@
           key,
           {
             contents: [{ role: 'user', parts: [{ text: 'Balas satu kata: OK' }] }],
-            generationConfig: { temperature: 0, maxOutputTokens: 32 }
+            generationConfig: { temperature: 0, maxOutputTokens: 1024 }
           },
           {
-            timeoutMs: 7000,
+            timeoutMs: 30000,
             onStatus: msg => setGeminiTestResult('loading', msg)
           }
         );
@@ -5690,7 +5685,7 @@
     }
 
     // Multi-currency OCR helpers (v36)
-    const OCR_ZERO_DEC_CURRENCIES = new Set(['IDR', 'JPY', 'KRW', 'VND']);
+    const OCR_ZERO_DEC_CURRENCIES = new Set(['IDR', 'JPY', 'KRW', 'VND', 'CLP', 'ISK', 'PYG', 'UGX']);
     let ocrDetectedCurrency = 'IDR';
 
     function isOcrZeroDec(cur) {
@@ -5816,7 +5811,17 @@
 
     // Engine A: Gemini AI Vision (Structured JSON extraction — Indonesia & International receipts)
     async function runGeminiVisionOcr(base64Jpeg, apiKey) {
-      const promptText = `Ekstrak informasi dari struk belanja / nota / bukti bayar ini (dari negara dan bahasa apa saja, termasuk Indonesia, Inggris, Jepang, Korea, Mandarin, Thailand, Eropa, Timur Tengah, dll.) menjadi JSON murni (tanpa markdown/backticks) dengan format:
+      const promptText = ocrAiPrompt();
+      const { data, provider, model } = await callGeminiGenerateContent(apiKey, {
+        contents: [{ role: 'user', parts: [{ text: promptText }, { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } }] }],
+        generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+      }, { timeoutMs: 30000 });
+      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      return aiTextToResult(txt, `${provider.id === 'vertex' ? 'Vertex' : 'AI Vision'} (${model.replace('gemini-', '')})`);
+    }
+
+    function ocrAiPrompt() {
+      return `Ekstrak informasi dari struk belanja / nota / bukti bayar ini (dari negara dan bahasa apa saja, termasuk Indonesia, Inggris, Jepang, Korea, Mandarin, Thailand, Eropa, Timur Tengah, dll.) menjadi JSON murni (tanpa markdown/backticks) dengan format:
 {"merchant":"nama toko singkat","currency":"IDR","total":0,"taxPct":0,"discountPct":0,"metode":"Cash|QRIS|Transfer/Debit","date":"YYYY-MM-DD atau kosong","items":[{"name":"nama item","qty":1,"unitPrice":0}],"rawSummary":"ringkasan singkat"}
 Aturan:
 - currency adalah kode ISO 3 huruf mata uang asli di struk (contoh: IDR, USD, SGD, MYR, JPY, KRW, EUR, GBP, AUD, THB, CNY, SAR, HKD, TWD, PHP, VND, INR). Default "IDR" jika tidak jelas.
@@ -5824,26 +5829,19 @@ Aturan:
 - Jika harga di struk adalah harga total untuk qty>1, hitung unitPrice = lineTotal / qty (bulatkan integer untuk IDR/JPY/KRW/VND, atau 2 desimal untuk mata uang berdesimal).
 - Jika nama toko/item dalam aksara non-Latin (Jepang/Korea/Mandarin/Thailand/Arab), boleh tetap sertakan terjemahan singkat di dalam kurung jika membantu.
 - taxPct (PPN/GST/SST/VAT/Sales Tax/Service/Tip) dan discountPct dalam persen angka (misal 11 untuk 11%, 0 jika tidak ada). Jika pajak/diskon berupa nominal, konversi ke persen terhadap subtotal (bulatkan 1 desimal).
+- Kenali format nota negara mana pun: desimal koma (12,50 = 12.5) maupun titik, simbol mata uang di depan atau belakang, urutan tanggal sesuai negaranya (AS: bulan/hari/tahun).
+- Tentukan currency dari simbol, kode, alamat, bahasa, atau jenis pajak.
+- Jika pajak SUDAH termasuk di harga (tax included / PPN, VAT incl. / 内税), isi taxPct 0.
+- Diskon per item langsung dikurangkan dari harga item itu, jangan dihitung lagi di discountPct.
+- total = jumlah akhir yang dibayar, bukan uang tunai yang diserahkan atau kembalian.
+- Varian/topping tanpa harga digabung ke nama item utamanya.
 - metode hanya salah satu dari: "Cash" (tunai), "QRIS" (QRIS/PayNow/DuitNow/PromptPay/Alipay/WeChat/GrabPay/e-wallet), atau "Transfer/Debit" (Visa/Mastercard/Amex/Debit/Credit/Card/Apple Pay/NETS/EFTPOS/Transfer). Default "Cash" jika tidak jelas.`;
+    }
 
-      const { data, provider, model } = await callGeminiGenerateContent(apiKey, {
-        contents: [{
-          role: 'user',
-          parts: [
-            { text: promptText },
-            { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } }
-          ]
-        }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json'
-        }
-      }, { timeoutMs: 25000 });
-      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    function aiTextToResult(txt, engine) {
       const cleaned = txt.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
       const parsed = JSON.parse(cleaned);
       const currency = normalizeOcrCurrency(parsed.currency);
-      const shortProv = provider.id === 'vertex' ? 'Vertex' : 'AI Vision';
       return {
         merchant: String(parsed.merchant || '').trim(),
         currency,
@@ -5860,8 +5858,47 @@ Aturan:
           }))
           .filter(it => it.name && it.unitPrice > 0) : [],
         rawText: parsed.rawSummary ? `${parsed.rawSummary}\n\n${cleaned}` : cleaned,
-        engine: `${shortProv} (${model.replace('gemini-', '')})`
+        engine
       };
+    }
+
+    async function callDeepSeek(key, content, timeoutMs, json) {
+      const body = { model: 'deepseek-flash', messages: [{ role: 'user', content }], temperature: 0.1, thinking: { type: 'disabled' } };
+      if (json) body.response_format = { type: 'json_object' };
+      let resp;
+      try {
+        resp = await fetchWithTimeout('https://api.deepseek.com/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+          body: JSON.stringify(body)
+        }, timeoutMs);
+      } catch (e) {
+        throw new Error(/timeout/i.test(e?.message) ? e.message : 'DeepSeek tidak bisa dihubungi (koneksi atau diblokir browser/CORS)');
+      }
+      const j = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(`DeepSeek HTTP ${resp.status}: ${j?.error?.message || ''}`);
+      return j?.choices?.[0]?.message?.content || '';
+    }
+
+    async function runDeepSeekOcr(base64Jpeg, key) {
+      const txt = await callDeepSeek(key, [
+        { type: 'text', text: ocrAiPrompt() },
+        { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${base64Jpeg}` } }
+      ], 45000, true);
+      return aiTextToResult(txt, 'DeepSeek');
+    }
+
+    if ($('deepseekKeyInput')) {
+      $('deepseekKeyInput').value = prefs.deepseekKey || '';
+      $('deepseekKeyInput').addEventListener('change', e => { prefs.deepseekKey = e.target.value.trim(); savePrefs(); });
+      $('testDeepseekBtn').addEventListener('click', async () => {
+        const key = $('deepseekKeyInput').value.trim(), out = $('deepseekTestResult');
+        if (!key) { out.textContent = 'Isi key DeepSeek dulu.'; return; }
+        prefs.deepseekKey = key; savePrefs();
+        out.textContent = 'Menguji DeepSeek...';
+        try { await callDeepSeek(key, 'Balas: OK', 30000); out.textContent = '✓ DeepSeek tersambung.'; }
+        catch (e) { out.textContent = '✗ ' + e.message; }
+      });
     }
 
     // Engine B: Lightweight Offline OCR (Auto-cached Tesseract.js v5 + tessdata_fast eng ~1.9MB)
@@ -7036,7 +7073,7 @@ Aturan:
     });
     if ($('ocrFilterAutoBtn')) $('ocrFilterAutoBtn').addEventListener('click', () => {
       ocrCurrentFilter = 'auto'; syncOcrFilterButtons();
-      if (ocrCurrentFile) handleOcrFile(ocrCurrentFile, { keepAdjustments: true, forceOffline: prefs.ocrMode === 'offline' || !(prefs.geminiApiKey || '').trim() });
+      if (ocrCurrentFile) handleOcrFile(ocrCurrentFile, { keepAdjustments: true, forceOffline: prefs.ocrMode === 'offline' || !((prefs.geminiApiKey || '') + (prefs.deepseekKey || '')).trim() });
     });
     if ($('ocrFilterSharpBtn')) $('ocrFilterSharpBtn').addEventListener('click', () => {
       ocrCurrentFilter = 'sharp'; syncOcrFilterButtons();
@@ -7072,14 +7109,21 @@ Aturan:
         let result = null;
         let fellBack = false;
 
-        if (mode === 'hybrid' && apiKey && navigator.onLine) {
-          try {
-            setOcrProgress('Membaca struk dengan Gemini AI Vision...', 35);
-            result = await runGeminiVisionOcr(prep.base64, apiKey);
-            setOcrProgress('Selesai!', 100);
-          } catch (aiErr) {
-            fellBack = true;
-            setOcrProgress('AI Vision tidak merespons, beralih ke OCR offline v36...', 20);
+        const dsKey = (prefs.deepseekKey || '').trim();
+        if (mode === 'hybrid' && navigator.onLine) {
+          const engines = [];
+          if (apiKey) engines.push(['Gemini', () => runGeminiVisionOcr(prep.base64, apiKey)]);
+          if (dsKey) engines.push(['DeepSeek', () => runDeepSeekOcr(prep.base64, dsKey)]);
+          for (const [label, run] of engines) {
+            try {
+              setOcrProgress(`Membaca struk dengan ${label}...`, 35);
+              result = await run();
+              setOcrProgress('Selesai!', 100);
+              break;
+            } catch (aiErr) {
+              fellBack = true;
+              showToast(`${label} gagal, mencoba cadangan...`, 'warn');
+            }
           }
         }
 
