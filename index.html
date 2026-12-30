@@ -47,6 +47,12 @@
       50% { opacity: 0.4; }
     }
 
+    .donut-track { stroke: #f1f5f9; }
+    .donut-slice { transition: opacity 0.2s ease, stroke-width 0.2s ease; cursor: pointer; }
+    .donut-legend-row { transition: background-color 0.15s ease, opacity 0.15s ease; }
+    html.dark .donut-track { stroke: #1e293b; }
+    html.dark .donut-legend-row:hover { background-color: rgba(255,255,255,0.04); }
+
     /* Elegant Dark Mode (Obsidian Slate) */
     html.dark body { background: #0a0e17; color: #e2e8f0; }
     html.dark .bg-white { background-color: #111827 !important; }
@@ -603,17 +609,17 @@
     };
 
     const DEFAULT_CATEGORIES = [
-      { id: 'cat_makan', name: 'Makan & Minum', type: 'Keluar', icon: 'utensils', keywords: ['makan', 'nasi', 'mie', 'bakso', 'ayam', 'soto', 'kopi', 'es', 'teh', 'minum', 'snack', 'jajan', 'roti', 'warteg', 'cafe', 'geprek', 'sate', 'matcha', 'kantin', 'ramen'] },
-      { id: 'cat_transport', name: 'Transport', type: 'Keluar', icon: 'car', keywords: ['bensin', 'pertalite', 'pertamax', 'parkir', 'ojol', 'gojek', 'grab', 'maxim', 'tol', 'servis', 'oli', 'bus', 'kereta', 'angkot', 'transport', 'cuci motor'] },
-      { id: 'cat_belanja', name: 'Belanja', type: 'Keluar', icon: 'shopping-bag', keywords: ['beli', 'shopee', 'tokopedia', 'alfamart', 'indomaret', 'sabun', 'baju', 'sepatu', 'barang', 'belanja', 'kabel', 'baterai', 'langganan', 'app', 'software', 'subs'] },
-      { id: 'cat_tagihan', name: 'Tagihan & Kuota', type: 'Keluar', icon: 'receipt', keywords: ['kuota', 'pulsa', 'paket', 'wifi', 'internet', 'listrik', 'token', 'air', 'kos', 'spotify', 'netflix', 'iuran', 'admin', 'domain', 'hosting', 'icloud', 'gemini', 'chatgpt'] },
-      { id: 'cat_hiburan', name: 'Hiburan', type: 'Keluar', icon: 'gamepad-2', keywords: ['game', 'nonton', 'bioskop', 'nongkrong', 'steam', 'topup', 'karaoke', 'tiket', 'main'] },
-      { id: 'cat_kesehatan', name: 'Kesehatan', type: 'Keluar', icon: 'heart', keywords: ['obat', 'apotek', 'dokter', 'klinik', 'vitamin', 'rumah sakit', 'masker', 'sehat'] },
-      { id: 'cat_lain_keluar', name: 'Lainnya', type: 'Keluar', icon: 'tag', keywords: [] },
-      { id: 'cat_gaji', name: 'Gaji / Honor', type: 'Masuk', icon: 'trending-up', keywords: ['gaji', 'honor', 'fee', 'upah', 'bonus', 'freelance', 'project', 'job', 'kerja'] },
-      { id: 'cat_usaha', name: 'Usaha / Penjualan', type: 'Masuk', icon: 'briefcase', keywords: ['order', 'dp', 'lunas', 'jual', 'jualan', 'pembeli', 'toko', 'omzet', 'profit', 'usaha'] },
-      { id: 'cat_saku', name: 'Transfer / Hadiah', type: 'Masuk', icon: 'gift', keywords: ['uang saku', 'kiriman', 'tf', 'transfer masuk', 'hadiah', 'kasih', 'refund', 'cashback', 'kembalian'] },
-      { id: 'cat_lain_masuk', name: 'Pemasukan Lain', type: 'Masuk', icon: 'sparkles', keywords: [] }
+      { id: 'cat_makan', name: 'Makan & Minum', type: 'Keluar', icon: 'utensils', keywords: ['makan', 'sarapan', 'makan siang', 'makan malam', 'ngopi', 'kopi', 'minum', 'jajan', 'cemilan', 'snack', 'nasi', 'mie', 'bakso', 'soto', 'ayam', 'geprek', 'sate', 'warteg', 'kantin', 'cafe', 'resto', 'gofood', 'grabfood', 'shopeefood', 'matcha', 'boba', 'teh', 'es', 'roti', 'ramen'] },
+      { id: 'cat_transport', name: 'Transport', type: 'Keluar', icon: 'car', keywords: ['bensin', 'bbm', 'pertalite', 'pertamax', 'solar', 'parkir', 'tol', 'e-toll', 'ojol', 'gojek', 'grab', 'maxim', 'indrive', 'angkot', 'bus', 'kereta', 'krl', 'mrt', 'trans', 'pesawat', 'servis', 'service', 'ganti oli', 'oli', 'tambal ban', 'cuci motor', 'cuci mobil', 'pajak motor', 'pajak mobil', 'stnk', 'transport', 'ongkos', 'ongkir'] },
+      { id: 'cat_belanja', name: 'Belanja', type: 'Keluar', icon: 'shopping-bag', keywords: ['beli', 'belanja', 'shopee', 'tokped', 'tokopedia', 'lazada', 'tiktok shop', 'alfamart', 'indomaret', 'minimarket', 'supermarket', 'mall', 'baju', 'celana', 'sepatu', 'tas', 'skincare', 'sabun', 'shampo', 'odol', 'tisu', 'galon', 'gas', 'lpg', 'alat', 'perkakas', 'kabel', 'charger', 'baterai', 'print', 'fotokopi', 'atk', 'barang', 'app', 'software', 'langganan', 'subscribe', 'subs'] },
+      { id: 'cat_tagihan', name: 'Tagihan & Kuota', type: 'Keluar', icon: 'receipt', keywords: ['tagihan', 'bill', 'listrik', 'pln', 'token', 'air', 'pdam', 'wifi', 'internet', 'indihome', 'kuota', 'pulsa', 'paket data', 'paket', 'kos', 'kontrakan', 'iuran', 'ipl', 'sampah', 'keamanan', 'admin', 'biaya admin', 'pajak', 'materai', 'bpjs', 'asuransi', 'cicil', 'cicilan', 'angsuran', 'kredit', 'spaylater', 'paylater', 'pinjol', 'spotify', 'netflix', 'youtube', 'icloud', 'drive', 'chatgpt', 'gemini', 'canva', 'adobe', 'domain', 'hosting', 'vps'] },
+      { id: 'cat_hiburan', name: 'Hiburan', type: 'Keluar', icon: 'gamepad-2', keywords: ['game', 'steam', 'nonton', 'bioskop', 'nongkrong', 'topup', 'top up', 'karaoke', 'konser', 'liburan', 'hotel', 'tiket', 'main', 'hobi'] },
+      { id: 'cat_kesehatan', name: 'Kesehatan', type: 'Keluar', icon: 'heart', keywords: ['obat', 'apotek', 'dokter', 'klinik', 'rs', 'rumah sakit', 'lab', 'cek darah', 'vitamin', 'suplemen', 'masker', 'gigi', 'potong rambut', 'barber', 'cukur', 'laundry', 'cuci baju', 'gym', 'fitnes', 'sehat'] },
+      { id: 'cat_lain_keluar', name: 'Lainnya', type: 'Keluar', icon: 'tag', keywords: ['patungan', 'talangin', 'traktir', 'sumbang', 'donasi', 'sedekah', 'infak', 'zakat', 'tip', 'denda', 'tilang', 'ganti rugi', 'sewa'] },
+      { id: 'cat_gaji', name: 'Gaji / Honor', type: 'Masuk', icon: 'trending-up', keywords: ['gaji', 'gajian', 'salary', 'payroll', 'honor', 'fee', 'upah', 'insentif', 'bonus', 'tunjangan', 'thr', 'lembur', 'overtime', 'komisi', 'royalti', 'freelance', 'proyek', 'project', 'job', 'client', 'klien', 'bayaran'] },
+      { id: 'cat_usaha', name: 'Usaha / Penjualan', type: 'Masuk', icon: 'briefcase', keywords: ['omzet', 'omset', 'profit', 'laba', 'untung', 'penjualan', 'terjual', 'laku', 'jual', 'jualan', 'pembeli', 'customer', 'dp masuk', 'dp dari', 'settlement', 'payout', 'pencairan', 'toko', 'dagang', 'usaha', 'pelunasan', 'lunas'] },
+      { id: 'cat_saku', name: 'Transfer / Hadiah', type: 'Masuk', icon: 'gift', keywords: ['transfer masuk', 'transfer dari', 'tf dari', 'kiriman dari', 'kiriman', 'uang saku', 'uang jajan', 'hadiah', 'kado', 'angpao', 'gift', 'beasiswa', 'hibah', 'bantuan', 'bansos', 'warisan', 'menang', 'undian', 'giveaway', 'dividen', 'kupon', 'bagi hasil', 'sewa masuk', 'yield', 'reimburse', 'penggantian', 'diganti', 'ganti dari', 'uang ganti dari', 'cashback', 'diskon balik', 'kembalian', 'refund'] },
+      { id: 'cat_lain_masuk', name: 'Pemasukan Lain', type: 'Masuk', icon: 'sparkles', keywords: ['pemasukan', 'income', 'dicairkan', 'cair', 'withdraw', 'tarik dana', 'balikin', 'piutang lunas', 'pinjaman masuk', 'cair pinjaman'] }
     ];
 
     function getCurrencyColor(code) {
@@ -1429,31 +1435,58 @@
         }
       }
 
-      // 4. Category detection
+      // 4. Smart Priority Detection (anti-nyasar)
+      // Urutan: (1) Awalan +/- -> (2) Frasa arah (dari vs ke) -> (3) Kata aksi -> (4) Keyword kategori -> (5) Fallback
       const lower = (raw || '').toLowerCase();
+      const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const hasWord = (str, w) => new RegExp(`(?:^|\\s|[^a-z0-9])${escRe(w)}(?:$|\\s|[^a-z0-9])`, 'i').test(str);
+
+      // (2) Frasa arah eksplisit (paling kuat setelah +/-)
+      const INCOME_DIR_RE = /\b(tf\s+dari|transfer\s+dari|kirim(?:an)?\s+dari|dp\s+dari|ganti\s+dari|uang\s+ganti\s+dari|bayar(?:an)?\s+utang\s+dari|bayar(?:an)?\s+hutang\s+dari|dapat\s+dari|dapet\s+dari|terima\s+dari|dikasih\s+dari|masuk\s+dari|transfer\s+masuk|dp\s+masuk|sewa\s+masuk|pinjaman\s+masuk|cair\s+pinjaman|piutang\s+lunas|pembayaran\s+dari|diterima\s+dari|dari\s+[a-z0-9])\b/i;
+      const EXPENSE_DIR_RE = /\b(tf\s+ke|transfer\s+ke|kirim\s+ke|ganti\s+ke|bayar\s+ke|kasih\s+ke|bayar\s+utang\s+ke|bayar\s+hutang\s+ke|refund\s+ke|retur\s+ke|setor\s+ke|tf|transfer)\b/i;
+
+      // (3) Kata aksi / verba kuat (mengalahkan keyword kategori umum)
+      const INCOME_ACT_RE = /\b(diganti|penggantian|dikasih|dikirim|dibayar|dibayarin|diterima|terima|dapat|dapet|masuk|pemasukan|income|gaji|gajian|salary|payroll|honor|fee|upah|insentif|bonus|tunjangan|thr|lembur|overtime|komisi|royalti|freelance|omzet|omset|profit|laba|untung|penjualan|terjual|laku|pelunasan|dicairkan|cair|withdraw|wd|tarik\s+dana|reimburse|cashback|diskon\s+balik|kembalian|hadiah|kado|angpao|gift|uang\s+saku|uang\s+jajan|beasiswa|hibah|bantuan|bansos|warisan|menang|undian|giveaway|dividen|kupon|bagi\s+hasil|yield|settlement|payout|pencairan|balikin)\b/i;
+      const EXPENSE_ACT_RE = /\b(ganti\s+rugi|gantiin|ganti|bayar|beli|belanja|jajan|pesan|sewa|langganan|subscribe|subs|renew|perpanjang|cicil|cicilan|angsuran|kredit|topup|top\s+up|isi\s+ulang|isi\s+saldo|kirim|kasih|traktir|patungan|talangin|sumbang|donasi|sedekah|infak|zakat|denda|tilang|tarik|biaya|ongkos|ongkir)\b/i;
+
+      if (!detectedType) {
+        if (INCOME_DIR_RE.test(lower)) detectedType = 'Masuk';
+        else if (/\b(tf\s+ke|transfer\s+ke|kirim\s+ke|ganti\s+ke|bayar\s+ke|kasih\s+ke|bayar\s+utang\s+ke|bayar\s+hutang\s+ke|refund\s+ke|retur\s+ke|setor\s+ke)\b/i.test(lower)) detectedType = 'Keluar';
+        else if (INCOME_ACT_RE.test(lower) && !/\b(ganti\s+rugi|ganti\s+oli|ganti\s+ban|ganti\s+layar|gantiin)\b/i.test(lower)) detectedType = 'Masuk';
+        else if (EXPENSE_ACT_RE.test(lower)) detectedType = 'Keluar';
+        else if (EXPENSE_DIR_RE.test(lower)) detectedType = 'Keluar';
+        else if (/\b(ke|buat|untuk|keperluan)\s+[a-z0-9]/i.test(lower)) detectedType = 'Keluar';
+        else if (/\b(refund|cashback|kembalian)\b/i.test(lower)) detectedType = 'Masuk';
+      }
+
+      // (4) Category keyword matching (pakai batas kata agar keyword pendek seperti 'es'/'rs'/'air' tidak nyasar)
       let matchedCat = null;
       let bestLen = 0;
-      for (const cat of state.categories) {
+      const candidateCats = detectedType
+        ? state.categories.filter(c => c.type === detectedType)
+        : state.categories;
+
+      for (const cat of candidateCats) {
         if (!Array.isArray(cat.keywords)) continue;
         for (const kw of cat.keywords) {
           const cleanKw = (kw || '').trim().toLowerCase();
           if (!cleanKw) continue;
-          if (lower.includes(cleanKw) && cleanKw.length > bestLen) {
+          if (hasWord(lower, cleanKw) && cleanKw.length > bestLen) {
             bestLen = cleanKw.length;
             matchedCat = cat;
           }
         }
       }
 
-      // Transfer: "ke ..." = keluar, "dari ..." = masuk. Awalan + / - tetap menang.
-      if (/\b(tf|transfer)\b/i.test(lower)) {
-        if (!detectedType) detectedType = /\bdari\b/i.test(lower) ? 'Masuk' : 'Keluar';
-        if (!matchedCat || matchedCat.type !== detectedType) {
+      // Fallback kategori khusus transfer/ganti agar selalu sesuai tipe
+      if (/\b(tf|transfer|kirim|ganti|gantiin|diganti|penggantian|kasih|dikasih|utang|hutang|refund)\b/i.test(lower)) {
+        if (!matchedCat || (detectedType && matchedCat.type !== detectedType)) {
           const nama = detectedType === 'Masuk' ? 'Transfer / Hadiah' : 'Lainnya';
-          matchedCat = state.categories.find(c => c.type === detectedType && c.name === nama) || null;
+          matchedCat = state.categories.find(c => c.type === (detectedType || 'Keluar') && c.name === nama) || matchedCat;
         }
       }
 
+      // (5) Fallback tipe dari kategori yang cocok
       if (!detectedType && matchedCat) detectedType = matchedCat.type;
 
       return {
@@ -1943,20 +1976,102 @@
       const sortedCats = Object.entries(expMap).sort((a, b) => b[1] - a[1]);
       const bd = $('categoryBreakdown');
       if (!sortedCats.length) {
-        bd.innerHTML = `<div class="text-xs text-slate-400 text-center py-3">${t('noExpMonth')} ${formatMonthLabel(month)}.</div>`;
+        bd.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">${t('noExpMonth')} ${formatMonthLabel(month)}.</div>`;
       } else {
-        bd.innerHTML = sortedCats.slice(0, 6).map(([name, val]) => {
+        // Palet warna tenang & elegan (non-neon)
+        const palette = ['#334155', '#4f6d8a', '#5b7f78', '#9b7b56', '#7b6d8d', '#64748b', '#94a3b8'];
+        const top = sortedCats.slice(0, 5);
+        const restVal = sortedCats.slice(5).reduce((s, x) => s + x[1], 0);
+        const chartData = restVal > 0 ? [...top, ['Lain-lain', restVal]] : top;
+
+        const compactRp = v => {
+          const n = Math.abs(v);
+          if (n >= 1e12) return `Rp${(v / 1e12).toFixed(n % 1e12 === 0 ? 0 : 1)}T`;
+          if (n >= 1e9) return `Rp${(v / 1e9).toFixed(n % 1e9 === 0 ? 0 : 1)}M`;
+          if (n >= 1e6) return `Rp${(v / 1e6).toFixed(n % 1e6 === 0 ? 0 : 1)}jt`;
+          if (n >= 1e3) return `Rp${Math.round(v / 1e3)}rb`;
+          return formatRp(v);
+        };
+
+        const r = 64;
+        const c = 2 * Math.PI * r;
+        const gap = chartData.length > 1 ? 2.5 : 0;
+        let offset = 0;
+
+        const slicesSvg = chartData.map(([name, val], i) => {
+          const frac = totalExp > 0 ? val / totalExp : 0;
+          const dash = Math.max(frac * c - gap, 0);
+          const color = palette[i % palette.length];
+          const el = `<circle class="donut-slice" data-idx="${i}" cx="85" cy="85" r="${r}" fill="none" stroke="${color}" stroke-width="20" stroke-linecap="butt" stroke-dasharray="${dash.toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 85 85)"></circle>`;
+          offset += frac * c;
+          return el;
+        }).join('');
+
+        const legendHtml = chartData.map(([name, val], i) => {
           const pct = totalExp > 0 ? Math.round((val / totalExp) * 100) : 0;
-          return `<div>
-            <div class="flex items-center justify-between text-xs mb-1">
-              <span class="font-semibold text-slate-700">${escapeHtml(name)}</span>
-              <span class="font-semibold text-slate-900">${formatRp(val)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+          const color = palette[i % palette.length];
+          return `<div class="donut-legend-row flex items-center justify-between gap-3 px-2 py-1.5 rounded-xl cursor-pointer hover:bg-slate-50" data-idx="${i}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+              <span class="text-xs font-medium text-slate-700 truncate">${escapeHtml(name)}</span>
             </div>
-            <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div class="h-full bg-slate-900 rounded-full" style="width:${pct}%"></div>
+            <div class="text-right shrink-0">
+              <span class="text-xs font-semibold text-slate-900">${compactRp(val)}</span>
+              <span class="text-[11px] text-slate-400 ml-1">${pct}%</span>
             </div>
           </div>`;
         }).join('');
+
+        bd.innerHTML = `<div class="flex flex-col sm:flex-row items-center gap-5 pt-1">
+          <div class="relative shrink-0" style="width:170px;height:170px;">
+            <svg viewBox="0 0 170 170" class="w-full h-full">
+              <circle class="donut-track" cx="85" cy="85" r="${r}" fill="none" stroke-width="20"></circle>
+              ${slicesSvg}
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-4 text-center">
+              <span id="donutCenterLabel" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total</span>
+              <span id="donutCenterValue" class="text-sm font-extrabold text-slate-900 mt-0.5 truncate max-w-full">${compactRp(totalExp)}</span>
+            </div>
+          </div>
+          <div class="w-full flex-1 space-y-0.5">${legendHtml}</div>
+        </div>`;
+
+        const resetFocus = () => {
+          bd.querySelectorAll('.donut-slice').forEach(s => { s.style.opacity = '1'; s.setAttribute('stroke-width', '20'); });
+          bd.querySelectorAll('.donut-legend-row').forEach(l => l.style.opacity = '1');
+          const lbl = $('donutCenterLabel');
+          const valEl = $('donutCenterValue');
+          if (lbl) lbl.textContent = 'Total';
+          if (valEl) valEl.textContent = compactRp(totalExp);
+        };
+
+        const focusIdx = idx => {
+          const [name, val] = chartData[idx];
+          const pct = totalExp > 0 ? Math.round((val / totalExp) * 100) : 0;
+          bd.querySelectorAll('.donut-slice').forEach(s => {
+            const active = Number(s.dataset.idx) === idx;
+            s.style.opacity = active ? '1' : '0.28';
+            s.setAttribute('stroke-width', active ? '23' : '20');
+          });
+          bd.querySelectorAll('.donut-legend-row').forEach(l => {
+            l.style.opacity = Number(l.dataset.idx) === idx ? '1' : '0.45';
+          });
+          const lbl = $('donutCenterLabel');
+          const valEl = $('donutCenterValue');
+          if (lbl) lbl.textContent = `${name} (${pct}%)`;
+          if (valEl) valEl.textContent = compactRp(val);
+        };
+
+        let lockedIdx = null;
+        bd.querySelectorAll('.donut-slice, .donut-legend-row').forEach(el => {
+          const idx = Number(el.dataset.idx);
+          el.addEventListener('mouseenter', () => { if (lockedIdx === null) focusIdx(idx); });
+          el.addEventListener('mouseleave', () => { if (lockedIdx === null) resetFocus(); });
+          el.addEventListener('click', () => {
+            if (lockedIdx === idx) { lockedIdx = null; resetFocus(); }
+            else { lockedIdx = idx; focusIdx(idx); }
+          });
+        });
       }
 
       const groups = {};

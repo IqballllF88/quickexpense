@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickexpense-pwa-v10';
+const CACHE_NAME = 'quickexpense-pwa-v12';
 const CORE_ASSETS = [
   './',
   './index.html',
