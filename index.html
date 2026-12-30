@@ -5168,8 +5168,14 @@
       inp.type = inp.type === 'password' ? 'text' : 'password';
     });
     function getGeminiProviderPlan(apiKey) {
-      const isVertexExpress = /^AQ\./i.test(String(apiKey || '').trim());
-      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+      const keyStr = String(apiKey || '').trim();
+      const isVertexExpress = /^AQ\./i.test(keyStr);
+      const baseModels = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+      const cachedModel = (prefs.ocrWorkingKey === keyStr && prefs.ocrWorkingModel) ? prefs.ocrWorkingModel : '';
+      const models = cachedModel
+        ? [cachedModel, ...baseModels.filter(m => m !== cachedModel)]
+        : baseModels;
+
       const vertex = {
         id: 'vertex',
         label: 'Vertex AI Express',
@@ -5180,17 +5186,57 @@
         label: 'Google AI Studio',
         buildUrl: (m, k) => `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(k)}`
       };
-      const providers = isVertexExpress ? [vertex, studio] : [studio, vertex];
+
+      let providers = isVertexExpress ? [vertex, studio] : [studio, vertex];
+      if (prefs.ocrWorkingKey === keyStr && prefs.ocrWorkingProvider) {
+        providers = [...providers].sort((a, b) => (a.id === prefs.ocrWorkingProvider ? -1 : b.id === prefs.ocrWorkingProvider ? 1 : 0));
+      }
       return { isVertexExpress, providers, models };
     }
 
+    async function discoverAiStudioFlashModels(apiKey) {
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        if (!resp.ok) return [];
+        const json = await resp.json();
+        const list = Array.isArray(json?.models) ? json.models : [];
+        const excludeRe = /(embed|imagen|veo|tts|audio|live|robotics|computer-use|aqa|bison|gecko|learnlm)/i;
+        const candidates = list
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => String(m.name || '').replace(/^models\//, ''))
+          .filter(name => /^gemini-/i.test(name) && !excludeRe.test(name));
+
+        // Sort: prefer flash > flash-lite > pro, higher version number first, stable before preview/exp
+        const score = name => {
+          const verMatch = name.match(/gemini-(\d+(?:\.\d+)?)/i);
+          const ver = verMatch ? parseFloat(verMatch[1]) : 0;
+          const isFlash = /flash/i.test(name) && !/lite/i.test(name) ? 30 : (/flash-lite/i.test(name) ? 20 : 10);
+          const isPreview = /(preview|exp)/i.test(name) ? -2 : 0;
+          return ver * 100 + isFlash + isPreview;
+        };
+        return candidates.sort((a, b) => score(b) - score(a)).slice(0, 5);
+      } catch (_) {
+        return [];
+      }
+    }
+
     async function callGeminiGenerateContent(apiKey, payload) {
-      const { providers, models } = getGeminiProviderPlan(apiKey);
+      const keyStr = String(apiKey || '').trim();
+      const { providers, models } = getGeminiProviderPlan(keyStr);
       let lastErrMsg = 'API tidak merespons';
+
       for (const provider of providers) {
         let authFailedOnThisProvider = false;
-        for (const model of models) {
-          const url = provider.buildUrl(model, apiKey);
+        let discovered = false;
+        const queue = [...models];
+        const tried = new Set();
+
+        for (let i = 0; i < queue.length; i++) {
+          const model = queue[i];
+          if (!model || tried.has(model)) continue;
+          tried.add(model);
+
+          const url = provider.buildUrl(model, keyStr);
           try {
             const resp = await fetch(url, {
               method: 'POST',
@@ -5198,19 +5244,50 @@
               body: JSON.stringify(payload)
             });
             if (!resp.ok) {
+              let errText = '';
               let detail = `HTTP ${resp.status}`;
               try {
                 const errJson = await resp.json();
-                if (errJson?.error?.message) detail = `HTTP ${resp.status}: ${errJson.error.message}`;
+                if (errJson?.error?.message) {
+                  errText = String(errJson.error.message);
+                  detail = `HTTP ${resp.status}: ${errText}`;
+                }
               } catch (_) {}
               lastErrMsg = `${provider.label} (${model}) — ${detail}`;
+
               if (resp.status === 401 || resp.status === 403) {
                 authFailedOnThisProvider = true;
-                break; // try next provider instead of looping models on same rejected endpoint
+                break; // try next provider instead of looping models on rejected endpoint
+              }
+              if (resp.status === 400 && /api[_ ]?key/i.test(errText)) {
+                authFailedOnThisProvider = true;
+                break;
+              }
+              // If server explicitly suggests a replacement model in a 404 message, try it immediately
+              if (resp.status === 404) {
+                const sugMatch = errText.match(/use\s+models\/([a-z0-9._-]+)/i);
+                if (sugMatch && sugMatch[1] && !tried.has(sugMatch[1])) {
+                  queue.splice(i + 1, 0, sugMatch[1]);
+                }
+                // On AI Studio, if running out of hardcoded models, auto-discover active models from /v1beta/models
+                if (provider.id === 'aistudio' && !discovered && i >= queue.length - 1) {
+                  discovered = true;
+                  const found = await discoverAiStudioFlashModels(keyStr);
+                  for (const fm of found) {
+                    if (!tried.has(fm)) queue.push(fm);
+                  }
+                }
               }
               continue;
             }
             const data = await resp.json();
+            // Cache working provider & model for instant subsequent scans
+            if (prefs.ocrWorkingKey !== keyStr || prefs.ocrWorkingProvider !== provider.id || prefs.ocrWorkingModel !== model) {
+              prefs.ocrWorkingKey = keyStr;
+              prefs.ocrWorkingProvider = provider.id;
+              prefs.ocrWorkingModel = model;
+              savePrefs();
+            }
             return { data, provider, model };
           } catch (netErr) {
             lastErrMsg = `${provider.label} — ${netErr?.message || 'Gagal terhubung'}`;
@@ -5246,6 +5323,11 @@
 
     if ($('saveGeminiKeyBtn')) $('saveGeminiKeyBtn').addEventListener('click', () => {
       const key = ($('geminiApiKeyInput')?.value || '').trim();
+      if (prefs.geminiApiKey !== key) {
+        prefs.ocrWorkingKey = '';
+        prefs.ocrWorkingProvider = '';
+        prefs.ocrWorkingModel = '';
+      }
       prefs.geminiApiKey = key;
       savePrefs();
       syncOcrSettingsUI();
