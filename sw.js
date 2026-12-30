@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickexpense-pwa-v36';
+const CACHE_NAME = 'quickexpense-pwa-v37';
 const OCR_CACHE_NAME = 'quickexpense-ocr-v1';
 const CORE_ASSETS = [
   './',
@@ -12,6 +12,7 @@ const CORE_ASSETS = [
 
 function isOcrAsset(url) {
   return url.includes('cdn.jsdelivr.net/npm/tesseract.js') ||
+    url.includes('cdn.jsdelivr.net/npm/@tesseract.js-data') ||
     url.includes('tessdata.projectnaptha.com');
 }
 

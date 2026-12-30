@@ -997,7 +997,7 @@
         <div class="flex items-start justify-between gap-2">
           <div>
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Scan Struk (OCR Hybrid • v36)</h2>
-            <p class="text-[11px] text-slate-400 mt-0.5">Otomatis pakai AI Vision saat online + API Key terisi. Engine OCR offline ringan (~1,9 MB) otomatis diunduh di latar belakang saat ada internet agar siap dipakai tanpa sinyal.</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Otomatis pakai AI Vision saat online + API Key terisi. Engine OCR offline ringan (~3 MB) otomatis diunduh di latar belakang saat ada internet agar siap dipakai tanpa sinyal.</p>
           </div>
           <span id="ocrEngineStatusBadge" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 shrink-0">Offline Ringan</span>
         </div>
@@ -1012,7 +1012,7 @@
 
         <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-50">
           <div class="min-w-0">
-            <div class="text-[11px] font-semibold text-slate-700">Data OCR Offline (~1,9 MB)</div>
+            <div class="text-[11px] font-semibold text-slate-700">Data OCR Offline (~3 MB)</div>
             <div id="ocrOfflineStatusText" class="text-[10px] text-slate-400 truncate">Menunggu koneksi untuk unduh otomatis...</div>
           </div>
           <button type="button" id="ocrPrepareOfflineBtn" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[10px] font-semibold shrink-0 transition">Siapkan</button>
@@ -1223,7 +1223,7 @@
 
       <!-- Quick Mode Toggle inside Modal -->
       <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-slate-50 text-[11px]">
-        <span id="ocrQuickHint" class="text-slate-500 leading-snug">Otomatis pakai AI Vision jika API key diisi, selain itu OCR offline ringan (~1,9 MB).</span>
+        <span id="ocrQuickHint" class="text-slate-500 leading-snug">Otomatis pakai AI Vision jika API key diisi, selain itu OCR offline ringan (~3 MB).</span>
         <button type="button" id="ocrOpenSettingsBtn" class="text-slate-700 font-semibold underline decoration-dotted shrink-0">Atur Key</button>
       </div>
 
@@ -5113,7 +5113,7 @@
     const OCR_CACHE_NAME = 'quickexpense-ocr-v1';
     const OCR_TESS_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
     const OCR_WORKER_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js';
-    const OCR_LANG_PATH = 'https://tessdata.projectnaptha.com/4.0.0_fast';
+    const OCR_LANG_PATH = 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int';
     const OCR_LANG_URL = `${OCR_LANG_PATH}/eng.traineddata.gz`;
 
     let ocrTargetContext = 'input'; // 'input' or 'split'
@@ -5182,9 +5182,9 @@
         } else if (isOffReady) {
           hint.textContent = 'OCR Offline Ringan sudah tersimpan di perangkat & siap scan tanpa internet.';
         } else if (ocrOfflineState === 'downloading') {
-          hint.textContent = 'OCR Offline Ringan (~1,9 MB) sedang disiapkan di latar belakang...';
+          hint.textContent = 'OCR Offline Ringan (~3 MB) sedang disiapkan di latar belakang...';
         } else {
-          hint.textContent = 'Mode Offline Ringan (~1,9 MB, otomatis ter-cache saat online). Tambah API Key untuk akurasi maksimal.';
+          hint.textContent = 'Mode Offline Ringan (~3 MB, otomatis ter-cache saat online). Tambah API Key untuk akurasi maksimal.';
         }
       }
     }
@@ -5667,14 +5667,16 @@
             ctxOcr.drawImage(img, -(swap ? oh : ow) / 2, -(swap ? ow : oh) / 2, swap ? oh : ow, swap ? ow : oh);
             ctxOcr.restore();
 
+            let outCanvas = cOcr;
             try {
-              enhanceReceiptCanvas(cOcr, filterMode);
+              outCanvas = deskewReceiptCanvas(cOcr);
+              enhanceReceiptCanvas(outCanvas, filterMode);
             } catch (_) {}
 
             resolve({
               cleanDataUrl,
               base64: cleanDataUrl.split(',')[1],
-              ocrCanvas: cOcr
+              ocrCanvas: outCanvas
             });
           };
           img.src = reader.result;
@@ -5955,7 +5957,7 @@ Aturan:
           prefs.ocrOfflineReady = true;
           savePrefs();
           syncOcrSettingsUI();
-          if (!silent) showToast('OCR Offline (~1,9 MB) siap dipakai tanpa internet!', 'ok');
+          if (!silent) showToast('OCR Offline (~3 MB) siap dipakai tanpa internet!', 'ok');
           return true;
         } catch (err) {
           ocrOfflineState = (await checkOcrOfflineCached()) ? 'ready' : 'idle';
@@ -5984,10 +5986,11 @@ Aturan:
           workerPath: OCR_WORKER_JS,
           langPath: OCR_LANG_PATH,
           cacheMethod: 'write',
+          cachePath: 'best-int',
           logger: m => {
             if (!m || !onProgress) return;
             if (m.status === 'loading language traineddata') {
-              onProgress('Memuat model OCR ringan (~1,9 MB)...', 15 + (m.progress || 0) * 35);
+              onProgress('Memuat model OCR ringan (~3 MB)...', 15 + (m.progress || 0) * 35);
             } else if (m.status === 'initializing api') {
               onProgress('Menyiapkan engine OCR...', 52);
             } else if (m.status === 'recognizing text') {
@@ -6092,11 +6095,87 @@ Aturan:
       }).filter(Boolean);
     }
 
+    // Luruskan foto miring (projection profile)
+    function deskewReceiptCanvas(src) {
+      const k = Math.min(1, 600 / src.width);
+      const w = Math.round(src.width * k), h = Math.round(src.height * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(src, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      const g = i => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+      const pts = [];
+      // Piksel tinta = lebih gelap dari tetangga kiri/kanan (abaikan latar meja)
+      for (let y = 0; y < h; y++) for (let i = 6; i < w - 6; i++) {
+        const p = y * w + i, v = g(p);
+        if (Math.max(g(p - 6), g(p + 6)) - v > 40) pts.push(i, y);
+      }
+      if (pts.length < 400) return src;
+      const score = deg => {
+        const t = Math.tan(deg * Math.PI / 180), bins = new Float64Array(h + w);
+        for (let i = 0; i < pts.length; i += 2) bins[Math.round(pts[i + 1] - pts[i] * t) + (w >> 1)]++;
+        return bins.reduce((a, b) => a + b * b, 0);
+      };
+      let best = 0, bs = score(0);
+      const base = bs;
+      for (let a = -10; a <= 10; a += 0.5) { const v = score(a); if (v > bs) { bs = v; best = a; } }
+      if (Math.abs(best) < 0.5 || bs < base * 1.05) return src;
+      const o = document.createElement('canvas'); o.width = src.width; o.height = src.height;
+      const ox = o.getContext('2d', { willReadFrequently: true });
+      ox.fillStyle = '#fff'; ox.fillRect(0, 0, o.width, o.height);
+      ox.translate(o.width / 2, o.height / 2);
+      ox.rotate(-best * Math.PI / 180);
+      ox.drawImage(src, -src.width / 2, -src.height / 2);
+      return o;
+    }
+
+    // Kenali nama toko populer walau ada salah baca 1-2 huruf
+    const OCR_BRANDS = ['Indomaret','Alfamart','Alfamidi','Lawson','FamilyMart','Circle K','Superindo','Hypermart','Transmart','Carrefour','Lotte Mart','Hero','Giant','Yogya','Gramedia','Guardian','Watsons','Kimia Farma','Century','Matahari','Ace Hardware','MR DIY','Miniso','Pertamina','Shell','McDonald\'s','KFC','Burger King','Pizza Hut','Domino\'s','HokBen','Solaria','Starbucks','Kopi Kenangan','Janji Jiwa','Fore Coffee','Mixue','Chatime','J.CO','Dunkin','Richeese','Mie Gacoan','Sardo Swalayan','Lai Lai'];
+    function matchOcrBrand(lines) {
+      const norm = t => t.toLowerCase().replace(/0/g, 'o').replace(/[1|]/g, 'l').replace(/5/g, 's').replace(/[^a-z]/g, '');
+      const lev = (a, b) => {
+        let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+        for (let i = 1; i <= a.length; i++) {
+          const cur = [i];
+          for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+          prev = cur;
+        }
+        return prev[b.length];
+      };
+      for (const line of lines.slice(0, 7)) {
+        const words = line.split(/\s+/);
+        for (const brand of OCR_BRANDS) {
+          const key = norm(brand), n = brand.split(' ').length;
+          const tol = key.length >= 8 ? 2 : (key.length >= 6 ? 1 : 0);
+          for (let i = 0; i + n <= words.length; i++) {
+            if (lev(norm(words.slice(i, i + n).join('')), key) <= tol) return brand;
+          }
+        }
+      }
+      return '';
+    }
+
+    // Rapikan salah baca umum pada angka & kata kunci
+    function fixOcrLine(l) {
+      return String(l || '')
+        .replace(/(\d)\s*([.,])\s*(?=[0-9Oo]{3}(?![0-9A-Za-z]))/g, '$1$2')
+        .replace(/\bT[O0Q]TA[L1I|]\b/gi, 'TOTAL')
+        .replace(/\bSUB\s*T[O0]TA[L1I|]\b/gi, 'SUBTOTAL')
+        .replace(/\bTUNA[1|L]\b/gi, 'TUNAI')
+        .replace(/\bKEMBA[L1][I1|]\b/gi, 'KEMBALI');
+    }
+
+    function scoreOcrResult(r, conf) {
+      const sum = r.items.reduce((a, i) => a + i.qty * i.unitPrice, 0);
+      const match = r.total > 0 && sum > 0 && Math.abs(sum - r.total) / r.total < 0.02;
+      return { match, score: (match ? 50 : 0) + (r.total > 0 ? 20 : 0) + Math.min(r.items.length, 20) * 2 + (r.merchant !== 'Struk Belanja' ? 5 : 0) + (conf || 0) / 3 };
+    }
+
     // Smart Indonesian & International receipt parser (supports IDR + foreign currencies & decimal prices)
     function parseReceiptRawText(rawText, prebuiltLines = null) {
       const rawLines = (Array.isArray(prebuiltLines) && prebuiltLines.length)
-        ? prebuiltLines.map(l => String(l || '').trim()).filter(Boolean)
-        : String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        ? prebuiltLines.map(l => fixOcrLine(l).trim()).filter(Boolean)
+        : String(rawText || '').split(/\r?\n/).map(l => fixOcrLine(l).trim()).filter(Boolean);
 
       // Detect receipt currency from symbols, ISO codes, tax terms & price patterns
       const detectReceiptCurrency = arr => {
@@ -6358,6 +6437,9 @@ Aturan:
       const paymentRe = /\b(tunai|cash|bayar|dibayar|uang\s*tunai|kembali|kembalian|change|change\s*due|tendered|qris|gopay|ovo|dana|shopeepay|linkaja|paynow|duitnow|promptpay|grabpay|alipay|wechat|tng|touch\s*n\s*go|debit|kredit|credit|kartu|card|visa|mastercard|amex|contactless|apple\s*pay|google\s*pay|nets|eftpos|bca|mandiri|bni|bri|edc|transfer|non\s*tunai|e-?wallet|payment|paid|rounding|pembulatan)\b/i;
       const anySummaryRe = l => nonMoneyTotalRe.test(l) || grandTotalRe.test(l) || plainTotalRe.test(l) || subtotalRe.test(l) || taxRe.test(l) || discRe.test(l) || infoHematRe.test(l) || paymentRe.test(l);
 
+      const isLead = (re, l) => { const m = l.match(re); return !!m && l.slice(0, m.index).replace(/[^a-zA-Z]/g, '').length === 0; };
+      const isTaxLine = l => taxRe.test(l) && (isLead(taxRe, l) || /%/.test(l));
+
       // Clean out divider lines while noting table header index
       const lines = [];
       let tableHeaderIdx = -1;
@@ -6383,6 +6465,9 @@ Aturan:
         if (merchant.length >= 3) break;
       }
 
+      const brand = matchOcrBrand(lines);
+      if (brand) merchant = brand;
+
       // Detect payment method across whole receipt
       const fullLower = lines.join(' ').toLowerCase();
       let metode = 'Cash';
@@ -6395,7 +6480,7 @@ Aturan:
       let footerStartIdx = lines.length;
       for (let i = Math.max(tableHeaderIdx + 1, 0); i < lines.length; i++) {
         const l = lines[i];
-        if (subtotalRe.test(l) || grandTotalRe.test(l) || plainTotalRe.test(l) || paymentRe.test(l)) {
+        if (subtotalRe.test(l) || grandTotalRe.test(l) || plainTotalRe.test(l) || (paymentRe.test(l) && isLead(paymentRe, l))) {
           footerStartIdx = i;
           break;
         }
@@ -6414,8 +6499,9 @@ Aturan:
 
       const isValidItemName = name => {
         if (!name || name.length < 2) return false;
+        if ((name.match(/[a-zA-Z0-9 ]/g) || []).length / name.length < 0.7) return false;
         if (!/[a-zA-Z]{2,}/.test(name)) return false;
-        if (metaLineRe.test(name) || isTableHeaderLine(name)) return false;
+        if ((metaLineRe.test(name) && isLead(metaLineRe, name)) || isTableHeaderLine(name)) return false;
         if (/^(qty|jml|pcs|item|items|harga|price|total|subtotal|tunai|cash|kembali|change|ppn|tax|gst|sst|vat|pajak|service|diskon|disc|discount|qris|debit|credit|visa|mastercard|bayar|paid|balance)$/i.test(name)) return false;
         return true;
       };
@@ -6431,21 +6517,21 @@ Aturan:
 
       for (let i = bodyStart; i < footerStartIdx; i++) {
         const l = lines[i];
-        if (metaLineRe.test(l) || isTableHeaderLine(l) || nonMoneyTotalRe.test(l)) {
+        if ((metaLineRe.test(l) && (isLead(metaLineRe, l) || !findPriceTokens(l).length)) || isTableHeaderLine(l) || nonMoneyTotalRe.test(l)) {
           pendingName = '';
           continue;
         }
 
         const prices = findPriceTokens(l);
 
-        if ((discRe.test(l) || /^\s*[-–(]\s*(?:rp\.?|rm|s\$|us\$|[€£¥₩฿₫₱₹$])?\s*\d/i.test(l)) && prices.length > 0) {
+        if (((discRe.test(l) && isLead(discRe, l)) || /^\s*[-–(]\s*(?:rp\.?|rm|s\$|us\$|[€£¥₩฿₫₱₹$])?\s*\d/i.test(l)) && prices.length > 0) {
           const discAmt = prices[prices.length - 1].abs;
           if (discAmt > 0) inlineItemDisc += discAmt;
           pendingName = '';
           continue;
         }
 
-        if (taxRe.test(l)) {
+        if (isTaxLine(l)) {
           pendingName = '';
           continue;
         }
@@ -6596,7 +6682,7 @@ Aturan:
           if (endPrice > 0) grandTotal = Math.max(grandTotal, endPrice);
           continue;
         }
-        if (taxRe.test(l)) {
+        if (isTaxLine(l)) {
           if (endPrice > 0) taxVal += endPrice;
           else if (pctMatch) taxPct += parseFloat(pctMatch[1].replace(',', '.')) || 0;
           continue;
@@ -6662,15 +6748,28 @@ Aturan:
       };
     }
 
-    async function runOfflineFastOcr(canvas) {
-      setOcrProgress('Memuat engine OCR ringan (~1,9 MB)...', 12);
+    async function runOfflineFastOcr(canvas, file) {
+      setOcrProgress('Memuat engine OCR (~3 MB)...', 12);
       const worker = await getLightweightOcrWorker(setOcrProgress);
-      setOcrProgress('Membaca teks & posisi kolom struk...', 58);
-      const { data } = await worker.recognize(canvas);
-      setOcrProgress('Menyusun baris & menganalisis nota...', 94);
-      const reconstructedLines = reconstructReceiptLinesFromOcrData(data);
-      const parsed = parseReceiptRawText(data?.text || '', reconstructedLines);
-      return parsed;
+      let best = null;
+      const pass = async (cv, psm) => {
+        await worker.setParameters({ tessedit_pageseg_mode: psm, preserve_interword_spaces: '1', user_defined_dpi: '300' });
+        const { data } = await worker.recognize(cv);
+        const r = parseReceiptRawText(data?.text || '', reconstructReceiptLinesFromOcrData(data));
+        const q = scoreOcrResult(r, data?.confidence);
+        const prev = best;
+        if (!best || q.score > best.q.score) best = { r, q };
+        // Lengkapi nama toko dari percobaan lain
+        const other = best.r === r ? prev?.r : r;
+        if (best.r.merchant === 'Struk Belanja' && other) best.r.merchant = other.merchant;
+        return best.q.match && best.r.items.length > 0;
+      };
+      if (await pass(canvas, '6')) return best.r;
+      setOcrProgress('Mencoba ulang dengan filter lain...', 60);
+      const alt = await prepareReceiptImage(file, { rotationDeg: ocrCurrentRotation, filterMode: ocrCurrentFilter === 'sharp' ? 'auto' : 'sharp' });
+      if (await pass(alt.ocrCanvas, '6')) return best.r;
+      await pass(canvas, '4');
+      return best.r;
     }
 
     function renderOcrItemsEditor() {
@@ -6824,7 +6923,7 @@ Aturan:
         }
 
         if (!result) {
-          result = await runOfflineFastOcr(prep.ocrCanvas);
+          result = await runOfflineFastOcr(prep.ocrCanvas, file);
           setOcrProgress('Selesai!', 100);
         }
 
