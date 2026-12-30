@@ -261,6 +261,39 @@
     html.dark .sb-card-warn { background: rgba(245, 158, 11, 0.1); border-color: rgba(251, 191, 36, 0.35); }
     .sb-card-err { background: #fff1f2; border-color: #fecdd3; }
     html.dark .sb-card-err { background: rgba(244, 63, 94, 0.1); border-color: rgba(251, 113, 133, 0.35); }
+
+    /* v49: lapisan halus untuk semua halaman */
+    :root { --ease: cubic-bezier(.22,.8,.24,1); --line: #e5e9f0; }
+    html { scroll-behavior: smooth; }
+    body { -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+    html.dark { --line: #222d41; }
+    .tab-panel .rounded-3xl { border-color: var(--line) !important; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 10px 28px -20px rgba(15,23,42,.25); }
+    html.dark .tab-panel .rounded-3xl { box-shadow: none; }
+    .tab-panel .uppercase { text-transform: none; letter-spacing: -.005em; font-size: .875rem; }
+    .tab-panel .text-\[10px\] { font-size: 11px; }
+    html.dark .text-slate-400 { color: #8593ab !important; }
+    html.dark .bg-slate-200, html.dark .bg-slate-200\/80 { background-color: #273248 !important; }
+
+    button, .nav-tab, .nav-tab-mobile { transition: background-color .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease), transform .12s var(--ease), opacity .2s; }
+    button:not(:disabled):active { transform: scale(.97); }
+    input, select, textarea { transition: border-color .2s var(--ease), box-shadow .2s var(--ease), background-color .2s; }
+    input:focus-visible, select:focus-visible, textarea:focus-visible { box-shadow: 0 0 0 3px rgba(100,116,139,.18); }
+    button:focus-visible { outline: 2px solid #64748b; outline-offset: 2px; }
+
+    .tab-fade { animation: none; }
+    .tab-panel > * { animation: rise .32s var(--ease) backwards; }
+    .tab-panel > :nth-child(2) { animation-delay: 40ms; }
+    .tab-panel > :nth-child(3) { animation-delay: 80ms; }
+    .tab-panel > :nth-child(n+4) { animation-delay: 120ms; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+    @media (min-width: 640px) { #mainNavBar .nav-tab { padding-left: .5rem; padding-right: .5rem; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+    .tool-title { display: flex; align-items: center; gap: .5rem; }
+    .tool-ico { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: .6rem; background: #eef1f6; color: #334155; }
+    .tool-ico svg { width: 1rem; height: 1rem; }
+    html.dark .tool-ico { background: #1e293b; color: #cbd5e1; }
   </style>
 </head>
 <body class="min-h-screen antialiased pb-20 sm:pb-12">
@@ -711,7 +744,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Simulasi Sebelum Beli</h2>
+            <h2 class="tool-title text-xs font-bold uppercase tracking-wider text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="shopping-cart"></i></span><span>Simulasi Sebelum Beli</span></h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Cek dulu sebelum checkout — masih aman atau bikin minus?</p>
           </div>
           <button type="button" id="resetSimBtn" title="Reset simulasi" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
@@ -728,7 +761,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Target Tabungan</h2>
+            <h2 class="tool-title text-xs font-bold uppercase tracking-wider text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="piggy-bank"></i></span><span>Target Tabungan</span></h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Pantau progres celengan beserta estimasi waktu tercapai.</p>
           </div>
           <button type="button" id="resetGoalsBtn" title="Hapus semua target tabungan" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
@@ -747,7 +780,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Alokasi Gaji Otomatis</h2>
+            <h2 class="tool-title text-xs font-bold uppercase tracking-wider text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="pie-chart"></i></span><span>Alokasi Gaji Otomatis</span></h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Pecah pemasukan ke Kebutuhan, Keinginan, &amp; Tabungan (bebas persen atau nominal).</p>
           </div>
           <div class="inline-flex bg-slate-100 p-0.5 rounded-lg shrink-0">
@@ -777,7 +810,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
         <div id="splitBillCard" class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Split Bill Cepat</h2>
+            <h2 class="tool-title text-xs font-bold uppercase tracking-wider text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="users"></i></span><span>Split Bill Cepat</span></h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Bisa scan struk otomatis atau input manual. Pilih siapa ikut tiap item, pajak &amp; diskon dibagi proporsional.</p>
           </div>
           <div class="flex items-center gap-1 shrink-0">
@@ -822,7 +855,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Kalkulator Harga per Pakai</h2>
+            <h2 class="tool-title text-xs font-bold uppercase tracking-wider text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="repeat"></i></span><span>Kalkulator Harga per Pakai</span></h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Bandingkan harga barang dengan perkiraan masa pakainya.</p>
           </div>
           <button type="button" id="resetCpuBtn" title="Reset" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
@@ -856,7 +889,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Simulasi Cicilan / Paylater</h2>
+            <h2 class="tool-title text-xs font-bold uppercase tracking-wider text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="credit-card"></i></span><span>Simulasi Cicilan / Paylater</span></h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Lihat total uang yang benar-benar keluar dibanding beli cash.</p>
           </div>
           <button type="button" id="resetInstBtn" title="Reset" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
@@ -3532,6 +3565,9 @@
           active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
         }`;
       });
+      const nav = $('mainNavBar');
+      const on = nav && nav.querySelector(`[data-tab="${tabName}"]`);
+      if (on) nav.scrollTo({ left: on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
       document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
         const active = btn.dataset.tab === tabName;
         btn.className = `nav-tab-mobile flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10px] font-semibold transition ${
@@ -4570,6 +4606,10 @@
       return sbPeople.reduce((s, p) => s + (Number(it.shares[p]) || 0), 0);
     }
 
+    let sbPlace = '';
+    let sbLogged = '';
+    let sbSharedAt = 0;
+
     function renderSplitBill() {
       const pBox = $('sbPeopleList');
       const iBox = $('sbItemList');
@@ -4752,17 +4792,27 @@
       });
       const grandTotal = lines.reduce((s, x) => s + x.total, 0);
       const validLines = lines.filter(x => x.total > 0);
+      const mine = validLines.find(v => v.p.toLowerCase() === (prefs.sbMyName || '').toLowerCase());
+      const me = mine ? mine.p : '';
       rBox.innerHTML = `<div class="rounded-2xl bg-slate-50 p-3 space-y-1.5 text-xs">
         ${lines.map(x => `<div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5 font-semibold sb-txt-${x.ci}"><span class="w-2 h-2 rounded-full shrink-0 sb-dot-${x.ci}"></span>${escapeHtml(x.p)}</span><span class="font-bold sb-txt-${x.ci} num-tabular">${formatRp(x.total)}</span></div>`).join('')}
         <div class="pt-1.5 mt-1 border-t border-slate-200 flex justify-between font-bold text-slate-900"><span>Total (${formatRp(grandSub)}${metaLabel})</span><span class="num-tabular">${formatRp(grandTotal)}</span></div>
-        <div class="pt-1.5 grid grid-cols-2 gap-1.5">
-          <button type="button" id="copySplitBtn" class="py-1.5 px-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-[11px] font-semibold transition">Salin Rekap</button>
-          <button type="button" id="sbLogMineBtn" ${validLines.length ? '' : 'disabled'} class="py-1.5 px-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-[11px] font-semibold transition ${validLines.length ? '' : 'opacity-40 cursor-not-allowed'}">Catat Porsiku</button>
-        </div>
-        <div id="sbPickMineBox" class="hidden pt-2 border-t border-slate-200/80 space-y-1.5 tab-fade">
-          <div class="text-[10px] font-semibold text-slate-400">Pilih namamu untuk masuk ke Catat Cepat:</div>
-          <div class="flex flex-wrap gap-1.5">
-            ${validLines.map(x => `<button type="button" data-sb-log-person="${escapeHtml(x.p)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-slate-400 text-[11px] font-semibold sb-txt-${x.ci} transition"><span class="w-2 h-2 rounded-full shrink-0 sb-dot-${x.ci}"></span>${escapeHtml(x.p)} <span class="text-slate-400 font-bold num-tabular">${formatRp(x.total)}</span></button>`).join('')}
+        <div class="pt-2 border-t border-slate-200/80 space-y-2">
+          <input id="sbPlaceInput" type="text" maxlength="42" value="${escapeHtml(sbPlace)}" placeholder="Split bill dari mana? (mis. Warung Bu Sri)" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800">
+          ${me ? '' : '<div class="text-[11px] font-semibold text-slate-500">Yang mana kamu? Cukup pilih sekali.</div>'}
+          ${validLines.map(x => {
+            const head = `<span class="min-w-0 truncate font-semibold sb-txt-${x.ci}">${escapeHtml(x.p)}${x.p === me ? ' (aku)' : ''} <span class="text-slate-400 num-tabular">${formatRp(x.total)}</span></span>`;
+            const btn = 'shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold border';
+            let act;
+            if (!me) act = `<button type="button" data-sb-me="${escapeHtml(x.p)}" class="${btn} bg-white border-slate-200 text-slate-700">Ini aku</button>`;
+            else if (x.p !== me) act = `<button type="button" data-sb-share="${escapeHtml(x.p)}" class="${btn} bg-white border-slate-200 text-slate-700">Kirim WA</button>`;
+            else if (sbLogged === `${x.p}|${x.total}`) act = '<span class="shrink-0 text-[11px] font-semibold text-emerald-600">Sudah dicatat</span>';
+            else act = `<span class="shrink-0 flex items-center gap-1.5"><select id="sbMetode" aria-label="Metode bayar" class="rounded-lg border border-slate-200 bg-white px-1.5 py-1.5 text-[11px] text-slate-700">${Object.keys(METODE).map(k => `<option>${k}</option>`).join('')}</select><button type="button" id="sbLogMineBtn" class="${btn} bg-slate-900 border-slate-900 text-white">Catat</button></span>`;
+            return `<div class="flex items-center justify-between gap-2">${head}${act}</div>`;
+          }).join('')}
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" id="copySplitBtn" class="py-1.5 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold">Salin Rekap</button>
+            ${me ? '<button type="button" id="sbChangeMe" class="text-[11px] text-slate-400 underline">Ganti namaku</button>' : ''}
           </div>
         </div>
       </div>`;
@@ -4803,22 +4853,54 @@
           selectedCatId = parsed.category.id;
           renderCategoryChips();
         }
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        showToast(`Porsi ${personName} (${formatRp(row.total)}) siap dicatat!`, 'ok');
+        const before = state.transactions.length;
+        $('txForm').requestSubmit();
+        if (state.transactions.length > before) {
+          sbLogged = `${personName}|${row.total}`;
+          switchTab('tools');
+          renderSplitBill();
+        }
       };
-      const logBtn = $('sbLogMineBtn');
-      const pickBox = $('sbPickMineBox');
-      if (logBtn && validLines.length) {
-        logBtn.addEventListener('click', () => {
-          if (validLines.length === 1) {
-            fillSplitToQuickInput(validLines[0].p);
-          } else if (pickBox) {
-            pickBox.classList.toggle('hidden');
+      $('sbPlaceInput').addEventListener('input', e => { sbPlace = e.target.value; });
+      const shareSplit = (personName) => {
+        if (Date.now() - sbSharedAt < 2500) return;
+        sbSharedAt = Date.now();
+        const row = lines.find(x => x.p === personName);
+        if (!row) return;
+        const detail = [];
+        sbItems.forEach(it => {
+          const qty = Math.max(Number(it.qty) || 1, 1);
+          const unit = Number(it.unitPrice ?? it.price) || 0;
+          if (qty > 1 && it.mode !== 'equal') {
+            const cnt = Number(it.shares && it.shares[personName]) || 0;
+            if (cnt > 0) detail.push(`• ${cnt}× ${it.name}: ${formatRp(cnt * unit)}`);
+          } else if (it.who && it.who.includes(personName)) {
+            const n = it.who.length;
+            detail.push(`• ${it.name}${n > 1 ? ` (dibagi ${n})` : ''}: ${formatRp(Math.round(unit * qty / n))}`);
           }
         });
-      }
-      rBox.querySelectorAll('[data-sb-log-person]').forEach(b => {
-        b.addEventListener('click', () => fillSplitToQuickInput(b.dataset.sbLogPerson));
+        const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        const adj = row.total - Math.round(row.base);
+        const text = [
+          `*Split bill ${sbPlace.trim() || 'bareng'}* (${tgl})`,
+          `Bagian ${personName}:`,
+          ...detail,
+          adj ? `${metaParts.join(', ') || 'Penyesuaian'}: ${adj > 0 ? '+' : '-'}${formatRp(Math.abs(adj))}` : '',
+          `*Total bayar: ${formatRp(row.total)}*`,
+          `Total semua: ${formatRp(grandTotal)}`
+        ].filter(Boolean).join('\n');
+        if (!navigator.onLine && navigator.share) navigator.share({ text }).catch(() => {});
+        else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      };
+      rBox.querySelectorAll('[data-sb-share]').forEach(b => b.addEventListener('click', () => shareSplit(b.dataset.sbShare)));
+      refreshIcons();
+      const setMe = name => { prefs.sbMyName = name; savePrefs(); renderSplitBill(); };
+      rBox.querySelectorAll('[data-sb-me]').forEach(el => el.addEventListener('click', () => setMe(el.dataset.sbMe)));
+      if ($('sbChangeMe')) $('sbChangeMe').addEventListener('click', () => setMe(''));
+      if ($('sbLogMineBtn')) $('sbLogMineBtn').addEventListener('click', () => {
+        selectedMetode = $('sbMetode').value;
+        manualMetode = true;
+        fillSplitToQuickInput(me);
       });
     }
 
@@ -7250,6 +7332,7 @@ Aturan:
         return;
       }
 
+      sbPlace = merchant === 'Struk Belanja' ? '' : merchant;
       if ($('sbTaxInput')) $('sbTaxInput').value = String(taxVal);
       if ($('sbDiscountInput')) $('sbDiscountInput').value = String(discVal);
 
