@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickexpense-pwa-v18';
+const CACHE_NAME = 'quickexpense-pwa-v28';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -36,7 +36,21 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Navigation & local files: Cache-first with network update fallback
+  // HTML / Navigation: Network-first so updates apply immediately, fallback to cache offline
+  if (req.mode === 'navigate' || url.endsWith('/index.html') || url.endsWith('/')) {
+    event.respondWith(
+      fetch(req).then(res => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Static assets: Cache-first with background refresh
   event.respondWith(
     caches.match(req).then(cached => {
       const fetchPromise = fetch(req).then(res => {
@@ -83,7 +97,6 @@ async function flushOutbox() {
     const remaining = [...box.items];
     while (remaining.length > 0) {
       const item = remaining[0];
-      // server menolak ID dobel, jadi aman kalau app juga mengirim
       const res = await fetch(box.url, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
