@@ -334,9 +334,15 @@
     <section id="tab-history" class="tab-panel hidden tab-fade space-y-4">
       <!-- Category Breakdown -->
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="breakdownTitle">Distribusi Pengeluaran</h2>
-          <input id="filterMonth" type="month" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 outline-none" />
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 id="chartCardTitle" class="text-xs font-bold uppercase tracking-wider text-slate-400">Distribusi Pengeluaran</h2>
+          <div class="flex items-center gap-2">
+            <div class="inline-flex bg-slate-100 p-0.5 rounded-lg" role="tablist">
+              <button type="button" id="chartTypeKeluarBtn" class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition bg-white text-slate-900 shadow-sm">Keluar</button>
+              <button type="button" id="chartTypeMasukBtn" class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition text-slate-500 hover:text-slate-700">Masuk</button>
+            </div>
+            <input id="filterMonth" type="month" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 outline-none" />
+          </div>
         </div>
         <div id="categoryBreakdown" class="space-y-2.5"></div>
       </div>
@@ -1108,6 +1114,9 @@
     let manualCurrencyOverride = false;
     let selectedIcon = 'tag';
     let historyFilterTag = 'all';
+    let chartType = 'Keluar';
+    let chartViewMode = 'donut'; // 'donut' | 'bar'
+    let chartDetailCat = null;
     let confirmAction = null;
     let isSyncing = false;
 
@@ -1714,7 +1723,19 @@
         tag: selectedTag,
         keterangan: buangKataMetode(parsed.description || rawQuick) || (activeCat ? activeCat.name : '-'),
         metode: selectedMetode,
-        catatan: ($('noteInput') ? $('noteInput').value.trim() : ''),
+        catatan: (() => {
+          const manual = $('noteInput') ? $('noteInput').value.trim() : '';
+          if (manual) return manual;
+          const ketClean = buangKataMetode(parsed.description || rawQuick) || '';
+          const catName = activeCat ? activeCat.name : 'Lainnya';
+          const parts = [];
+          if (ketClean && ketClean !== '-' && ketClean.toLowerCase() !== catName.toLowerCase()) parts.push(ketClean);
+          parts.push(catName);
+          parts.push(isForeign ? `${formatRp(idrNominal)} (${foreignDisplay})` : formatRp(idrNominal));
+          if (selectedMetode) parts.push(selectedMetode);
+          if (selectedTag) parts.push(selectedTag);
+          return `${formType === 'Masuk' ? 'Masuk' : 'Keluar'}: ${parts.join(' • ')}`;
+        })(),
         syncStatus: state.settings.apiUrl ? 'pending' : 'local'
       };
 
@@ -1965,52 +1986,158 @@
         return true;
       });
 
-      const expMap = {};
-      let totalExp = 0;
-      for (const t of state.transactions) {
-        if (t.tanggal && t.tanggal.startsWith(month) && t.tipe === 'Keluar') {
-          expMap[t.kategori] = (expMap[t.kategori] || 0) + (Number(t.nominal) || 0);
-          totalExp += Number(t.nominal) || 0;
+      // Update chart card title & toggle UI
+      const titleEl = $('chartCardTitle');
+      if (titleEl) {
+        titleEl.textContent = chartType === 'Masuk'
+          ? (prefs.lang === 'en' ? 'Income Distribution' : 'Distribusi Pemasukan')
+          : (prefs.lang === 'en' ? 'Expense Distribution' : 'Distribusi Pengeluaran');
+      }
+      const btnKeluar = $('chartTypeKeluarBtn');
+      const btnMasuk = $('chartTypeMasukBtn');
+      if (btnKeluar && btnMasuk) {
+        btnKeluar.className = `px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${chartType === 'Keluar' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`;
+        btnMasuk.className = `px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${chartType === 'Masuk' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`;
+      }
+
+      const catMap = {};
+      const catItemsMap = {};
+      let totalChart = 0;
+      for (const tx of state.transactions) {
+        if (tx.tanggal && tx.tanggal.startsWith(month) && tx.tipe === chartType) {
+          const k = tx.kategori || 'Lainnya';
+          catMap[k] = (catMap[k] || 0) + (Number(tx.nominal) || 0);
+          if (!catItemsMap[k]) catItemsMap[k] = [];
+          catItemsMap[k].push(tx);
+          totalChart += Number(tx.nominal) || 0;
         }
       }
-      const sortedCats = Object.entries(expMap).sort((a, b) => b[1] - a[1]);
+      const sortedCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
       const bd = $('categoryBreakdown');
+
+      // Palet tenang & elegan sesuai kategori (beda warna tiap kategori, non-neon)
+      const CAT_COLOR_MAP = {
+        'Makan & Minum': '#9a6b4c',
+        'Transport': '#4a6b8a',
+        'Belanja': '#8a5d75',
+        'Tagihan & Kuota': '#556080',
+        'Hiburan': '#a17f4d',
+        'Kesehatan': '#4f8078',
+        'Lainnya': '#475569',
+        'Gaji / Honor': '#2f6f5e',
+        'Usaha / Penjualan': '#3b7a68',
+        'Transfer / Hadiah': '#4c7587',
+        'Pemasukan Lain': '#647f78'
+      };
+      const palette = chartType === 'Masuk'
+        ? ['#2f6f5e', '#4c7587', '#5a8a78', '#6f8b85', '#476b60', '#7b938c', '#94a8a2']
+        : ['#334155', '#4f6d8a', '#5b7f78', '#9b7b56', '#7b6d8d', '#64748b', '#94a3b8'];
+      const getCatColor = (name, idx) => CAT_COLOR_MAP[name] || palette[idx % palette.length];
+
+      const compactRp = v => {
+        const n = Math.abs(v);
+        if (n >= 1e12) return `Rp${(v / 1e12).toFixed(n % 1e12 === 0 ? 0 : 1)}T`;
+        if (n >= 1e9) return `Rp${(v / 1e9).toFixed(n % 1e9 === 0 ? 0 : 1)}M`;
+        if (n >= 1e6) return `Rp${(v / 1e6).toFixed(n % 1e6 === 0 ? 0 : 1)}jt`;
+        if (n >= 1e3) return `Rp${Math.round(v / 1e3)}rb`;
+        return formatRp(v);
+      };
+
       if (!sortedCats.length) {
-        bd.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">${t('noExpMonth')} ${formatMonthLabel(month)}.</div>`;
+        const label = chartType === 'Masuk' ? 'pemasukan' : 'pengeluaran';
+        bd.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">Belum ada ${label} di ${formatMonthLabel(month)}.</div>`;
+      } else if (chartViewMode === 'bar') {
+        const maxVal = sortedCats[0][1] || 1;
+        const barsHtml = sortedCats.map(([name, val], i) => {
+          const pct = totalChart > 0 ? Math.round((val / totalChart) * 100) : 0;
+          const barW = Math.max(Math.round((val / maxVal) * 100), 3);
+          const color = getCatColor(name, i);
+          const count = (catItemsMap[name] || []).length;
+          const isSel = chartDetailCat === name;
+          return `<div class="bar-detail-row p-2.5 rounded-2xl border cursor-pointer transition ${isSel ? 'border-slate-300 bg-slate-50/80' : 'border-transparent hover:bg-slate-50/60'}" data-cat="${escapeHtml(name)}">
+            <div class="flex items-center justify-between gap-2 text-xs mb-1.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                <span class="font-semibold text-slate-800 truncate">${escapeHtml(name)}</span>
+                <span class="text-[10px] font-medium text-slate-400 shrink-0">${count}x</span>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="font-bold text-slate-900">${formatRp(val)}</span>
+                <span class="text-[11px] text-slate-400 ml-1">(${pct}%)</span>
+              </div>
+            </div>
+            <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${barW}%;background:${color}"></div>
+            </div>
+          </div>`;
+        }).join('');
+
+        let detailTxHtml = '';
+        if (chartDetailCat && catItemsMap[chartDetailCat]) {
+          const items = catItemsMap[chartDetailCat];
+          detailTxHtml = `<div class="mt-3 pt-3 border-t border-slate-100 space-y-1.5">
+            <div class="flex items-center justify-between px-1 mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Detail ${escapeHtml(chartDetailCat)} (${items.length})</span>
+              <button type="button" id="clearBarCatBtn" class="text-[11px] font-semibold text-slate-500 hover:text-slate-900">Tutup</button>
+            </div>
+            ${items.map(tx => `<div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 text-xs">
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-800 truncate">${escapeHtml(tx.keterangan)}</div>
+                <div class="text-[10px] text-slate-400 truncate">${tx.tanggal} • ${tx.jam || ''}${tx.metode ? ' • ' + escapeHtml(tx.metode) : ''}${tx.catatan ? ' • ' + escapeHtml(tx.catatan) : ''}</div>
+              </div>
+              <span class="font-bold shrink-0 ${tx.tipe === 'Masuk' ? 'text-emerald-700' : 'text-slate-900'}">${formatRp(tx.nominal)}</span>
+            </div>`).join('')}
+          </div>`;
+        }
+
+        bd.innerHTML = `<div class="space-y-1">
+          <div class="flex items-center justify-between px-1 mb-2">
+            <button type="button" id="backToDonutBtn" class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Kembali ke Donat
+            </button>
+            <span class="text-[11px] font-semibold text-slate-500">Total: <span class="text-slate-900 font-bold">${formatRp(totalChart)}</span></span>
+          </div>
+          <div class="space-y-1">${barsHtml}</div>
+          ${detailTxHtml}
+        </div>`;
+
+        const backBtn = $('backToDonutBtn');
+        if (backBtn) backBtn.addEventListener('click', () => {
+          chartViewMode = 'donut';
+          chartDetailCat = null;
+          renderHistory();
+        });
+        const clearCat = $('clearBarCatBtn');
+        if (clearCat) clearCat.addEventListener('click', () => {
+          chartDetailCat = null;
+          renderHistory();
+        });
+        bd.querySelectorAll('.bar-detail-row').forEach(el => {
+          el.addEventListener('click', () => {
+            const cat = el.dataset.cat;
+            chartDetailCat = chartDetailCat === cat ? null : cat;
+            renderHistory();
+          });
+        });
       } else {
-        // Palet warna tenang & elegan (non-neon)
-        const palette = ['#334155', '#4f6d8a', '#5b7f78', '#9b7b56', '#7b6d8d', '#64748b', '#94a3b8'];
-        const top = sortedCats.slice(0, 5);
-        const restVal = sortedCats.slice(5).reduce((s, x) => s + x[1], 0);
-        const chartData = restVal > 0 ? [...top, ['Lain-lain', restVal]] : top;
-
-        const compactRp = v => {
-          const n = Math.abs(v);
-          if (n >= 1e12) return `Rp${(v / 1e12).toFixed(n % 1e12 === 0 ? 0 : 1)}T`;
-          if (n >= 1e9) return `Rp${(v / 1e9).toFixed(n % 1e9 === 0 ? 0 : 1)}M`;
-          if (n >= 1e6) return `Rp${(v / 1e6).toFixed(n % 1e6 === 0 ? 0 : 1)}jt`;
-          if (n >= 1e3) return `Rp${Math.round(v / 1e3)}rb`;
-          return formatRp(v);
-        };
-
         const r = 64;
         const c = 2 * Math.PI * r;
-        const gap = chartData.length > 1 ? 2.5 : 0;
+        const gap = sortedCats.length > 1 ? 2.5 : 0;
         let offset = 0;
 
-        const slicesSvg = chartData.map(([name, val], i) => {
-          const frac = totalExp > 0 ? val / totalExp : 0;
+        const slicesSvg = sortedCats.map(([name, val], i) => {
+          const frac = totalChart > 0 ? val / totalChart : 0;
           const dash = Math.max(frac * c - gap, 0);
-          const color = palette[i % palette.length];
+          const color = getCatColor(name, i);
           const el = `<circle class="donut-slice" data-idx="${i}" cx="85" cy="85" r="${r}" fill="none" stroke="${color}" stroke-width="20" stroke-linecap="butt" stroke-dasharray="${dash.toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 85 85)"></circle>`;
           offset += frac * c;
           return el;
         }).join('');
 
-        const legendHtml = chartData.map(([name, val], i) => {
-          const pct = totalExp > 0 ? Math.round((val / totalExp) * 100) : 0;
-          const color = palette[i % palette.length];
-          return `<div class="donut-legend-row flex items-center justify-between gap-3 px-2 py-1.5 rounded-xl cursor-pointer hover:bg-slate-50" data-idx="${i}">
+        const legendHtml = sortedCats.slice(0, 6).map(([name, val], i) => {
+          const pct = totalChart > 0 ? Math.round((val / totalChart) * 100) : 0;
+          const color = getCatColor(name, i);
+          return `<div class="donut-legend-row flex items-center justify-between gap-3 px-2 py-1.5 rounded-xl cursor-pointer hover:bg-slate-50" data-idx="${i}" data-cat="${escapeHtml(name)}">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
               <span class="text-xs font-medium text-slate-700 truncate">${escapeHtml(name)}</span>
@@ -2022,18 +2149,25 @@
           </div>`;
         }).join('');
 
-        bd.innerHTML = `<div class="flex flex-col sm:flex-row items-center gap-5 pt-1">
-          <div class="relative shrink-0" style="width:170px;height:170px;">
-            <svg viewBox="0 0 170 170" class="w-full h-full">
-              <circle class="donut-track" cx="85" cy="85" r="${r}" fill="none" stroke-width="20"></circle>
-              ${slicesSvg}
-            </svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-4 text-center">
-              <span id="donutCenterLabel" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total</span>
-              <span id="donutCenterValue" class="text-sm font-extrabold text-slate-900 mt-0.5 truncate max-w-full">${compactRp(totalExp)}</span>
+        bd.innerHTML = `<div class="space-y-2">
+          <div class="flex flex-col sm:flex-row items-center gap-5 pt-1">
+            <div id="donutChartTrigger" class="relative shrink-0 cursor-pointer" style="width:170px;height:170px;" title="Ketuk untuk detail bar chart">
+              <svg viewBox="0 0 170 170" class="w-full h-full">
+                <circle class="donut-track" cx="85" cy="85" r="${r}" fill="none" stroke-width="20"></circle>
+                ${slicesSvg}
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-4 text-center">
+                <span id="donutCenterLabel" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${chartType === 'Masuk' ? 'Masuk' : 'Keluar'}</span>
+                <span id="donutCenterValue" class="text-sm font-extrabold text-slate-900 mt-0.5 truncate max-w-full">${compactRp(totalChart)}</span>
+              </div>
+            </div>
+            <div class="w-full flex-1 space-y-0.5">
+              ${legendHtml}
+              <button type="button" id="openBarDetailBtn" class="mt-2 w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-600 transition">
+                Lihat Detail Bar <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
           </div>
-          <div class="w-full flex-1 space-y-0.5">${legendHtml}</div>
         </div>`;
 
         const resetFocus = () => {
@@ -2041,13 +2175,13 @@
           bd.querySelectorAll('.donut-legend-row').forEach(l => l.style.opacity = '1');
           const lbl = $('donutCenterLabel');
           const valEl = $('donutCenterValue');
-          if (lbl) lbl.textContent = 'Total';
-          if (valEl) valEl.textContent = compactRp(totalExp);
+          if (lbl) lbl.textContent = chartType === 'Masuk' ? 'Masuk' : 'Keluar';
+          if (valEl) valEl.textContent = compactRp(totalChart);
         };
 
         const focusIdx = idx => {
-          const [name, val] = chartData[idx];
-          const pct = totalExp > 0 ? Math.round((val / totalExp) * 100) : 0;
+          const [name, val] = sortedCats[idx];
+          const pct = totalChart > 0 ? Math.round((val / totalChart) * 100) : 0;
           bd.querySelectorAll('.donut-slice').forEach(s => {
             const active = Number(s.dataset.idx) === idx;
             s.style.opacity = active ? '1' : '0.28';
@@ -2062,16 +2196,25 @@
           if (valEl) valEl.textContent = compactRp(val);
         };
 
-        let lockedIdx = null;
+        const openBar = (catName = null) => {
+          chartViewMode = 'bar';
+          chartDetailCat = catName;
+          renderHistory();
+        };
+
         bd.querySelectorAll('.donut-slice, .donut-legend-row').forEach(el => {
           const idx = Number(el.dataset.idx);
-          el.addEventListener('mouseenter', () => { if (lockedIdx === null) focusIdx(idx); });
-          el.addEventListener('mouseleave', () => { if (lockedIdx === null) resetFocus(); });
-          el.addEventListener('click', () => {
-            if (lockedIdx === idx) { lockedIdx = null; resetFocus(); }
-            else { lockedIdx = idx; focusIdx(idx); }
+          el.addEventListener('mouseenter', () => focusIdx(idx));
+          el.addEventListener('mouseleave', () => resetFocus());
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            openBar(sortedCats[idx][0]);
           });
         });
+        const trig = $('donutChartTrigger');
+        if (trig) trig.addEventListener('click', () => openBar(null));
+        const btnBar = $('openBarDetailBtn');
+        if (btnBar) btnBar.addEventListener('click', () => openBar(null));
       }
 
       const groups = {};
@@ -2448,7 +2591,13 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    $('filterMonth').addEventListener('change', () => {
+    if ($('chartTypeKeluarBtn')) $('chartTypeKeluarBtn').addEventListener('click', () => {
+      chartType = 'Keluar'; chartViewMode = 'donut'; chartDetailCat = null; renderHistory();
+    });
+    if ($('chartTypeMasukBtn')) $('chartTypeMasukBtn').addEventListener('click', () => {
+      chartType = 'Masuk'; chartViewMode = 'donut'; chartDetailCat = null; renderHistory();
+    });
+    $('filterMonth').addEventListener('change', () => { chartDetailCat = null;
       renderSummary();
       renderHistory();
     });
