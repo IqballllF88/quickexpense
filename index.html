@@ -190,6 +190,18 @@
       <button type="button" id="goPlanFromBanner" class="text-[11px] font-semibold bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg transition shrink-0">Cek</button>
     </div>
 
+    <!-- Elegant Overspending / Safe-Limit Reminder -->
+    <div id="overspendBanner" class="hidden mb-4 bg-white border border-rose-200/80 border-l-4 border-l-rose-500 rounded-2xl px-4 py-3 shadow-soft flex items-start justify-between gap-3">
+      <div class="flex items-start gap-2.5 min-w-0">
+        <i id="overspendIcon" data-lucide="alert-circle" class="w-4 h-4 text-rose-500 shrink-0 mt-0.5"></i>
+        <div class="min-w-0">
+          <div id="overspendTitle" class="text-xs font-bold text-slate-900">Pengeluaran melewati batas aman</div>
+          <div id="overspendDesc" class="text-[11px] text-slate-500 leading-snug mt-0.5"></div>
+        </div>
+      </div>
+      <button type="button" id="goPlanFromOverspend" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition shrink-0">Atur</button>
+    </div>
+
     <!-- Pending Queue Alert -->
     <div id="pendingBanner" class="hidden mb-4 bg-amber-50 border border-amber-200/80 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 text-xs text-amber-800 font-medium">
@@ -404,7 +416,7 @@
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Budget Bulanan &amp; Jatah Harian</h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Otomatis hitung sisa aman per hari supaya nggak kebablasan.</p>
           </div>
-          <i data-lucide="shield-check" class="w-4 h-4 text-slate-400 shrink-0"></i>
+          <button type="button" id="resetBudgetBtn" title="Reset budget bulanan" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
         </div>
 
         <div class="flex gap-2">
@@ -432,9 +444,12 @@
 
       <!-- 2. Simulasi "Kalau Beli Ini, Sisa Berapa?" -->
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
-        <div>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Simulasi Sebelum Beli</h2>
-          <p class="text-[11px] text-slate-400 mt-0.5">Cek dulu sebelum checkout — masih aman atau bikin minus?</p>
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Simulasi Sebelum Beli</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Cek dulu sebelum checkout — masih aman atau bikin minus?</p>
+          </div>
+          <button type="button" id="resetSimBtn" title="Reset simulasi" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
         </div>
         <div class="flex gap-2">
           <input id="simAmountInput" type="number" min="0" step="1000" placeholder="Harga barang (Rp)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 outline-none" />
@@ -453,6 +468,7 @@
           <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
             <span>Di bawah</span>
             <input id="leakThresholdInput" type="number" min="1000" step="5000" class="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-800 outline-none text-right" />
+            <button type="button" id="resetLeakBtn" title="Reset batas ke Rp25.000" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
           </div>
         </div>
         <div id="leakSummaryBox" class="space-y-2"></div>
@@ -460,18 +476,24 @@
 
       <!-- 4. Batas Budget per Kategori -->
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
-        <div>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Batas Budget per Kategori</h2>
-          <p class="text-[11px] text-slate-400 mt-0.5">Opsional. Kosongkan atau isi 0 kalau tidak ingin dibatasi.</p>
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Batas Budget per Kategori</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Opsional. Kosongkan atau isi 0 kalau tidak ingin dibatasi.</p>
+          </div>
+          <button type="button" id="resetCatBudgetsBtn" title="Reset semua batas kategori" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
         </div>
         <div id="catBudgetList" class="space-y-2.5"></div>
       </div>
 
       <!-- 5. Target Tabungan (Saving Goals) -->
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
-        <div>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Target Tabungan</h2>
-          <p class="text-[11px] text-slate-400 mt-0.5">Pantau progres celengan beserta estimasi waktu tercapai.</p>
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Target Tabungan</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Pantau progres celengan beserta estimasi waktu tercapai.</p>
+          </div>
+          <button type="button" id="resetGoalsBtn" title="Hapus semua target tabungan" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <input id="goalNameInput" type="text" placeholder="Nama target (mis: Dana Darurat)" class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
@@ -485,9 +507,12 @@
 
       <!-- 6. Pengingat Tagihan & Pengeluaran Rutin -->
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
-        <div>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Pengingat Tagihan Rutin</h2>
-          <p class="text-[11px] text-slate-400 mt-0.5">Muncul notifikasi tipis di atas H-3 sebelum jatuh tempo.</p>
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Pengingat Tagihan Rutin</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Muncul notifikasi tipis di atas H-3 sebelum jatuh tempo.</p>
+          </div>
+          <button type="button" id="resetBillsBtn" title="Hapus semua pengingat tagihan" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
           <input id="billNameInput" type="text" placeholder="Nama (mis: Kos, Kuota)" class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
@@ -2093,7 +2118,7 @@
           ? '<span title="Menunggu auto-sync" class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span>'
           : '<span title="Tersimpan lokal" class="w-1.5 h-1.5 rounded-full bg-slate-300 inline-block"></span>';
 
-      return `<div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl hover:bg-slate-50 transition group">
+      return `<div data-tx-id="${tx.id}" class="tx-row flex items-center justify-between gap-3 p-2.5 rounded-2xl hover:bg-slate-50 transition group cursor-pointer">
         <div class="flex items-center gap-3 min-w-0">
           <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isInc ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-600'}">
             <i data-lucide="${iconName}" class="w-4 h-4"></i>
@@ -2432,7 +2457,39 @@
       refreshIcons();
     }
 
+    let activeDetailTxId = null;
+    function openTxDetail(txId) {
+      const tx = state.transactions.find(x => x.id === txId);
+      if (!tx) return;
+      activeDetailTxId = tx.id;
+      const isInc = tx.tipe === 'Masuk';
+      const badge = $('txDetailTypeBadge');
+      badge.textContent = isInc ? 'Pemasukan' : 'Pengeluaran';
+      badge.className = `inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider mb-1.5 ${isInc ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
+      $('txDetailTitle').textContent = tx.keterangan || '-';
+      const isForeign = tx.currency && tx.currency !== 'IDR' && tx.foreignDisplay;
+      $('txDetailAmount').innerHTML = `<span class="${isInc ? 'text-emerald-600' : 'text-slate-900'}">${isInc ? '+' : '-'}${formatRp(tx.nominal)}</span>${isForeign ? `<div class="text-[11px] font-semibold text-slate-400 mt-0.5">${escapeHtml(tx.foreignDisplay)} • ${escapeHtml(tx.currency)}</div>` : ''}`;
+      $('txDetailCat').textContent = tx.kategori || 'Lainnya';
+      $('txDetailTag').textContent = tx.tag || '#pribadi';
+      $('txDetailMetode').textContent = tx.metode || '-';
+      $('txDetailTime').textContent = `${tx.tanggal || '-'} • ${tx.jam || '-'}`;
+      $('txDetailSync').textContent = tx.syncStatus === 'synced' ? 'Tersinkron ke Sheets' : tx.syncStatus === 'pending' ? 'Menunggu auto-sync' : 'Lokal saja';
+      $('txDetailNote').textContent = tx.catatan || 'Tidak ada catatan tambahan.';
+      $('txDetailModal').classList.remove('hidden');
+      refreshIcons();
+    }
+    function closeTxDetail() {
+      $('txDetailModal').classList.add('hidden');
+      activeDetailTxId = null;
+    }
+
     function bindDeleteTxButtons(container) {
+      container.querySelectorAll('.tx-row').forEach(row => {
+        row.addEventListener('click', ev => {
+          if (ev.target.closest('.del-tx-btn')) return;
+          openTxDetail(row.dataset.txId);
+        });
+      });
       container.querySelectorAll('.del-tx-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.delTx;
@@ -2708,41 +2765,7 @@
             if (parsed.settings) state.settings = parsed.settings;
             saveState();
             syncSettingsInputs();
-            // Plan tab listeners (v14)
-    if ($('goPlanFromBanner')) $('goPlanFromBanner').addEventListener('click', () => switchTab('plan'));
-    if ($('saveBudgetBtn')) $('saveBudgetBtn').addEventListener('click', () => {
-      const plan = getPlan();
-      plan.monthlyBudget = Math.max(Number($('monthlyBudgetInput').value) || 0, 0);
-      saveState(); renderAll(); showToast('Budget bulanan disimpan!', 'ok');
-    });
-    if ($('simAmountInput')) $('simAmountInput').addEventListener('input', updateSimResult);
-    if ($('simNameInput')) $('simNameInput').addEventListener('input', updateSimResult);
-    if ($('leakThresholdInput')) $('leakThresholdInput').addEventListener('change', () => {
-      const plan = getPlan();
-      plan.leakThreshold = Math.max(Number($('leakThresholdInput').value) || 25000, 1000);
-      saveState(); renderPlanTab();
-    });
-    if ($('addGoalBtn')) $('addGoalBtn').addEventListener('click', () => {
-      const name = $('goalNameInput').value.trim();
-      const target = Number($('goalTargetInput').value) || 0;
-      if (!name || target <= 0) { showToast('Isi nama & target tabungan dulu', 'warn'); return; }
-      const plan = getPlan();
-      plan.goals.push({ id: 'g_' + Date.now(), name, target, saved: 0 });
-      $('goalNameInput').value = ''; $('goalTargetInput').value = '';
-      saveState(); renderPlanTab(); showToast('Target tabungan ditambahkan!', 'ok');
-    });
-    if ($('addBillBtn')) $('addBillBtn').addEventListener('click', () => {
-      const name = $('billNameInput').value.trim();
-      const amount = Number($('billAmountInput').value) || 0;
-      const dueDay = Math.min(Math.max(Number($('billDayInput').value) || 1, 1), 31);
-      if (!name || amount <= 0) { showToast('Isi nama & nominal tagihan dulu', 'warn'); return; }
-      const plan = getPlan();
-      plan.bills.push({ id: 'b_' + Date.now(), name, amount, dueDay, lastPaidMonth: '' });
-      $('billNameInput').value = ''; $('billAmountInput').value = ''; $('billDayInput').value = '';
-      saveState(); renderPlanTab(); renderBillReminderBanner(); showToast('Pengingat tagihan ditambahkan!', 'ok');
-    });
-
-    renderAll();
+            renderAll();
             showToast('Backup berhasil dipulihkan!', 'ok');
           } else {
             showToast('Format file backup tidak valid', 'err');
@@ -2932,6 +2955,48 @@
       banner.classList.remove('hidden');
     }
 
+    function renderOverspendBanner() {
+      const banner = $('overspendBanner');
+      const title = $('overspendTitle');
+      const desc = $('overspendDesc');
+      const icon = $('overspendIcon');
+      if (!banner || !title || !desc) return;
+
+      const m = getCurrentMonthMetrics();
+      const plan = getPlan();
+      const overCats = Object.entries(plan.catBudgets || {})
+        .filter(([name, lim]) => Number(lim) > 0 && (Number(m.catExp[name]) || 0) > Number(lim))
+        .map(([name, lim]) => `${name} (${formatRp(m.catExp[name])} / ${formatRp(lim)})`);
+
+      if (m.budget > 0 && m.usedPct > 100) {
+        banner.className = 'mb-4 bg-white border border-rose-200/80 border-l-4 border-l-rose-500 rounded-2xl px-4 py-3 shadow-soft flex items-start justify-between gap-3';
+        title.textContent = `Pengeluaran melewati budget ${m.usedPct - 100}%`;
+        desc.textContent = `Terpakai ${formatRp(m.monthExp)} dari ${formatRp(m.budget)} (lewat ${formatRp(Math.abs(m.remaining))}).${overCats.length ? ' Pos terlewat: ' + overCats[0] + '.' : ''}`;
+        if (icon) icon.className = 'w-4 h-4 text-rose-500 shrink-0 mt-0.5';
+        banner.classList.remove('hidden');
+      } else if (m.budget > 0 && m.usedPct >= 85) {
+        banner.className = 'mb-4 bg-white border border-amber-200/80 border-l-4 border-l-amber-500 rounded-2xl px-4 py-3 shadow-soft flex items-start justify-between gap-3';
+        title.textContent = `Hampir mencapai batas aman (${m.usedPct}%)`;
+        desc.textContent = `Sisa budget ${formatRp(m.remaining)} untuk ${m.daysLeft} hari ke depan (aman sekitar ${formatRp(m.safePerDay)}/hari).`;
+        if (icon) icon.className = 'w-4 h-4 text-amber-500 shrink-0 mt-0.5';
+        banner.classList.remove('hidden');
+      } else if (overCats.length > 0) {
+        banner.className = 'mb-4 bg-white border border-rose-200/80 border-l-4 border-l-rose-500 rounded-2xl px-4 py-3 shadow-soft flex items-start justify-between gap-3';
+        title.textContent = `${overCats.length} kategori melewati batas budget`;
+        desc.textContent = overCats.slice(0, 2).join(' • ') + (overCats.length > 2 ? ` (+${overCats.length - 2} lainnya)` : '');
+        if (icon) icon.className = 'w-4 h-4 text-rose-500 shrink-0 mt-0.5';
+        banner.classList.remove('hidden');
+      } else if (m.budget <= 0 && m.monthExp > m.monthInc && m.monthExp > 0) {
+        banner.className = 'mb-4 bg-white border border-rose-200/80 border-l-4 border-l-rose-500 rounded-2xl px-4 py-3 shadow-soft flex items-start justify-between gap-3';
+        title.textContent = 'Pengeluaran melebihi pemasukan bulan ini';
+        desc.textContent = `Selisih minus ${formatRp(m.monthExp - m.monthInc)}. Atur target budget di tab Atur agar lebih terkontrol.`;
+        if (icon) icon.className = 'w-4 h-4 text-rose-500 shrink-0 mt-0.5';
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
     function updateSimResult() {
       const box = $('simResultBox');
       if (!box) return;
@@ -3046,6 +3111,7 @@
             else delete plan.catBudgets[name];
             saveState();
             renderPlanTab();
+            renderOverspendBanner();
           });
         });
       }
@@ -3159,6 +3225,7 @@
       renderRecent();
       renderSmartStatusBar();
       renderBillReminderBanner();
+      renderOverspendBanner();
       if (currentTab === 'history') renderHistory();
       if (currentTab === 'plan') renderPlanTab();
       if (currentTab === 'categories') renderCategoryManager();
@@ -3176,6 +3243,103 @@
       prefs.lang = prefs.lang === 'id' ? 'en' : 'id';
       savePrefs();
       applyLanguage();
+    });
+
+    // --- Plan Tab, Reset & Transaction Detail Listeners (v16, top-level) ---
+    if ($('goPlanFromBanner')) $('goPlanFromBanner').addEventListener('click', () => switchTab('plan'));
+    if ($('goPlanFromOverspend')) $('goPlanFromOverspend').addEventListener('click', () => switchTab('plan'));
+
+    if ($('closeTxDetailBtn')) $('closeTxDetailBtn').addEventListener('click', closeTxDetail);
+    if ($('doneTxDetailBtn')) $('doneTxDetailBtn').addEventListener('click', closeTxDetail);
+    if ($('txDetailModal')) $('txDetailModal').addEventListener('click', ev => {
+      if (ev.target === $('txDetailModal')) closeTxDetail();
+    });
+    if ($('deleteFromDetailBtn')) $('deleteFromDetailBtn').addEventListener('click', () => {
+      if (!activeDetailTxId) return;
+      const id = activeDetailTxId;
+      closeTxDetail();
+      if (typeof deleteTransaction === 'function') deleteTransaction(id);
+      else {
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        if (!state.pendingDeletes) state.pendingDeletes = [];
+        state.pendingDeletes.push(id);
+        saveState();
+        renderAll();
+        if (typeof pushDeletes === 'function') pushDeletes();
+      }
+    });
+
+    const addGoalAction = () => {
+      const name = $('goalNameInput').value.trim();
+      const target = Number(String($('goalTargetInput').value || '').replace(/[^\d]/g, '')) || 0;
+      if (!name || target <= 0) { showToast('Isi nama & target tabungan dulu', 'warn'); return; }
+      const plan = getPlan();
+      plan.goals.push({ id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, target, saved: 0 });
+      $('goalNameInput').value = ''; $('goalTargetInput').value = '';
+      saveState(); renderPlanTab(); showToast('Target tabungan ditambahkan!', 'ok');
+    };
+    const addBillAction = () => {
+      const name = $('billNameInput').value.trim();
+      const amount = Number(String($('billAmountInput').value || '').replace(/[^\d]/g, '')) || 0;
+      const dueDay = Math.min(Math.max(Number($('billDayInput').value) || 1, 1), 31);
+      if (!name || amount <= 0) { showToast('Isi nama & nominal tagihan dulu', 'warn'); return; }
+      const plan = getPlan();
+      plan.bills.push({ id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, amount, dueDay, lastPaidMonth: '' });
+      $('billNameInput').value = ''; $('billAmountInput').value = ''; $('billDayInput').value = '';
+      saveState(); renderPlanTab(); renderBillReminderBanner(); showToast('Pengingat tagihan ditambahkan!', 'ok');
+    };
+
+    if ($('saveBudgetBtn')) $('saveBudgetBtn').addEventListener('click', () => {
+      const plan = getPlan();
+      plan.monthlyBudget = Math.max(Number($('monthlyBudgetInput').value) || 0, 0);
+      saveState(); renderAll(); showToast('Budget bulanan disimpan!', 'ok');
+    });
+    if ($('monthlyBudgetInput')) $('monthlyBudgetInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); $('saveBudgetBtn').click(); }
+    });
+    if ($('simAmountInput')) $('simAmountInput').addEventListener('input', updateSimResult);
+    if ($('simNameInput')) $('simNameInput').addEventListener('input', updateSimResult);
+    if ($('leakThresholdInput')) $('leakThresholdInput').addEventListener('change', () => {
+      const plan = getPlan();
+      plan.leakThreshold = Math.max(Number($('leakThresholdInput').value) || 25000, 1000);
+      saveState(); renderPlanTab();
+    });
+    if ($('addGoalBtn')) $('addGoalBtn').addEventListener('click', addGoalAction);
+    if ($('goalNameInput')) $('goalNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addGoalAction(); } });
+    if ($('goalTargetInput')) $('goalTargetInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addGoalAction(); } });
+
+    if ($('addBillBtn')) $('addBillBtn').addEventListener('click', addBillAction);
+    if ($('billNameInput')) $('billNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addBillAction(); } });
+    if ($('billAmountInput')) $('billAmountInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addBillAction(); } });
+    if ($('billDayInput')) $('billDayInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addBillAction(); } });
+
+    // Per-card reset buttons (icon-only, clean)
+    if ($('resetBudgetBtn')) $('resetBudgetBtn').addEventListener('click', () => {
+      const plan = getPlan(); plan.monthlyBudget = 0; $('monthlyBudgetInput').value = '';
+      saveState(); renderAll(); showToast('Budget bulanan direset', 'ok');
+    });
+    if ($('resetSimBtn')) $('resetSimBtn').addEventListener('click', () => {
+      $('simAmountInput').value = ''; $('simNameInput').value = ''; updateSimResult();
+    });
+    if ($('resetLeakBtn')) $('resetLeakBtn').addEventListener('click', () => {
+      const plan = getPlan(); plan.leakThreshold = 25000; $('leakThresholdInput').value = 25000;
+      saveState(); renderPlanTab(); showToast('Batas bocor halus kembali ke Rp25.000', 'ok');
+    });
+    if ($('resetCatBudgetsBtn')) $('resetCatBudgetsBtn').addEventListener('click', () => {
+      const plan = getPlan(); plan.catBudgets = {};
+      saveState(); renderAll(); showToast('Semua batas kategori direset', 'ok');
+    });
+    if ($('resetGoalsBtn')) $('resetGoalsBtn').addEventListener('click', () => {
+      const plan = getPlan();
+      if (!plan.goals.length) return;
+      if (!confirm('Hapus semua target tabungan?')) return;
+      plan.goals = []; saveState(); renderPlanTab(); showToast('Semua target tabungan dihapus', 'ok');
+    });
+    if ($('resetBillsBtn')) $('resetBillsBtn').addEventListener('click', () => {
+      const plan = getPlan();
+      if (!plan.bills.length) return;
+      if (!confirm('Hapus semua pengingat tagihan?')) return;
+      plan.bills = []; saveState(); renderPlanTab(); renderBillReminderBanner(); showToast('Semua pengingat tagihan dihapus', 'ok');
     });
 
     // Init
@@ -3204,5 +3368,58 @@
       });
     }
   </script>
+  <!-- Transaction Detail Modal -->
+  <div id="txDetailModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 border border-slate-200/80 shadow-card space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <span id="txDetailTypeBadge" class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider mb-1.5"></span>
+          <h3 id="txDetailTitle" class="text-base font-bold text-slate-900 break-words leading-snug"></h3>
+        </div>
+        <button type="button" id="closeTxDetailBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="rounded-2xl bg-slate-50 px-4 py-3 flex items-center justify-between gap-2">
+        <span class="text-xs font-medium text-slate-500">Nominal</span>
+        <div id="txDetailAmount" class="text-xl font-extrabold text-slate-900 text-right"></div>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
+          <span class="text-slate-400">Kategori</span>
+          <span id="txDetailCat" class="font-semibold text-slate-800"></span>
+        </div>
+        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
+          <span class="text-slate-400">Tag</span>
+          <span id="txDetailTag" class="font-semibold text-slate-800"></span>
+        </div>
+        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
+          <span class="text-slate-400">Metode</span>
+          <span id="txDetailMetode" class="font-semibold text-slate-800"></span>
+        </div>
+        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
+          <span class="text-slate-400">Waktu</span>
+          <span id="txDetailTime" class="font-semibold text-slate-800"></span>
+        </div>
+        <div class="flex items-center justify-between gap-3 py-1 border-b border-slate-100">
+          <span class="text-slate-400">Status Sync</span>
+          <span id="txDetailSync" class="font-semibold text-slate-800"></span>
+        </div>
+        <div class="pt-1">
+          <div class="text-slate-400 mb-1">Catatan</div>
+          <div id="txDetailNote" class="rounded-xl bg-slate-50 p-3 text-slate-700 leading-relaxed break-words"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" id="deleteFromDetailBtn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+        </button>
+        <button type="button" id="doneTxDetailBtn" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Tutup</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
