@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>QuickExpense — Catatan Keuangan 5 Detik</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="QuickExpense" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          boxShadow: {
+            soft: '0 2px 12px rgba(15, 23, 42, 0.05)',
+            card: '0 8px 30px rgba(15, 23, 42, 0.06)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f4f6f9; color: #0f172a; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .tab-fade { animation: fadeSlide 0.2s ease-out; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pulse-dot { animation: pulse 2s infinite; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Elegant Dark Mode (Obsidian Slate) */
+    html.dark body { background: #0a0e17; color: #e2e8f0; }
+    html.dark .bg-white { background-color: #111827 !important; }
+    html.dark .bg-white\/95 { background-color: rgba(17, 24, 39, 0.94) !important; }
+    html.dark .bg-slate-50, html.dark .bg-slate-50\/70, html.dark .bg-slate-50\/60 { background-color: #1a2234 !important; }
+    html.dark .bg-slate-100 { background-color: #1f2937 !important; }
+    html.dark .hover\:bg-slate-50:hover { background-color: #1a2234 !important; }
+    html.dark .hover\:bg-slate-100:hover { background-color: #253046 !important; }
+    html.dark .hover\:bg-slate-200:hover { background-color: #2d3a52 !important; }
+    html.dark .border-slate-100 { border-color: #1e293b !important; }
+    html.dark .border-slate-200, html.dark .border-slate-200\/70, html.dark .border-slate-200\/80 { border-color: #263244 !important; }
+    html.dark .text-slate-900 { color: #f1f5f9 !important; }
+    html.dark .text-slate-800 { color: #e2e8f0 !important; }
+    html.dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark .text-slate-600 { color: #94a3b8 !important; }
+    html.dark .text-slate-500 { color: #7c8ca3 !important; }
+    html.dark .text-slate-400 { color: #64748b !important; }
+    html.dark .placeholder\:text-slate-400::placeholder { color: #526076 !important; }
+    html.dark .placeholder\:text-slate-300::placeholder { color: #3f4d63 !important; }
+    html.dark .bg-slate-900 { background-color: #1e293b !important; }
+    html.dark #txForm .bg-slate-900, html.dark button.bg-slate-900 { background-color: #3b82f6 !important; color: #ffffff !important; border-color: #3b82f6 !important; }
+    html.dark #txForm button.bg-slate-900:hover, html.dark button.bg-slate-900:hover { background-color: #2563eb !important; }
+    html.dark section.bg-slate-900 { background: linear-gradient(145deg, #111827 0%, #0f172a 60%, #172033 100%) !important; border: 1px solid #263244; }
+    html.dark .nav-tab.bg-slate-900 { background-color: #2563eb !important; color: #ffffff !important; }
+    html.dark .nav-tab-mobile.text-slate-900 { color: #60a5fa !important; }
+    html.dark #typeExpenseBtn.bg-white { background-color: #1f2937 !important; color: #fb7185 !important; }
+    html.dark #typeIncomeBtn.bg-white { background-color: #1f2937 !important; color: #34d399 !important; }
+    html.dark .cat-chip.bg-slate-900, html.dark .tag-chip.bg-slate-900, html.dark .ftag-btn.bg-slate-900, html.dark .icon-btn.bg-slate-900 { background-color: #2563eb !important; color: #ffffff !important; border-color: #2563eb !important; }
+    html.dark .focus\:bg-white:focus { background-color: #131b2c !important; }
+    html.dark .focus\:border-slate-900:focus { border-color: #3b82f6 !important; }
+    html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.12) !important; border-color: rgba(245, 158, 11, 0.3) !important; }
+    html.dark .text-amber-800 { color: #fcd34d !important; }
+    html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14) !important; }
+    html.dark .text-emerald-600 { color: #34d399 !important; }
+    html.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.14) !important; }
+    html.dark .text-rose-600 { color: #fb7185 !important; }
+    html.dark input, html.dark select { color-scheme: dark; }
+    html.dark #categoryBreakdown .bg-slate-900 { background-color: #3b82f6 !important; }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-20 sm:pb-12">
+
+  <div class="max-w-xl mx-auto px-4 pt-5 sm:pt-7">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between mb-5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight tracking-tight text-slate-900">QuickExpense</h1>
+          <p class="text-[11px] font-medium text-slate-500" id="headerMonthLabel">Desember 2026</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="langToggleBtn" type="button" title="Ganti Bahasa / Switch Language" class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-white border border-slate-200/80 text-slate-600 shadow-sm hover:bg-slate-50 transition">ID</button>
+        <button id="themeToggleBtn" type="button" title="Mode Gelap / Terang" class="p-1.5 rounded-full bg-white border border-slate-200/80 text-slate-600 shadow-sm hover:bg-slate-50 transition">
+          <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <button id="syncBadgeBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-white border border-slate-200/80 text-slate-600 shadow-sm hover:bg-slate-50 transition">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+          <span id="syncBadgeText" class="hidden sm:inline">Belum diatur</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Card -->
+    <section class="bg-slate-900 text-white rounded-3xl p-5 sm:p-6 shadow-card mb-5 relative overflow-hidden">
+      <div class="absolute -right-10 -top-10 w-36 h-36 bg-emerald-500/15 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="absolute -left-8 -bottom-10 w-32 h-32 bg-sky-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+      <div class="relative z-10">
+        <div class="flex items-center justify-between mb-1">
+          <span data-i18n="balanceMonth" class="text-xs font-medium text-slate-400">Saldo Bulan Ini</span>
+          <span id="todaySpendPill" class="text-[11px] font-medium text-slate-300 bg-white/10 px-2.5 py-0.5 rounded-full">Hari ini: Rp0</span>
+        </div>
+        <div id="sumBalance" class="text-3xl sm:text-[34px] font-extrabold tracking-tight mb-5">Rp0</div>
+
+        <div class="grid grid-cols-2 gap-3 pt-4 border-t border-white/10">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+              <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div data-i18n="income" class="text-[11px] text-slate-400">Pemasukan</div>
+              <div id="sumIncome" class="text-sm font-semibold text-emerald-300 truncate">Rp0</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+              <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div data-i18n="expense" class="text-[11px] text-slate-400">Pengeluaran</div>
+              <div id="sumExpense" class="text-sm font-semibold text-rose-300 truncate">Rp0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Desktop / Inline Navigation Tabs -->
+    <nav class="flex bg-white p-1.5 rounded-2xl border border-slate-200/70 shadow-soft mb-5 gap-1">
+      <button type="button" data-tab="input" class="nav-tab flex-1 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">
+        <i data-lucide="zap" class="w-3.5 h-3.5"></i> <span data-i18n="tabInput">Catat</span>
+      </button>
+      <button type="button" data-tab="history" class="nav-tab flex-1 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">
+        <i data-lucide="list" class="w-3.5 h-3.5"></i> <span data-i18n="tabHistory">Riwayat</span>
+      </button>
+      <button type="button" data-tab="categories" class="nav-tab flex-1 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">
+        <i data-lucide="tag" class="w-3.5 h-3.5"></i> <span data-i18n="tabCategories">Kategori</span>
+      </button>
+      <button type="button" data-tab="settings" class="nav-tab flex-1 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition whitespace-nowrap">
+        <i data-lucide="settings" class="w-3.5 h-3.5"></i> <span data-i18n="tabSync">Sync</span>
+      </button>
+    </nav>
+
+    <!-- Pending Queue Alert -->
+    <div id="pendingBanner" class="hidden mb-4 bg-amber-50 border border-amber-200/80 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs text-amber-800 font-medium">
+        <i data-lucide="cloud-off" class="w-4 h-4 shrink-0"></i>
+        <span id="pendingBannerText">0 transaksi menunggu auto-sync</span>
+      </div>
+      <button id="retrySyncBtn" type="button" class="text-xs font-semibold bg-amber-600 text-white px-3 py-1 rounded-lg hover:bg-amber-700 transition shrink-0">
+        Sync
+      </button>
+    </div>
+
+    <!-- TAB 1: CATAT CEPAT -->
+    <main id="tab-input" class="tab-panel tab-fade space-y-4">
+      <form id="txForm" class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/70 shadow-soft space-y-4">
+
+        <!-- Type Switcher -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-2xl">
+          <button type="button" id="typeExpenseBtn" class="py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-white text-rose-600 shadow-sm">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i> <span data-i18n="expense">Pengeluaran</span>
+          </button>
+          <button type="button" id="typeIncomeBtn" class="py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-500 hover:text-slate-700">
+            <i data-lucide="arrow-down-left" class="w-4 h-4"></i> <span data-i18n="income">Pemasukan</span>
+          </button>
+        </div>
+
+        <!-- Quick Shorthand Bar -->
+        <div>
+          <label for="quickInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            <span data-i18n="descLabel">Deskripsi / Catat Cepat</span>
+          </label>
+          <div class="relative">
+            <input
+              id="quickInput"
+              type="text"
+              autocomplete="off"
+              placeholder="Contoh: kopi 25k, app 14 usd, buku 10 euro, ramen 1200 yen"
+              class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none px-4 py-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition pr-10"
+            />
+            <button type="button" id="clearInputBtn" title="Bersihkan" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Live Detection Preview -->
+          <div id="detectPreview" class="hidden mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+              <i data-lucide="sparkles" class="w-3 h-3 text-amber-500"></i> Terdeteksi:
+            </span>
+            <span id="detectTypeBadge" class="px-2 py-0.5 rounded-md font-semibold"></span>
+            <span id="detectCatBadge" class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-semibold"></span>
+            <span id="detectCurBadge" class="hidden px-2 py-0.5 rounded-md font-bold"></span>
+            <span id="detectAmtBadge" class="hidden px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold"></span>
+          </div>
+        </div>
+
+        <!-- Amount Input + Multi-Currency Selector -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="amountInput" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <span data-i18n="amountLabel">Nominal & Mata Uang</span>
+            </label>
+            <span id="rateUpdatedHint" class="text-[10px] font-medium text-slate-400">Kurs IDR siap</span>
+          </div>
+          <div class="relative">
+            <span id="amountPrefix" class="absolute left-4 top-1/2 -translate-y-1/2 text-base font-bold text-slate-400">Rp</span>
+            <input
+              id="amountInput"
+              type="text"
+              inputmode="decimal"
+              placeholder="0"
+              class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none pl-12 pr-20 py-3.5 text-xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 transition"
+            />
+            <button
+              type="button"
+              id="openCurModalBtn"
+              title="Ganti mata uang"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white border border-slate-200 text-slate-600 hover:border-slate-400 transition"
+            >
+              <span id="curPillText">IDR</span>
+              <i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i>
+            </button>
+          </div>
+
+          <!-- Foreign Currency Live Conversion Preview -->
+          <div id="fxPreview" class="hidden mt-2 px-3 py-2 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs border">
+            <div class="flex items-center gap-1.5 font-semibold">
+              <span id="fxColorDot" class="w-2.5 h-2.5 rounded-full"></span>
+              <span id="fxConvertedText">≈ Rp0</span>
+            </div>
+            <span id="fxRateText" class="text-[11px] opacity-80 font-medium"></span>
+          </div>
+
+          <!-- Quick Amount Chips -->
+          <div id="quickAmountRow" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+
+        <!-- Optional Note -->
+        <div>
+          <label for="noteInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            <span data-i18n="noteLabel">Catatan (opsional)</span>
+          </label>
+          <input
+            id="noteInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Tambahkan detail, nama toko, atau keterangan ekstra..."
+            class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none px-4 py-2.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 transition"
+          />
+        </div>
+
+        <!-- Category Chips -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label data-i18n="catLabel" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Kategori</label>
+            <button type="button" id="goAddCatBtn" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-0.5">
+              <i data-lucide="plus" class="w-3 h-3"></i> <span data-i18n="addCatShort">Tambah Kategori</span>
+            </button>
+          </div>
+          <div id="categoryChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Tag & Date Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label data-i18n="tagLabel" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Tag Kantong</label>
+            <div id="tagChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div>
+            <label data-i18n="dateLabel" for="dateInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Tanggal</label>
+            <div class="flex items-center gap-1.5">
+              <input id="dateInput" type="date" class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:bg-white focus:border-slate-900 outline-none transition" />
+              <button type="button" id="yesterdayBtn" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-600 whitespace-nowrap transition" data-i18n="yesterday">Kemarin</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <button id="submitBtn" type="submit" class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+          <i data-lucide="check" class="w-4 h-4"></i>
+          <span id="submitBtnText">Simpan Pengeluaran</span>
+        </button>
+      </form>
+
+      <!-- Recent Mini List -->
+      <section class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="recentTitle">Terakhir Dicatat</h2>
+          <button type="button" id="seeAllHistoryBtn" class="text-xs font-semibold text-slate-600 hover:text-slate-900" data-i18n="seeAll">Lihat semua →</button>
+        </div>
+        <div id="recentList" class="space-y-2"></div>
+      </section>
+    </main>
+
+    <!-- TAB 2: RIWAYAT -->
+    <section id="tab-history" class="tab-panel hidden tab-fade space-y-4">
+      <!-- Category Breakdown -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="breakdownTitle">Distribusi Pengeluaran</h2>
+          <input id="filterMonth" type="month" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 outline-none" />
+        </div>
+        <div id="categoryBreakdown" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Filter Bar & List -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="txListTitle">Daftar Transaksi</h2>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="exportCsvBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="searchInput" type="text" placeholder="Cari deskripsi, kategori, atau USD..." class="w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-2 text-xs font-medium outline-none focus:bg-white focus:border-slate-900 transition" />
+          </div>
+          <select id="filterType" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 outline-none">
+            <option value="all" data-i18n="all">Semua</option>
+            <option value="Keluar" data-i18n="out">Keluar</option>
+            <option value="Masuk" data-i18n="in">Masuk</option>
+          </select>
+        </div>
+
+        <div id="filterTagBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <div id="historyList" class="space-y-4 pt-1"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: KATEGORI -->
+    <section id="tab-categories" class="tab-panel hidden tab-fade space-y-4">
+      <form id="catForm" class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+        <h2 class="text-sm font-bold text-slate-900" id="catFormTitle"><span data-i18n="addCatTitle">Tambah Kategori Baru</span></h2>
+        <input type="hidden" id="editCatId" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="catName" type="text" placeholder="Nama kategori (mis. Kopi)" required class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
+          <select id="catType" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 outline-none">
+            <option value="Keluar" data-i18n="out">Keluar</option>
+            <option value="Masuk" data-i18n="in">Masuk</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1"><span data-i18n="kwLabel">Kata Kunci Deteksi Otomatis</span></label>
+          <input id="catKeywords" type="text" placeholder="Pisahkan dengan koma: kopi, matcha, cafe, boba" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
+          <p class="text-[11px] text-slate-400 mt-1"><span data-i18n="kwHelp">Setiap kali kamu mengetik salah satu kata ini, kategori langsung terpilih otomatis.</span></p>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Ikon</label>
+          <div id="iconPicker" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition" id="catSaveBtn">Simpan Kategori</button>
+          <button type="button" id="catCancelEditBtn" class="hidden px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition" data-i18n="cancel">Batal</button>
+        </div>
+      </form>
+
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="tagManageTitle">Tag Kantong Kustom</h2>
+        <form id="tagForm" class="flex gap-2">
+          <input id="newTagInput" type="text" placeholder="Tambah tag baru (mis. #liburan)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium outline-none focus:bg-white focus:border-slate-900 transition" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">+ Tag</button>
+        </form>
+        <div id="tagManageList" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-2.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2" data-i18n="catManageTitle">Daftar Kategori & Kata Kunci</h2>
+        <div id="categoryManageList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PENGATURAN SYNC -->
+    <section id="tab-settings" class="tab-panel hidden tab-fade space-y-4">
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900" data-i18n="syncTitle">Auto-Sync Google Sheets</h2>
+            <p class="text-xs text-slate-500 mt-0.5"><span data-i18n="syncDesc">Pengaturan otomatis tersimpan begitu diisi. Setiap transaksi langsung terkirim otomatis ke Sheets (dan otomatis retry saat online).</span></p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <i data-lucide="sheet" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label for="apiUrlInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Web App URL</label>
+            <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
+          </div>
+          <div>
+            <label for="apiTokenInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Secret Token</label>
+            <div class="relative">
+              <input id="apiTokenInput" type="password" placeholder="Masukkan SECRET_TOKEN dari Kode.gs" class="w-full rounded-xl border border-slate-200 bg-slate-50 pl-3.5 pr-10 py-2.5 text-xs font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
+              <button type="button" id="toggleTokenBtn" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" id="saveSettingsBtn" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition" data-i18n="saveSettings">Simpan Pengaturan</button>
+          <button type="button" id="testConnectionBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" data-i18n="testConn">Tes Koneksi</button>
+        </div>
+
+        <div id="connStatusBox" class="hidden rounded-xl p-3 text-xs font-medium"></div>
+      </div>
+
+      <!-- Kurs Mata Uang Card -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="fxTitle">Kurs Mata Uang Dunia</h2>
+            <p id="fxSettingsInfo" class="text-xs text-slate-600 mt-0.5 font-medium">Memuat kurs terbaru...</p>
+          </div>
+          <button type="button" id="refreshRatesBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition shrink-0">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Perbarui
+          </button>
+        </div>
+        <div class="text-[11px] text-slate-500 bg-slate-50 rounded-xl p-3 border border-slate-100 leading-relaxed">
+          Tips cepat: ketik <strong>$14</strong>, <strong>14 usd</strong>, <strong>€25</strong>, <strong>1200 jpy</strong>, <strong>15 sgd</strong>, atau kode ISO 3 huruf mana pun di kolom deskripsi—sistem langsung mendeteksi, memberi warna unik, dan mengonversinya ke Rupiah.
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="backupTitle">Backup & Kelola Data Lokal</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="backupJsonBtn" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup JSON
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restore JSON
+            <input id="restoreJsonInput" type="file" accept="application/json" class="hidden" />
+          </label>
+        </div>
+        <button type="button" id="syncAllPendingBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Ulang Semua Pending
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-2 transition-all duration-200">
+    <div id="toastInner" class="px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-semibold shadow-lg flex items-center gap-2 whitespace-nowrap"></div>
+  </div>
+
+  <!-- Searchable Currency Picker Modal -->
+  <div id="curModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-3 max-h-[80vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 data-i18n="pickCurTitle" class="text-sm font-bold text-slate-900">Pilih Mata Uang</h3>
+        <button id="closeCurModalBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="relative">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+        <input id="curSearchInput" type="text" placeholder="Cari USD, EUR, JPY, CNY, euro..." class="w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-2 text-xs font-medium outline-none focus:bg-white focus:border-slate-900 transition" />
+      </div>
+      <div id="curModalList" class="overflow-y-auto space-y-1 pr-1 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-5 max-w-xs w-full shadow-xl space-y-4">
+      <div>
+        <h3 id="confirmTitle" class="text-sm font-bold text-slate-900">Hapus item ini?</h3>
+        <p id="confirmDesc" class="text-xs text-slate-500 mt-1">Tindakan ini hanya menghapus data lokal di perangkat ini.</p>
+      </div>
+      <div class="flex gap-2">
+        <button id="confirmCancelBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" data-i18n="cancel">Batal</button>
+        <button id="confirmOkBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition" data-i18n="delete">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'quick_expense_v1';
+    const FX_STORAGE_KEY = 'quick_expense_fx_v1';
+    const FX_API_URL = 'https://open.er-api.com/v6/latest/IDR';
+
+    const BULAN_ID = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const ICON_OPTIONS = [
+      'utensils', 'coffee', 'car', 'shopping-bag', 'printer',
+      'receipt', 'smartphone', 'heart', 'gamepad-2', 'graduation-cap',
+      'briefcase', 'trending-up', 'gift', 'home', 'sparkles', 'tag'
+    ];
+    const DEFAULT_TAGS = ['#pribadi', '#kerja', '#tabungan'];
+
+    const POPULAR_CURRENCIES = ['IDR', 'USD', 'EUR', 'SGD', 'MYR', 'JPY', 'GBP', 'AUD', 'KRW', 'THB', 'CNY', 'CHF', 'HKD', 'SAR', 'CAD', 'TWD', 'NZD', 'PHP', 'VND', 'INR'];
+
+    const CURRENCY_SYMBOLS = {
+      IDR: 'Rp', USD: '$', EUR: '€', GBP: '£', JPY: '¥', CNY: 'CN¥',
+      SGD: 'S$', MYR: 'RM', AUD: 'A$', CAD: 'C$', NZD: 'NZ$', HKD: 'HK$',
+      TWD: 'NT$', KRW: '₩', THB: '฿', VND: '₫', PHP: '₱', INR: '₹',
+      CHF: 'CHF', SAR: 'SAR', AED: 'AED', TRY: '₺', RUB: '₽', BRL: 'R$',
+      MXN: 'MX$', ZAR: 'R', SEK: 'kr', NOK: 'kr', DKK: 'kr', PLN: 'zł'
+    };
+
+    // Unique pastel colors per currency (with deterministic fallback for all ~160 world currencies)
+    const CURRENCY_COLORS = {
+      IDR: { bg: '#f1f5f9', fg: '#334155', border: '#cbd5e1' },
+      USD: { bg: '#dcfce7', fg: '#166534', border: '#86efac' },
+      EUR: { bg: '#dbeafe', fg: '#1e40af', border: '#93c5fd' },
+      JPY: { bg: '#ffe4e6', fg: '#9f1239', border: '#fda4af' },
+      GBP: { bg: '#f3e8ff', fg: '#6b21a8', border: '#d8b4fe' },
+      SGD: { bg: '#ffedd5', fg: '#9a3412', border: '#fdba74' },
+      MYR: { bg: '#fef9c3', fg: '#854d0e', border: '#fde047' },
+      AUD: { bg: '#ccfbf1', fg: '#115e59', border: '#5eead4' },
+      KRW: { bg: '#fce7f3', fg: '#9d174d', border: '#f9a8d4' },
+      THB: { bg: '#cffafe', fg: '#155e75', border: '#67e8f9' },
+      CNY: { bg: '#fee2e2', fg: '#991b1b', border: '#fca5a5' },
+      CHF: { bg: '#e2e8f0', fg: '#1e293b', border: '#94a3b8' },
+      SAR: { bg: '#d1fae5', fg: '#065f46', border: '#6ee7b7' },
+      HKD: { bg: '#e0e7ff', fg: '#3730a3', border: '#a5b4fc' },
+      CAD: { bg: '#fef2f2', fg: '#b91c1c', border: '#fca5a5' },
+      TWD: { bg: '#e0f2fe', fg: '#075985', border: '#7dd3fc' },
+      VND: { bg: '#fef3c7', fg: '#92400e', border: '#fcd34d' },
+      PHP: { bg: '#ede9fe', fg: '#5b21b6', border: '#c4b5fd' },
+      INR: { bg: '#ffedd5', fg: '#c2410c', border: '#fdba74' }
+    };
+
+    const FX_FALLBACK_COLORS = [
+      { bg: '#ede9fe', fg: '#5b21b6', border: '#c4b5fd' },
+      { bg: '#fae8ff', fg: '#86198f', border: '#f0abfc' },
+      { bg: '#e0f2fe', fg: '#075985', border: '#7dd3fc' },
+      { bg: '#fef3c7', fg: '#92400e', border: '#fcd34d' },
+      { bg: '#dcfce7', fg: '#166534', border: '#86efac' },
+      { bg: '#ffe4e6', fg: '#9f1239', border: '#fda4af' },
+      { bg: '#cffafe', fg: '#155e75', border: '#67e8f9' },
+      { bg: '#fce7f3', fg: '#9d174d', border: '#f9a8d4' }
+    ];
+
+    // Fallback rates: 1 IDR -> X currency (used only if offline and cache empty)
+    const DEFAULT_FX_RATES = {
+      IDR: 1,
+      USD: 1 / 16000,
+      EUR: 1 / 17300,
+      SGD: 1 / 11900,
+      MYR: 1 / 3600,
+      JPY: 1 / 104,
+      GBP: 1 / 20200,
+      AUD: 1 / 10200,
+      KRW: 1 / 11.2,
+      THB: 1 / 465,
+      CNY: 1 / 2200,
+      CHF: 1 / 18100,
+      HKD: 1 / 2050,
+      SAR: 1 / 4260,
+      CAD: 1 / 11400,
+      TWD: 1 / 490,
+      NZD: 1 / 9400,
+      PHP: 1 / 275,
+      VND: 1 / 0.63,
+      INR: 1 / 188
+    };
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'cat_makan', name: 'Makan & Minum', type: 'Keluar', icon: 'utensils', keywords: ['makan', 'nasi', 'mie', 'bakso', 'ayam', 'soto', 'kopi', 'es', 'teh', 'minum', 'snack', 'jajan', 'roti', 'warteg', 'cafe', 'geprek', 'sate', 'matcha', 'kantin', 'ramen'] },
+      { id: 'cat_transport', name: 'Transport', type: 'Keluar', icon: 'car', keywords: ['bensin', 'pertalite', 'pertamax', 'parkir', 'ojol', 'gojek', 'grab', 'maxim', 'tol', 'servis', 'oli', 'bus', 'kereta', 'angkot', 'transport', 'cuci motor'] },
+      { id: 'cat_belanja', name: 'Belanja', type: 'Keluar', icon: 'shopping-bag', keywords: ['beli', 'shopee', 'tokopedia', 'alfamart', 'indomaret', 'sabun', 'baju', 'sepatu', 'barang', 'belanja', 'kabel', 'baterai', 'langganan', 'app', 'software', 'subs'] },
+      { id: 'cat_tagihan', name: 'Tagihan & Kuota', type: 'Keluar', icon: 'receipt', keywords: ['kuota', 'pulsa', 'paket', 'wifi', 'internet', 'listrik', 'token', 'air', 'kos', 'spotify', 'netflix', 'iuran', 'admin', 'domain', 'hosting', 'icloud', 'gemini', 'chatgpt'] },
+      { id: 'cat_hiburan', name: 'Hiburan', type: 'Keluar', icon: 'gamepad-2', keywords: ['game', 'nonton', 'bioskop', 'nongkrong', 'steam', 'topup', 'karaoke', 'tiket', 'main'] },
+      { id: 'cat_kesehatan', name: 'Kesehatan', type: 'Keluar', icon: 'heart', keywords: ['obat', 'apotek', 'dokter', 'klinik', 'vitamin', 'rumah sakit', 'masker', 'sehat'] },
+      { id: 'cat_lain_keluar', name: 'Lainnya', type: 'Keluar', icon: 'tag', keywords: [] },
+      { id: 'cat_gaji', name: 'Gaji / Honor', type: 'Masuk', icon: 'trending-up', keywords: ['gaji', 'honor', 'fee', 'upah', 'bonus', 'freelance', 'project', 'job', 'kerja'] },
+      { id: 'cat_usaha', name: 'Usaha / Penjualan', type: 'Masuk', icon: 'briefcase', keywords: ['order', 'dp', 'lunas', 'jual', 'jualan', 'pembeli', 'toko', 'omzet', 'profit', 'usaha'] },
+      { id: 'cat_saku', name: 'Transfer / Hadiah', type: 'Masuk', icon: 'gift', keywords: ['uang saku', 'kiriman', 'tf', 'transfer masuk', 'hadiah', 'kasih', 'refund', 'cashback', 'kembalian'] },
+      { id: 'cat_lain_masuk', name: 'Pemasukan Lain', type: 'Masuk', icon: 'sparkles', keywords: [] }
+    ];
+
+    function getCurrencyColor(code) {
+      const key = String(code || 'IDR').toUpperCase();
+      if (CURRENCY_COLORS[key]) return CURRENCY_COLORS[key];
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) {
+        hash = key.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return FX_FALLBACK_COLORS[Math.abs(hash) % FX_FALLBACK_COLORS.length];
+    }
+
+    function getCurrencySymbol(code) {
+      const key = String(code || 'IDR').toUpperCase();
+      return CURRENCY_SYMBOLS[key] || key;
+    }
+
+    function formatForeignShort(amount, code) {
+      const sym = getCurrencySymbol(code);
+      const n = Number(amount) || 0;
+      const isWhole = Math.abs(n - Math.round(n)) < 0.001;
+      const numStr = isWhole
+        ? Math.round(n).toLocaleString('id-ID')
+        : n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const needsSpace = sym.length > 1 && /^[A-Z]/.test(sym) && !sym.endsWith('$');
+      return `${sym}${needsSpace ? ' ' : ''}${numStr}`;
+    }
+
+    function loadFxCache() {
+      try {
+        const raw = localStorage.getItem(FX_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.rates && parsed.rates.IDR) return parsed;
+        }
+      } catch (e) {}
+      return { rates: { ...DEFAULT_FX_RATES }, updatedAt: null, source: 'fallback' };
+    }
+
+    let fxState = loadFxCache();
+
+    function saveFxCache() {
+      try {
+        localStorage.setItem(FX_STORAGE_KEY, JSON.stringify(fxState));
+      } catch (e) {}
+    }
+
+    function convertToIdr(amount, code) {
+      const c = String(code || 'IDR').toUpperCase();
+      if (c === 'IDR') return Math.round(Number(amount) || 0);
+      const rateFromIdr = fxState.rates[c];
+      if (!rateFromIdr || rateFromIdr <= 0) return Math.round(Number(amount) || 0);
+      return Math.round((Number(amount) || 0) / rateFromIdr);
+    }
+
+    function getIdrPerUnit(code) {
+      const c = String(code || 'IDR').toUpperCase();
+      if (c === 'IDR') return 1;
+      const rateFromIdr = fxState.rates[c];
+      if (!rateFromIdr || rateFromIdr <= 0) return 0;
+      return 1 / rateFromIdr;
+    }
+
+    async function fetchLiveRates(silent = true) {
+      try {
+        const res = await fetch(FX_API_URL);
+        const data = await res.json();
+        if (data && data.result === 'success' && data.rates && data.rates.IDR) {
+          fxState = {
+            rates: data.rates,
+            updatedAt: new Date().toISOString(),
+            source: 'live'
+          };
+          saveFxCache();
+          populateCurrencySelect();
+          updateFxInfoText();
+          updateFxPreview();
+          if (!silent) showToast(`Kurs ${Object.keys(data.rates).length} mata uang diperbarui!`, 'ok');
+          return true;
+        }
+      } catch (e) {
+        if (!silent) showToast('Gagal memuat kurs live (pakai kurs tersimpan)', 'warn');
+      }
+      updateFxInfoText();
+      return false;
+    }
+
+    const CURRENCY_NAMES = {
+      IDR: 'Rupiah Indonesia', USD: 'US Dollar', EUR: 'Euro', JPY: 'Japanese Yen',
+      CNY: 'Chinese Yuan', GBP: 'British Pound', SGD: 'Singapore Dollar',
+      MYR: 'Malaysian Ringgit', AUD: 'Australian Dollar', KRW: 'South Korean Won',
+      THB: 'Thai Baht', CHF: 'Swiss Franc', HKD: 'Hong Kong Dollar',
+      SAR: 'Saudi Riyal', CAD: 'Canadian Dollar', TWD: 'Taiwan Dollar',
+      NZD: 'New Zealand Dollar', PHP: 'Philippine Peso', VND: 'Vietnamese Dong',
+      INR: 'Indian Rupee', AED: 'UAE Dirham', TRY: 'Turkish Lira', RUB: 'Russian Ruble'
+    };
+
+    function populateCurrencySelect() {
+      updateCurrencyPill();
+      updateAmountPrefixAndQuickChips();
+    }
+
+    function updateCurrencyPill() {
+      const pill = $('openCurModalBtn');
+      const txt = $('curPillText');
+      if (!pill || !txt) return;
+      txt.textContent = selectedCurrency;
+      if (selectedCurrency === 'IDR') {
+        const isDark = prefs.theme === 'dark';
+        pill.style.backgroundColor = isDark ? '#1f2937' : '#ffffff';
+        pill.style.color = isDark ? '#cbd5e1' : '#475569';
+        pill.style.borderColor = isDark ? '#334155' : '#e2e8f0';
+      } else {
+        const col = getCurrencyColor(selectedCurrency);
+        pill.style.backgroundColor = col.bg;
+        pill.style.color = col.fg;
+        pill.style.borderColor = col.border;
+      }
+    }
+
+    function renderCurModalList() {
+      const q = ($('curSearchInput').value || '').trim().toLowerCase();
+      const allCodes = Object.keys(fxState.rates || DEFAULT_FX_RATES).sort();
+      const ordered = [...POPULAR_CURRENCIES.filter(c => allCodes.includes(c)), ...allCodes.filter(c => !POPULAR_CURRENCIES.includes(c))];
+      const filtered = q
+        ? ordered.filter(c => {
+            const name = (CURRENCY_NAMES[c] || '').toLowerCase();
+            const sym = (CURRENCY_SYMBOLS[c] || '').toLowerCase();
+            return c.toLowerCase().includes(q) || name.includes(q) || sym.includes(q);
+          })
+        : ordered.slice(0, 40);
+
+      $('curModalList').innerHTML = filtered.length ? filtered.map(code => {
+        const active = code === selectedCurrency;
+        const col = getCurrencyColor(code);
+        const sym = getCurrencySymbol(code);
+        const name = CURRENCY_NAMES[code] || code;
+        const rate = code === 'IDR' ? 'Utama' : `1 ${code} ≈ ${formatRp(getIdrPerUnit(code))}`;
+        return `<button type="button" data-pick-cur="${code}" class="pick-cur-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition ${active ? 'bg-slate-900 text-white' : 'hover:bg-slate-50 text-slate-800'}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold shrink-0" style="${active ? 'background:rgba(255,255,255,0.18);color:#fff' : `background:${col.bg};color:${col.fg}`}">${code}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">${name}${sym !== code ? ` (${sym})` : ''}</div>
+            </div>
+          </div>
+          <span class="text-[10px] font-medium shrink-0 ml-2 ${active ? 'text-slate-300' : 'text-slate-400'}">${rate}</span>
+        </button>`;
+      }).join('') : `<div class="text-center py-6 text-xs text-slate-400">Mata uang tidak ditemukan.</div>`;
+
+      $('curModalList').querySelectorAll('.pick-cur-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedCurrency = btn.dataset.pickCur;
+          manualCurrencyOverride = selectedCurrency !== 'IDR';
+          updateCurrencyPill();
+          updateAmountPrefixAndQuickChips();
+          handleQuickInputChange();
+          $('curModal').classList.add('hidden');
+        });
+      });
+    }
+
+    function updateFxInfoText() {
+      const count = Object.keys(fxState.rates || {}).length;
+      if (fxState.source === 'live' && fxState.updatedAt) {
+        const dt = new Date(fxState.updatedAt);
+        const hm = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+        $('rateUpdatedHint').textContent = `Kurs live • ${hm}`;
+        $('fxSettingsInfo').textContent = `${count} mata uang aktif (update pukul ${hm})`;
+      } else {
+        $('rateUpdatedHint').textContent = `Kurs offline (${count} mata uang)`;
+        $('fxSettingsInfo').textContent = `${count} mata uang (mode offline/fallback)`;
+      }
+    }
+
+    function getLocalDateStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getLocalTimeStr() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+            categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : DEFAULT_CATEGORIES,
+            tags: Array.isArray(parsed.tags) && parsed.tags.length ? parsed.tags : [...DEFAULT_TAGS],
+            settings: parsed.settings || { apiUrl: '', apiToken: '' }
+          };
+        }
+      } catch (e) {}
+      return {
+        transactions: [],
+        categories: DEFAULT_CATEGORIES,
+        tags: [...DEFAULT_TAGS],
+        settings: { apiUrl: '', apiToken: '' }
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    const PREFS_KEY = 'quick_expense_prefs_v1';
+    function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(PREFS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { theme: 'light', lang: 'id' };
+    }
+    let prefs = loadPrefs();
+    function savePrefs() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
+    }
+
+    const BULAN_EN = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
+    const I18N = {
+      id: {
+        balanceMonth: 'Saldo Bulan Ini', income: 'Pemasukan', expense: 'Pengeluaran',
+        todayPrefix: 'Hari ini', yesterday: 'Kemarin',
+        tabInput: 'Catat', tabHistory: 'Riwayat', tabCategories: 'Kategori', tabSync: 'Sync',
+        descLabel: 'Deskripsi / Catat Cepat',
+        quickPh: 'Contoh: kopi 25k, app 14 usd, buku 10 euro, 10jpy',
+        amountLabel: 'Nominal & Mata Uang', noteLabel: 'Catatan (opsional)', notePh: 'Tambahkan detail, nama toko, atau keterangan ekstra...', catLabel: 'Kategori', addCatShort: 'Tambah Kategori',
+        tagLabel: 'Tag Kantong', dateLabel: 'Tanggal',
+        saveExpense: 'Simpan Pengeluaran', saveIncome: 'Simpan Pemasukan',
+        recentTitle: 'Terakhir Dicatat', seeAll: 'Lihat semua →',
+        breakdownTitle: 'Distribusi Pengeluaran', txListTitle: 'Daftar Transaksi',
+        searchPh: 'Cari deskripsi, kategori, atau USD...',
+        all: 'Semua', allTags: 'Semua Tag', out: 'Keluar', in: 'Masuk',
+        addCatTitle: 'Tambah Kategori Baru', editCatTitle: 'Edit Kategori',
+        catNamePh: 'Nama kategori (mis. Kopi)', kwLabel: 'Kata Kunci Deteksi Otomatis',
+        kwPh: 'Pisahkan dengan koma: kopi, matcha, cafe',
+        kwHelp: 'Setiap kali kamu mengetik salah satu kata ini, kategori langsung terpilih otomatis.',
+        saveCat: 'Simpan Kategori', saveChanges: 'Simpan Perubahan',
+        tagManageTitle: 'Tag Kantong Kustom',
+        catManageTitle: 'Daftar Kategori & Kata Kunci',
+        syncTitle: 'Auto-Sync Google Sheets',
+        syncDesc: 'Pengaturan otomatis tersimpan begitu diisi. Setiap transaksi langsung terkirim otomatis ke Sheets (dan otomatis retry saat online).',
+        saveSettings: 'Simpan Pengaturan', testConn: 'Tes Koneksi',
+        fxTitle: 'Kurs Mata Uang Dunia', backupTitle: 'Backup & Kelola Data Lokal',
+        syncAllBtn: 'Sync Ulang Semua Pending', pickCurTitle: 'Pilih Mata Uang',
+        curSearchPh: 'Cari USD, EUR, JPY, CNY, euro...',
+        cancel: 'Batal', delete: 'Hapus',
+        modeLocal: 'Mode Lokal', autoSyncActive: 'Auto-Sync Aktif', pendingLabel: 'Pending',
+        detected: 'Terdeteksi:', noTxYet: 'Belum ada transaksi. Coba ketik kopi 25k atau 10jpy di atas!',
+        noMatch: 'Tidak ada transaksi yang cocok.', noExpMonth: 'Belum ada pengeluaran di'
+      },
+      en: {
+        balanceMonth: 'Monthly Balance', income: 'Income', expense: 'Expense',
+        todayPrefix: 'Today', yesterday: 'Yesterday',
+        tabInput: 'Add', tabHistory: 'History', tabCategories: 'Categories', tabSync: 'Sync',
+        descLabel: 'Description / Quick Entry',
+        quickPh: 'e.g. coffee 25k, app 14 usd, book 10 euro, 10jpy',
+        amountLabel: 'Amount & Currency', noteLabel: 'Note (optional)', notePh: 'Add extra detail, store name, or reminder...', catLabel: 'Category', addCatShort: 'Add Category',
+        tagLabel: 'Wallet Tag', dateLabel: 'Date',
+        saveExpense: 'Save Expense', saveIncome: 'Save Income',
+        recentTitle: 'Recent Entries', seeAll: 'See all →',
+        breakdownTitle: 'Spending Breakdown', txListTitle: 'Transactions',
+        searchPh: 'Search note, category, or USD...',
+        all: 'All', allTags: 'All Tags', out: 'Out', in: 'In',
+        addCatTitle: 'Add New Category', editCatTitle: 'Edit Category',
+        catNamePh: 'Category name (e.g. Coffee)', kwLabel: 'Auto-Detect Keywords',
+        kwPh: 'Comma separated: coffee, matcha, cafe',
+        kwHelp: 'Whenever you type any of these words, this category is selected automatically.',
+        saveCat: 'Save Category', saveChanges: 'Save Changes',
+        tagManageTitle: 'Custom Wallet Tags',
+        catManageTitle: 'Categories & Keywords',
+        syncTitle: 'Google Sheets Auto-Sync',
+        syncDesc: 'Settings auto-save as you edit. Every entry syncs automatically to Sheets (and retries when back online).',
+        saveSettings: 'Save Settings', testConn: 'Test Connection',
+        fxTitle: 'World Exchange Rates', backupTitle: 'Backup & Local Data',
+        syncAllBtn: 'Retry All Pending Sync', pickCurTitle: 'Select Currency',
+        curSearchPh: 'Search USD, EUR, JPY, CNY, euro...',
+        cancel: 'Cancel', delete: 'Delete',
+        modeLocal: 'Local Mode', autoSyncActive: 'Auto-Sync On', pendingLabel: 'Pending',
+        detected: 'Detected:', noTxYet: 'No entries yet. Try typing coffee 25k or 10jpy above!',
+        noMatch: 'No matching transactions.', noExpMonth: 'No expenses yet in'
+      }
+    };
+
+    function t(key) {
+      return (I18N[prefs.lang] && I18N[prefs.lang][key]) || I18N.id[key] || key;
+    }
+
+    function applyTheme() {
+      const isDark = prefs.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      const ic = $('themeIcon');
+      if (ic) ic.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      refreshIcons();
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = prefs.lang;
+      $('langToggleBtn').textContent = prefs.lang.toUpperCase();
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      $('quickInput').placeholder = t('quickPh');
+      $('searchInput').placeholder = t('searchPh');
+      $('catName').placeholder = t('catNamePh');
+      $('catKeywords').placeholder = t('kwPh');
+      $('curSearchInput').placeholder = t('curSearchPh');
+      if ($('noteInput')) $('noteInput').placeholder = t('notePh');
+      $('submitBtnText').textContent = formType === 'Keluar' ? t('saveExpense') : t('saveIncome');
+      renderAll();
+    }
+
+    let state = loadState();
+    let currentTab = 'input';
+    let formType = 'Keluar';
+    let selectedCatId = 'cat_makan';
+    let selectedTag = '#pribadi';
+    let selectedCurrency = 'IDR';
+    let manualCategoryOverride = false;
+    let manualTypeOverride = false;
+    let manualCurrencyOverride = false;
+    let selectedIcon = 'tag';
+    let historyFilterTag = 'all';
+    let confirmAction = null;
+    let isSyncing = false;
+
+    const $ = id => document.getElementById(id);
+
+    function formatRp(num) {
+      const n = Math.round(Number(num) || 0);
+      return 'Rp' + n.toLocaleString('id-ID');
+    }
+
+    function formatMonthLabel(ym) {
+      if (!ym) return '';
+      const [y, m] = ym.split('-');
+      const arr = prefs.lang === 'en' ? BULAN_EN : BULAN_ID; return `${arr[parseInt(m, 10) - 1] || m} ${y}`;
+    }
+
+    function formatDateNice(ymd) {
+      const today = getLocalDateStr(0);
+      const yest = getLocalDateStr(-1);
+      const [y, m, d] = ymd.split('-');
+      const arr = prefs.lang === 'en' ? BULAN_EN : BULAN_ID; const base = `${parseInt(d, 10)} ${arr[parseInt(m, 10) - 1].slice(0, 3)} ${y}`;
+      if (ymd === today) return `${t('todayPrefix')} • ${base}`;
+      if (ymd === yest) return `${t('yesterday')} • ${base}`;
+      return base;
+    }
+
+    let toastTimer = null;
+    function showToast(msg, variant = 'dark') {
+      const el = $('toast');
+      const inner = $('toastInner');
+      const colors = {
+        dark: 'bg-slate-900 text-white',
+        ok: 'bg-emerald-600 text-white',
+        warn: 'bg-amber-600 text-white',
+        err: 'bg-rose-600 text-white'
+      };
+      inner.className = `px-4 py-2.5 rounded-2xl text-xs font-semibold shadow-lg flex items-center gap-2 whitespace-nowrap ${colors[variant] || colors.dark}`;
+      inner.textContent = msg;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2500);
+    }
+
+    function openConfirm(title, desc, onOk) {
+      $('confirmTitle').textContent = title;
+      $('confirmDesc').textContent = desc;
+      confirmAction = onOk;
+      $('confirmModal').classList.remove('hidden');
+    }
+
+    $('confirmCancelBtn').addEventListener('click', () => {
+      $('confirmModal').classList.add('hidden');
+      confirmAction = null;
+    });
+    $('confirmOkBtn').addEventListener('click', () => {
+      $('confirmModal').classList.add('hidden');
+      if (confirmAction) confirmAction();
+      confirmAction = null;
+    });
+
+    function parseAmountInputValue() {
+      const raw = $('amountInput').value.trim();
+      if (!raw) return 0;
+      if (selectedCurrency === 'IDR') {
+        return Number(raw.replace(/\D/g, '')) || 0;
+      }
+      // Foreign currency: allow decimals with dot or comma
+      const cleaned = raw.replace(/[^\d.,]/g, '').replace(',', '.');
+      return parseFloat(cleaned) || 0;
+    }
+
+    function updateAmountPrefixAndQuickChips() {
+      const sym = getCurrencySymbol(selectedCurrency);
+      $('amountPrefix').textContent = sym;
+      const row = $('quickAmountRow');
+      if (selectedCurrency === 'IDR') {
+        const items = [
+          { label: '+5rb', add: 5000 },
+          { label: '+10rb', add: 10000 },
+          { label: '+25rb', add: 25000 },
+          { label: '+50rb', add: 50000 },
+          { label: '+100rb', add: 100000 }
+        ];
+        row.innerHTML = items.map(i => `<button type="button" data-add="${i.add}" class="quick-amt px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">${i.label}</button>`).join('');
+      } else if (selectedCurrency === 'JPY' || selectedCurrency === 'KRW' || selectedCurrency === 'VND') {
+        const mult = selectedCurrency === 'VND' ? 10000 : 100;
+        const items = [1, 5, 10, 50].map(x => ({ label: `+${(x * mult).toLocaleString('id-ID')}`, add: x * mult }));
+        row.innerHTML = items.map(i => `<button type="button" data-add="${i.add}" class="quick-amt px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">${i.label}</button>`).join('');
+      } else {
+        const items = [1, 5, 10, 20, 50].map(x => ({ label: `+${sym}${x}`, add: x }));
+        row.innerHTML = items.map(i => `<button type="button" data-add="${i.add}" class="quick-amt px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">${i.label}</button>`).join('');
+      }
+      row.querySelectorAll('.quick-amt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cur = parseAmountInputValue();
+          const next = cur + Number(btn.dataset.add);
+          $('amountInput').value = selectedCurrency === 'IDR' ? next.toLocaleString('id-ID') : String(next);
+          updateFxPreview();
+        });
+      });
+      updateFxPreview();
+    }
+
+    function updateFxPreview() {
+      const box = $('fxPreview');
+      if (selectedCurrency === 'IDR') {
+        box.classList.add('hidden');
+        return;
+      }
+      const rawQuick = $('quickInput').value.trim();
+      const parsed = parseQuickText(rawQuick);
+      const val = parseAmountInputValue() || (parsed.currency === selectedCurrency ? parsed.amount : 0) || 0;
+      const idr = convertToIdr(val, selectedCurrency);
+      const unitRate = getIdrPerUnit(selectedCurrency);
+      const col = getCurrencyColor(selectedCurrency);
+
+      box.style.backgroundColor = col.bg;
+      box.style.color = col.fg;
+      box.style.borderColor = col.border;
+      $('fxColorDot').style.backgroundColor = col.fg;
+
+      $('fxConvertedText').textContent = val > 0
+        ? `≈ ${formatRp(idr)} (${formatForeignShort(val, selectedCurrency)})`
+        : `Mode ${selectedCurrency} aktif`;
+      $('fxRateText').textContent = unitRate > 0
+        ? `1 ${selectedCurrency} = ${formatRp(unitRate)}`
+        : '';
+      box.classList.remove('hidden');
+    }
+
+    // Shorthand Parser with Global Multi-Currency Detection
+    function parseQuickText(raw) {
+      let text = (raw || '').trim();
+      let detectedType = null;
+      let detectedAmount = null;
+      let detectedCurrency = null;
+      let detectedTag = null;
+      let detectedDate = null;
+
+      if (text.startsWith('+')) {
+        detectedType = 'Masuk';
+        text = text.slice(1).trim();
+      } else if (text.startsWith('-')) {
+        detectedType = 'Keluar';
+        text = text.slice(1).trim();
+      }
+
+      const tagMatch = text.match(/#[a-zA-Z0-9_-]+/);
+      if (tagMatch) {
+        detectedTag = tagMatch[0].toLowerCase();
+        text = text.replace(tagMatch[0], '').trim();
+      }
+
+      if (/\bkemarin\b/i.test(text)) {
+        detectedDate = getLocalDateStr(-1);
+        text = text.replace(/\bkemarin\b/i, '').trim();
+      }
+
+      // 1. Check currency symbols before/after number: $14, 14$, €20, £15, ¥1200, ₩10000, ฿500, RM50, S$15
+      const symPatterns = [
+        { re: /(?:^|\s)(S\$)\s*(\d+(?:[.,]\d+)?)/i, code: 'SGD' },
+        { re: /(?:^|\s)(A\$)\s*(\d+(?:[.,]\d+)?)/i, code: 'AUD' },
+        { re: /(?:^|\s)(RM)\s*(\d+(?:[.,]\d+)?)/i, code: 'MYR' },
+        { re: /(?:^|\s)(\$)\s*(\d+(?:[.,]\d+)?)/, code: 'USD' },
+        { re: /(?:^|\s)(\d+(?:[.,]\d+)?)\s*(\$)/, code: 'USD', amtIdx: 1 },
+        { re: /(?:^|\s)(€)\s*(\d+(?:[.,]\d+)?)/, code: 'EUR' },
+        { re: /(?:^|\s)(\d+(?:[.,]\d+)?)\s*(€)/, code: 'EUR', amtIdx: 1 },
+        { re: /(?:^|\s)(£)\s*(\d+(?:[.,]\d+)?)/, code: 'GBP' },
+        { re: /(?:^|\s)(¥)\s*(\d+(?:[.,]\d+)?)/, code: 'JPY' },
+        { re: /(?:^|\s)(₩)\s*(\d+(?:[.,]\d+)?)/, code: 'KRW' },
+        { re: /(?:^|\s)(฿)\s*(\d+(?:[.,]\d+)?)/, code: 'THB' },
+        { re: /(?:^|\s)(₱)\s*(\d+(?:[.,]\d+)?)/, code: 'PHP' },
+        { re: /(?:^|\s)(₹)\s*(\d+(?:[.,]\d+)?)/, code: 'INR' },
+        { re: /(?:^|\s)(₫)\s*(\d+(?:[.,]\d+)?)/, code: 'VND' }
+      ];
+
+      for (const p of symPatterns) {
+        const m = text.match(p.re);
+        if (m) {
+          const numStr = m[p.amtIdx || 2];
+          detectedAmount = parseFloat(numStr.replace(',', '.'));
+          detectedCurrency = p.code;
+          text = text.replace(m[0], ' ').replace(/\s+/g, ' ').trim();
+          break;
+        }
+      }
+
+      // 1b. Check natural currency names in Indonesian & English (e.g. "10 euro", "10 dolar", "euro 10", "50 ringgit")
+      if (!detectedCurrency) {
+        const CURRENCY_ALIASES = [
+          ['singapore dollar', 'SGD'], ['dolar singapura', 'SGD'], ['dolar singapur', 'SGD'], ['dolar sg', 'SGD'], ['sgd', 'SGD'],
+          ['australian dollar', 'AUD'], ['dolar australia', 'AUD'], ['dolar aussie', 'AUD'], ['aud', 'AUD'],
+          ['canadian dollar', 'CAD'], ['dolar kanada', 'CAD'], ['cad', 'CAD'],
+          ['new zealand dollar', 'NZD'], ['dolar selandia baru', 'NZD'], ['nzd', 'NZD'],
+          ['hong kong dollar', 'HKD'], ['dolar hong kong', 'HKD'], ['dolar hk', 'HKD'], ['hkd', 'HKD'],
+          ['taiwan dollar', 'TWD'], ['dolar taiwan', 'TWD'], ['twd', 'TWD'],
+          ['us dollar', 'USD'], ['dolar as', 'USD'], ['dolar amerika', 'USD'], ['dollar', 'USD'], ['dolar', 'USD'], ['usd', 'USD'], ['bucks', 'USD'],
+          ['pound sterling', 'GBP'], ['poundsterling', 'GBP'], ['pounds', 'GBP'], ['pound', 'GBP'], ['gbp', 'GBP'],
+          ['euro', 'EUR'], ['euros', 'EUR'], ['eur', 'EUR'],
+          ['ringgit', 'MYR'], ['myr', 'MYR'],
+          ['yen', 'JPY'], ['jpy', 'JPY'],
+          ['yuan', 'CNY'], ['renminbi', 'CNY'], ['rmb', 'CNY'], ['cny', 'CNY'],
+          ['won', 'KRW'], ['krw', 'KRW'],
+          ['baht', 'THB'], ['thb', 'THB'],
+          ['peso', 'PHP'], ['pesos', 'PHP'], ['php', 'PHP'],
+          ['dong', 'VND'], ['vnd', 'VND'],
+          ['rupee', 'INR'], ['rupees', 'INR'], ['inr', 'INR'],
+          ['riyal', 'SAR'], ['riyals', 'SAR'], ['real saudi', 'SAR'], ['sar', 'SAR'],
+          ['dirham', 'AED'], ['aed', 'AED'],
+          ['franc', 'CHF'], ['swiss franc', 'CHF'], ['chf', 'CHF'],
+          ['lira', 'TRY'], ['try', 'TRY'],
+          ['ruble', 'RUB'], ['rubel', 'RUB'], ['rub', 'RUB'],
+          ['shekel', 'ILS'], ['ils', 'ILS'],
+          ['zloty', 'PLN'], ['pln', 'PLN'],
+          ['krona', 'SEK'], ['sek', 'SEK'],
+          ['krone', 'NOK'], ['nok', 'NOK'],
+          ['rupiah', 'IDR'], ['idr', 'IDR']
+        ];
+        const lowerText = text.toLowerCase();
+        for (const [alias, code] of CURRENCY_ALIASES) {
+          const esc = alias.replace(/\s+/g, '\\s+');
+          const reAfter = new RegExp(`(?:^|\\s)(\\d+(?:[.,]\\d+)?)\\s*${esc}(?=\\s|$)`, 'i');
+          const reBefore = new RegExp(`(?:^|\\s)${esc}\\s*(\\d+(?:[.,]\\d+)?)(?=\\s|$)`, 'i');
+          const mA = lowerText.match(reAfter);
+          const mB = !mA ? lowerText.match(reBefore) : null;
+          if (mA) {
+            detectedCurrency = code;
+            detectedAmount = parseFloat(mA[1].replace(',', '.'));
+            const idx = lowerText.indexOf(mA[0]);
+            text = (text.slice(0, idx) + ' ' + text.slice(idx + mA[0].length)).replace(/\s+/g, ' ').trim();
+            break;
+          } else if (mB) {
+            detectedCurrency = code;
+            detectedAmount = parseFloat(mB[1].replace(',', '.'));
+            const idx = lowerText.indexOf(mB[0]);
+            text = (text.slice(0, idx) + ' ' + text.slice(idx + mB[0].length)).replace(/\s+/g, ' ').trim();
+            break;
+          }
+        }
+      }
+
+      // 2. Check ISO 3-letter currency code (supports all ~160 currencies in fxState.rates, with or without space)
+      if (!detectedCurrency) {
+        const availableCodes = Object.keys(fxState.rates || DEFAULT_FX_RATES);
+        const isoMatchAfter = text.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*([a-zA-Z]{3})(?=\s|$)/);
+        const isoMatchBefore = text.match(/(?:^|\s)([a-zA-Z]{3})\s*(\d+(?:[.,]\d+)?)(?=\s|$)/);
+        if (isoMatchAfter && availableCodes.includes(isoMatchAfter[2].toUpperCase())) {
+          detectedCurrency = isoMatchAfter[2].toUpperCase();
+          detectedAmount = parseFloat(isoMatchAfter[1].replace(',', '.'));
+          text = text.replace(isoMatchAfter[0], ' ').replace(/\s+/g, ' ').trim();
+        } else if (isoMatchBefore && availableCodes.includes(isoMatchBefore[1].toUpperCase())) {
+          detectedCurrency = isoMatchBefore[1].toUpperCase();
+          detectedAmount = parseFloat(isoMatchBefore[2].replace(',', '.'));
+          text = text.replace(isoMatchBefore[0], ' ').replace(/\s+/g, ' ').trim();
+        }
+      }
+
+      // 3. Fallback: Indonesian shorthand (25k, 120rb, 1.5jt, 25000)
+      if (detectedAmount === null) {
+        const amtRegex = /(?:^|\s)(\d+(?:[.,]\d+)?)\s*(k|rb|ribu|jt|juta)?(?=\s|$)/i;
+        const matches = [...text.matchAll(new RegExp(amtRegex.source, 'gi'))];
+        for (const m of matches) {
+          const rawNum = m[1];
+          const unit = (m[2] || '').toLowerCase();
+          let val = 0;
+          if (unit === 'k' || unit === 'rb' || unit === 'ribu') {
+            val = parseFloat(rawNum.replace(',', '.')) * 1000;
+          } else if (unit === 'jt' || unit === 'juta') {
+            val = parseFloat(rawNum.replace(',', '.')) * 1000000;
+          } else {
+            const clean = rawNum.replace(/\./g, '').replace(',', '.');
+            const parsed = parseFloat(clean);
+            if (parsed >= 500 || (rawNum.includes('.') && parsed >= 1000)) {
+              val = parsed;
+            }
+          }
+          if (val > 0) {
+            detectedAmount = Math.round(val);
+            detectedCurrency = detectedCurrency || 'IDR';
+            text = (text.slice(0, m.index) + ' ' + text.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
+            break;
+          }
+        }
+      }
+
+      // 4. Category detection
+      const lower = (raw || '').toLowerCase();
+      let matchedCat = null;
+      let bestLen = 0;
+      for (const cat of state.categories) {
+        if (!Array.isArray(cat.keywords)) continue;
+        for (const kw of cat.keywords) {
+          const cleanKw = (kw || '').trim().toLowerCase();
+          if (!cleanKw) continue;
+          if (lower.includes(cleanKw) && cleanKw.length > bestLen) {
+            bestLen = cleanKw.length;
+            matchedCat = cat;
+          }
+        }
+      }
+
+      if (!detectedType && matchedCat) detectedType = matchedCat.type;
+
+      return {
+        description: text || raw.trim(),
+        amount: detectedAmount,
+        currency: detectedCurrency,
+        type: detectedType,
+        category: matchedCat,
+        tag: detectedTag,
+        date: detectedDate
+      };
+    }
+
+    function setFormType(type, resetCat = true) {
+      formType = type;
+      const expBtn = $('typeExpenseBtn');
+      const incBtn = $('typeIncomeBtn');
+      if (type === 'Keluar') {
+        expBtn.className = 'py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-white text-rose-600 shadow-sm';
+        incBtn.className = 'py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-500 hover:text-slate-700';
+        $('submitBtnText').textContent = t('saveExpense');
+      } else {
+        incBtn.className = 'py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-white text-emerald-600 shadow-sm';
+        expBtn.className = 'py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-500 hover:text-slate-700';
+        $('submitBtnText').textContent = t('saveIncome');
+      }
+      if (resetCat) {
+        const cur = state.categories.find(c => c.id === selectedCatId);
+        if (!cur || cur.type !== type) {
+          const first = state.categories.find(c => c.type === type) || state.categories[0];
+          selectedCatId = first ? first.id : '';
+        }
+      }
+      renderCategoryChips();
+    }
+
+    function renderCategoryChips() {
+      const wrap = $('categoryChips');
+      const cats = state.categories.filter(c => c.type === formType);
+      wrap.innerHTML = cats.map(c => {
+        const active = c.id === selectedCatId;
+        return `<button type="button" data-cat-id="${c.id}" class="cat-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+          active
+            ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+            : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+        }">
+          <i data-lucide="${c.icon || 'tag'}" class="w-3.5 h-3.5"></i>
+          <span>${escapeHtml(c.name)}</span>
+        </button>`;
+      }).join('');
+      wrap.querySelectorAll('.cat-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedCatId = btn.dataset.catId;
+          manualCategoryOverride = true;
+          renderCategoryChips();
+        });
+      });
+      refreshIcons();
+    }
+
+    function renderTagChips() {
+      const wrap = $('tagChips');
+      wrap.innerHTML = (state.tags || DEFAULT_TAGS).map(tag => {
+        const active = selectedTag === tag;
+        return `<button type="button" data-tag="${tag}" class="tag-chip px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+          active
+            ? 'bg-slate-900 text-white border-slate-900'
+            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+        }">${tag}</button>`;
+      }).join('');
+      wrap.querySelectorAll('.tag-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedTag = btn.dataset.tag;
+          renderTagChips();
+        });
+      });
+    }
+
+    function handleQuickInputChange() {
+      const val = $('quickInput').value;
+      $('clearInputBtn').classList.toggle('hidden', !val);
+
+      if (!val.trim()) {
+        $('detectPreview').classList.add('hidden');
+        manualCategoryOverride = false;
+        manualTypeOverride = false;
+        if (!manualCurrencyOverride) {
+          selectedCurrency = 'IDR';
+          updateCurrencyPill();
+          updateAmountPrefixAndQuickChips();
+        }
+        return;
+      }
+
+      const parsed = parseQuickText(val);
+      if (parsed.type && !manualTypeOverride) {
+        setFormType(parsed.type, !parsed.category);
+      }
+      if (parsed.category && !manualCategoryOverride) {
+        selectedCatId = parsed.category.id;
+        renderCategoryChips();
+      }
+      if (parsed.currency && !manualCurrencyOverride) {
+        selectedCurrency = parsed.currency;
+        updateCurrencyPill();
+        updateAmountPrefixAndQuickChips();
+      }
+      if (parsed.tag && (state.tags || DEFAULT_TAGS).includes(parsed.tag)) {
+        selectedTag = parsed.tag;
+        renderTagChips();
+      }
+      if (parsed.date) {
+        $('dateInput').value = parsed.date;
+      }
+
+      const activeCat = state.categories.find(c => c.id === selectedCatId);
+      $('detectPreview').classList.remove('hidden');
+      const tb = $('detectTypeBadge');
+      tb.textContent = formType;
+      tb.className = `px-2 py-0.5 rounded-md font-semibold ${formType === 'Masuk' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
+      $('detectCatBadge').textContent = activeCat ? activeCat.name : 'Lainnya';
+
+      const cb = $('detectCurBadge');
+      if (selectedCurrency !== 'IDR') {
+        const col = getCurrencyColor(selectedCurrency);
+        cb.textContent = selectedCurrency;
+        cb.style.backgroundColor = col.bg;
+        cb.style.color = col.fg;
+        cb.classList.remove('hidden');
+      } else {
+        cb.classList.add('hidden');
+      }
+
+      if (parsed.amount) {
+        const idrVal = convertToIdr(parsed.amount, parsed.currency || selectedCurrency);
+        $('detectAmtBadge').textContent = (parsed.currency && parsed.currency !== 'IDR')
+          ? `${formatRp(idrVal)} (${formatForeignShort(parsed.amount, parsed.currency)})`
+          : formatRp(idrVal);
+        $('detectAmtBadge').classList.remove('hidden');
+      } else {
+        $('detectAmtBadge').classList.add('hidden');
+      }
+      updateFxPreview();
+    }
+
+    $('quickInput').addEventListener('input', handleQuickInputChange);
+    $('clearInputBtn').addEventListener('click', () => {
+      $('quickInput').value = '';
+      manualCurrencyOverride = false;
+      handleQuickInputChange();
+      $('quickInput').focus();
+    });
+
+    $('openCurModalBtn').addEventListener('click', () => {
+      $('curSearchInput').value = '';
+      renderCurModalList();
+      $('curModal').classList.remove('hidden');
+      setTimeout(() => $('curSearchInput').focus(), 50);
+    });
+    $('closeCurModalBtn').addEventListener('click', () => $('curModal').classList.add('hidden'));
+    $('curModal').addEventListener('click', e => {
+      if (e.target === $('curModal')) $('curModal').classList.add('hidden');
+    });
+    $('curSearchInput').addEventListener('input', renderCurModalList);
+
+    $('typeExpenseBtn').addEventListener('click', () => {
+      manualTypeOverride = true;
+      setFormType('Keluar', true);
+    });
+    $('typeIncomeBtn').addEventListener('click', () => {
+      manualTypeOverride = true;
+      setFormType('Masuk', true);
+    });
+
+    $('amountInput').addEventListener('input', e => {
+      if (selectedCurrency === 'IDR') {
+        const digits = e.target.value.replace(/\D/g, '');
+        e.target.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+      }
+      updateFxPreview();
+    });
+
+    $('yesterdayBtn').addEventListener('click', () => {
+      $('dateInput').value = getLocalDateStr(-1);
+    });
+
+    $('goAddCatBtn').addEventListener('click', () => switchTab('categories'));
+    $('seeAllHistoryBtn').addEventListener('click', () => switchTab('history'));
+    $('syncBadgeBtn').addEventListener('click', () => switchTab('settings'));
+
+    // Submit Transaction (Auto-Sync immediately to Google Sheets!)
+    $('txForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const rawQuick = $('quickInput').value.trim();
+      const parsed = parseQuickText(rawQuick);
+      const manualAmt = parseAmountInputValue();
+      const currencyUsed = manualAmt > 0 ? selectedCurrency : (parsed.currency || selectedCurrency || 'IDR');
+      const rawAmt = manualAmt > 0 ? manualAmt : (parsed.amount || 0);
+
+      if (rawAmt <= 0) {
+        showToast('Masukkan nominal dulu ya', 'warn');
+        $('amountInput').focus();
+        return;
+      }
+
+      const idrNominal = convertToIdr(rawAmt, currencyUsed);
+      const isForeign = currencyUsed !== 'IDR';
+      const foreignDisplay = isForeign ? formatForeignShort(rawAmt, currencyUsed) : '';
+      const curColor = isForeign ? getCurrencyColor(currencyUsed) : null;
+
+      const activeCat = state.categories.find(c => c.id === selectedCatId) || state.categories[0];
+      const tx = {
+        id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        tanggal: $('dateInput').value || getLocalDateStr(0),
+        jam: getLocalTimeStr(),
+        tipe: formType,
+        nominal: idrNominal,
+        currency: currencyUsed,
+        foreignAmount: isForeign ? rawAmt : null,
+        foreignDisplay: foreignDisplay,
+        currencyBg: curColor ? curColor.bg : '',
+        currencyFg: curColor ? curColor.fg : '',
+        kategori: activeCat ? activeCat.name : 'Lainnya',
+        kategoriId: activeCat ? activeCat.id : '',
+        tag: selectedTag,
+        keterangan: parsed.description || rawQuick || (activeCat ? activeCat.name : '-'),
+        catatan: ($('noteInput') ? $('noteInput').value.trim() : ''),
+        syncStatus: state.settings.apiUrl ? 'pending' : 'local'
+      };
+
+      state.transactions.unshift(tx);
+      saveState();
+
+      // Reset form cleanly for next quick entry
+      $('quickInput').value = '';
+      $('amountInput').value = '';
+      if ($('noteInput')) $('noteInput').value = '';
+      $('detectPreview').classList.add('hidden');
+      $('clearInputBtn').classList.add('hidden');
+      manualCategoryOverride = false;
+      manualTypeOverride = false;
+      manualCurrencyOverride = false;
+      selectedCurrency = 'IDR';
+      updateCurrencyPill();
+      updateAmountPrefixAndQuickChips();
+      $('dateInput').value = getLocalDateStr(0);
+
+      renderAll();
+
+      if (state.settings.apiUrl) {
+        const ok = await pushTransaction(tx);
+        if (ok) {
+          showToast(isForeign ? `Tersimpan & sync! ${formatRp(idrNominal)} (${foreignDisplay})` : `Tersimpan & sync ke Sheets!`, 'ok');
+        } else {
+          showToast(`Tersimpan lokal (auto-sync saat online)`, 'warn');
+        }
+      } else {
+        showToast(isForeign ? `${formatRp(idrNominal)} (${foreignDisplay}) tersimpan` : `${tx.tipe} ${formatRp(idrNominal)} tersimpan`, 'ok');
+      }
+    });
+
+    async function pushTransaction(tx) {
+      if (!state.settings.apiUrl) return false;
+      try {
+        const res = await fetch(state.settings.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            token: state.settings.apiToken,
+            id: tx.id,
+            tanggal: tx.tanggal,
+            jam: tx.jam,
+            tipe: tx.tipe,
+            nominal: tx.nominal,
+            currency: tx.currency || 'IDR',
+            foreignAmount: tx.foreignAmount || null,
+            foreignDisplay: tx.foreignDisplay || '',
+            currencyBg: tx.currencyBg || '',
+            currencyFg: tx.currencyFg || '',
+            kategori: tx.kategori,
+            tag: tx.tag,
+            keterangan: tx.keterangan,
+            catatan: tx.catatan || ''
+          })
+        });
+        const data = await res.json();
+        if (data && data.status === 'ok') {
+          tx.syncStatus = 'synced';
+          saveState();
+          renderAll();
+          return true;
+        }
+        return false;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function syncAllPending(silent = false) {
+      if (isSyncing || !state.settings.apiUrl) {
+        if (!silent && !state.settings.apiUrl) {
+          showToast('Atur URL Apps Script dulu di tab Sync', 'warn');
+          switchTab('settings');
+        }
+        return;
+      }
+      const pendings = state.transactions.filter(t => t.syncStatus !== 'synced');
+      if (!pendings.length) {
+        if (!silent) showToast('Semua transaksi sudah tersinkron!', 'ok');
+        return;
+      }
+      isSyncing = true;
+      let success = 0;
+      if (!silent) showToast(`Menyinkronkan ${pendings.length} transaksi...`, 'dark');
+      for (const tx of pendings) {
+        const ok = await pushTransaction(tx);
+        if (ok) success++;
+      }
+      isSyncing = false;
+      renderAll();
+      if (!silent) {
+        if (success === pendings.length) showToast(`${success} transaksi berhasil di-sync!`, 'ok');
+        else showToast(`${success}/${pendings.length} terkirim. Cek koneksi/token.`, 'warn');
+      } else if (success > 0) {
+        showToast(`${success} transaksi pending otomatis ter-sync!`, 'ok');
+      }
+    }
+
+    $('retrySyncBtn').addEventListener('click', () => syncAllPending(false));
+    $('syncAllPendingBtn').addEventListener('click', () => syncAllPending(false));
+    window.addEventListener('online', () => syncAllPending(true));
+
+    // Silent auto-retry every 25s if pending items exist
+    setInterval(() => {
+      if (state.settings.apiUrl && navigator.onLine && state.transactions.some(t => t.syncStatus === 'pending')) {
+        syncAllPending(true);
+      }
+    }, 25000);
+
+    function renderSummary() {
+      const month = $('filterMonth').value || getLocalDateStr(0).slice(0, 7);
+      const today = getLocalDateStr(0);
+      $('headerMonthLabel').textContent = formatMonthLabel(month);
+
+      let inc = 0, exp = 0, todayExp = 0;
+      for (const t of state.transactions) {
+        if (t.tanggal && t.tanggal.startsWith(month)) {
+          if (t.tipe === 'Masuk') inc += Number(t.nominal) || 0;
+          else exp += Number(t.nominal) || 0;
+        }
+        if (t.tanggal === today && t.tipe === 'Keluar') {
+          todayExp += Number(t.nominal) || 0;
+        }
+      }
+
+      const bal = inc - exp;
+      $('sumIncome').textContent = formatRp(inc);
+      $('sumExpense').textContent = formatRp(exp);
+      $('sumBalance').textContent = (bal < 0 ? '-' : '') + formatRp(Math.abs(bal));
+      $('todaySpendPill').textContent = `${t('todayPrefix')}: ${formatRp(todayExp)}`;
+
+      const pendings = state.transactions.filter(t => t.syncStatus === 'pending').length;
+      if (!state.settings.apiUrl) {
+        $('syncDot').className = 'w-2 h-2 rounded-full bg-slate-300';
+        $('syncBadgeText').textContent = t('modeLocal');
+      } else if (pendings > 0) {
+        $('syncDot').className = 'w-2 h-2 rounded-full bg-amber-500 pulse-dot';
+        $('syncBadgeText').textContent = `${pendings} Pending`;
+      } else {
+        $('syncDot').className = 'w-2 h-2 rounded-full bg-emerald-500';
+        $('syncBadgeText').textContent = t('autoSyncActive');
+      }
+
+      const banner = $('pendingBanner');
+      if (pendings > 0 && state.settings.apiUrl) {
+        banner.classList.remove('hidden');
+        $('pendingBannerText').textContent = `${pendings} transaksi menunggu auto-sync`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function renderTxRow(tx, showDelete = true) {
+      const cat = state.categories.find(c => c.id === tx.kategoriId || c.name === tx.kategori);
+      const iconName = cat ? cat.icon : 'tag';
+      const isInc = tx.tipe === 'Masuk';
+      const isForeign = tx.currency && tx.currency !== 'IDR' && tx.foreignDisplay;
+      const curCol = isForeign ? getCurrencyColor(tx.currency) : null;
+
+      const foreignBadge = isForeign
+        ? `<span class="inline-block ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold align-middle" style="background:${curCol.bg};color:${curCol.fg};border:1px solid ${curCol.border}">(${escapeHtml(tx.foreignDisplay)})</span>`
+        : '';
+
+      const statusIcon = tx.syncStatus === 'synced'
+        ? '<span title="Tersinkron ke Sheets" class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>'
+        : tx.syncStatus === 'pending'
+          ? '<span title="Menunggu auto-sync" class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span>'
+          : '<span title="Tersimpan lokal" class="w-1.5 h-1.5 rounded-full bg-slate-300 inline-block"></span>';
+
+      return `<div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl hover:bg-slate-50 transition group">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isInc ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-600'}">
+            <i data-lucide="${iconName}" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(tx.keterangan)}</div>
+            ${tx.catatan ? `<div class="text-[11px] text-slate-400 truncate italic">${escapeHtml(tx.catatan)}</div>` : ''}
+            <div class="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
+              ${statusIcon}
+              <span class="truncate">${escapeHtml(tx.kategori)}</span>
+              <span>•</span>
+              <span class="text-slate-400">${escapeHtml(tx.tag || '#pribadi')}</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="text-right">
+            <div class="text-sm font-bold ${isInc ? 'text-emerald-600' : 'text-slate-900'} flex items-center justify-end flex-wrap">${isInc ? '+' : '-'}${formatRp(tx.nominal)}${foreignBadge}</div>
+            <div class="text-[10px] text-slate-400 font-medium">${tx.jam || ''}</div>
+          </div>
+          ${showDelete ? `<button type="button" data-del-tx="${tx.id}" class="del-tx-btn p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>` : ''}
+        </div>
+      </div>`;
+    }
+
+    function renderRecent() {
+      const wrap = $('recentList');
+      const items = state.transactions.slice(0, 5);
+      if (!items.length) {
+        wrap.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">${t('noTxYet')}</div>`;
+        return;
+      }
+      wrap.innerHTML = items.map(tx => renderTxRow(tx, true)).join('');
+      bindDeleteTxButtons(wrap);
+      refreshIcons();
+    }
+
+    function renderHistory() {
+      const month = $('filterMonth').value || getLocalDateStr(0).slice(0, 7);
+      const q = $('searchInput').value.trim().toLowerCase();
+      const fType = $('filterType').value;
+
+      const allTags = ['all', ...new Set([...(state.tags || DEFAULT_TAGS), ...state.transactions.map(t => t.tag).filter(Boolean)])];
+      $('filterTagBar').innerHTML = allTags.map(tag => {
+        const active = historyFilterTag === tag;
+        return `<button type="button" data-ftag="${tag}" class="ftag-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition ${
+          active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        }">${tag === 'all' ? t('allTags') : tag}</button>`;
+      }).join('');
+      $('filterTagBar').querySelectorAll('.ftag-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          historyFilterTag = btn.dataset.ftag;
+          renderHistory();
+        });
+      });
+
+      const filtered = state.transactions.filter(t => {
+        if (month && (!t.tanggal || !t.tanggal.startsWith(month))) return false;
+        if (fType !== 'all' && t.tipe !== fType) return false;
+        if (historyFilterTag !== 'all' && t.tag !== historyFilterTag) return false;
+        if (q) {
+          const hay = `${t.keterangan} ${t.catatan || ''} ${t.kategori} ${t.tag} ${t.currency || ''} ${t.foreignDisplay || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const expMap = {};
+      let totalExp = 0;
+      for (const t of state.transactions) {
+        if (t.tanggal && t.tanggal.startsWith(month) && t.tipe === 'Keluar') {
+          expMap[t.kategori] = (expMap[t.kategori] || 0) + (Number(t.nominal) || 0);
+          totalExp += Number(t.nominal) || 0;
+        }
+      }
+      const sortedCats = Object.entries(expMap).sort((a, b) => b[1] - a[1]);
+      const bd = $('categoryBreakdown');
+      if (!sortedCats.length) {
+        bd.innerHTML = `<div class="text-xs text-slate-400 text-center py-3">${t('noExpMonth')} ${formatMonthLabel(month)}.</div>`;
+      } else {
+        bd.innerHTML = sortedCats.slice(0, 6).map(([name, val]) => {
+          const pct = totalExp > 0 ? Math.round((val / totalExp) * 100) : 0;
+          return `<div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-700">${escapeHtml(name)}</span>
+              <span class="font-semibold text-slate-900">${formatRp(val)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+            </div>
+            <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-slate-900 rounded-full" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      const groups = {};
+      for (const t of filtered) {
+        const key = t.tanggal || 'Tanpa Tanggal';
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(t);
+      }
+      const dates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+
+      const hl = $('historyList');
+      if (!dates.length) {
+        hl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">${t('noMatch')}</div>`;
+        refreshIcons();
+        return;
+      }
+
+      hl.innerHTML = dates.map(d => {
+        const list = groups[d];
+        const dayExp = list.filter(x => x.tipe === 'Keluar').reduce((s, x) => s + Number(x.nominal), 0);
+        const dayInc = list.filter(x => x.tipe === 'Masuk').reduce((s, x) => s + Number(x.nominal), 0);
+        return `<div>
+          <div class="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-100">
+            <span class="text-[11px] font-bold text-slate-500">${formatDateNice(d)}</span>
+            <div class="flex items-center gap-2 text-[11px] font-semibold">
+              ${dayInc > 0 ? `<span class="text-emerald-600">+${formatRp(dayInc)}</span>` : ''}
+              ${dayExp > 0 ? `<span class="text-rose-500">-${formatRp(dayExp)}</span>` : ''}
+            </div>
+          </div>
+          <div class="space-y-1">
+            ${list.map(tx => renderTxRow(tx, true)).join('')}
+          </div>
+        </div>`;
+      }).join('');
+
+      bindDeleteTxButtons(hl);
+      refreshIcons();
+    }
+
+    function bindDeleteTxButtons(container) {
+      container.querySelectorAll('.del-tx-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delTx;
+          openConfirm('Hapus transaksi?', 'Data ini dihapus dari riwayat lokal perangkat ini.', () => {
+            state.transactions = state.transactions.filter(t => t.id !== id);
+            saveState();
+            renderAll();
+            showToast('Transaksi dihapus', 'dark');
+          });
+        });
+      });
+    }
+
+    // Category Manager
+    function renderIconPicker() {
+      $('iconPicker').innerHTML = ICON_OPTIONS.map(ic => `
+        <button type="button" data-icon="${ic}" class="icon-btn w-8 h-8 rounded-xl border flex items-center justify-center transition ${
+          selectedIcon === ic ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+        }">
+          <i data-lucide="${ic}" class="w-4 h-4"></i>
+        </button>
+      `).join('');
+      $('iconPicker').querySelectorAll('.icon-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedIcon = btn.dataset.icon;
+          renderIconPicker();
+        });
+      });
+      refreshIcons();
+    }
+
+    function renderCategoryManager() {
+      const wrap = $('categoryManageList');
+      wrap.innerHTML = state.categories.map(c => `
+        <div class="flex items-start justify-between gap-3 p-3 rounded-2xl border border-slate-100 bg-slate-50/60">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${c.type === 'Masuk' ? 'bg-emerald-50 text-emerald-600' : 'bg-white text-slate-700 border border-slate-200/70'}">
+              <i data-lucide="${c.icon || 'tag'}" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-semibold text-slate-900">${escapeHtml(c.name)}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${c.type === 'Masuk' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-50 text-rose-600'}">${c.type}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5 break-words">
+                ${c.keywords && c.keywords.length ? c.keywords.map(escapeHtml).join(', ') : '<span class="italic text-slate-400">Tanpa kata kunci</span>'}
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-edit-cat="${c.id}" class="edit-cat-btn p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-white transition" title="Edit">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" data-del-cat="${c.id}" class="del-cat-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      wrap.querySelectorAll('.edit-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cat = state.categories.find(x => x.id === btn.dataset.editCat);
+          if (!cat) return;
+          $('editCatId').value = cat.id;
+          $('catName').value = cat.name;
+          $('catType').value = cat.type;
+          $('catKeywords').value = (cat.keywords || []).join(', ');
+          selectedIcon = cat.icon || 'tag';
+          $('catFormTitle').textContent = 'Edit Kategori';
+          $('catSaveBtn').textContent = 'Simpan Perubahan';
+          $('catCancelEditBtn').classList.remove('hidden');
+          renderIconPicker();
+          $('catName').focus();
+        });
+      });
+
+      wrap.querySelectorAll('.del-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delCat;
+          if (state.categories.length <= 2) {
+            showToast('Minimal sisakan 2 kategori', 'warn');
+            return;
+          }
+          openConfirm('Hapus kategori ini?', 'Transaksi lama tetap aman dan tidak ikut terhapus.', () => {
+            state.categories = state.categories.filter(x => x.id !== id);
+            saveState();
+            renderAll();
+            showToast('Kategori dihapus', 'dark');
+          });
+        });
+      });
+      renderTagManager();
+      refreshIcons();
+    }
+
+    function renderTagManager() {
+      const wrap = $('tagManageList');
+      if (!wrap) return;
+      const tags = state.tags || DEFAULT_TAGS;
+      wrap.innerHTML = tags.map(tag => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+          ${escapeHtml(tag)}
+          ${tags.length > 1 ? `<button type="button" data-del-tag="${escapeHtml(tag)}" class="del-tag-btn text-slate-400 hover:text-rose-600 transition" title="Hapus tag">&times;</button>` : ''}
+        </span>
+      `).join('');
+      wrap.querySelectorAll('.del-tag-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.delTag;
+          state.tags = (state.tags || DEFAULT_TAGS).filter(x => x !== target);
+          if (selectedTag === target) selectedTag = state.tags[0] || '#pribadi';
+          saveState();
+          renderTagChips();
+          renderTagManager();
+          showToast('Tag dihapus', 'dark');
+        });
+      });
+    }
+
+    $('tagForm').addEventListener('submit', e => {
+      e.preventDefault();
+      let raw = ($('newTagInput').value || '').trim().toLowerCase().replace(/\s+/g, '-');
+      if (!raw) return;
+      if (!raw.startsWith('#')) raw = '#' + raw;
+      raw = raw.replace(/[^#a-z0-9_-]/g, '');
+      if (raw.length < 2) return;
+      if (!state.tags) state.tags = [...DEFAULT_TAGS];
+      if (!state.tags.includes(raw)) {
+        state.tags.push(raw);
+        saveState();
+        renderTagChips();
+        renderTagManager();
+        showToast(`Tag ${raw} ditambahkan!`, 'ok');
+      } else {
+        showToast('Tag sudah ada', 'warn');
+      }
+      $('newTagInput').value = '';
+    });
+
+    function resetCatForm() {
+      $('editCatId').value = '';
+      $('catName').value = '';
+      $('catType').value = 'Keluar';
+      $('catKeywords').value = '';
+      selectedIcon = 'tag';
+      $('catFormTitle').textContent = '<span data-i18n="addCatTitle">Tambah Kategori Baru</span>';
+      $('catSaveBtn').textContent = 'Simpan Kategori';
+      $('catCancelEditBtn').classList.add('hidden');
+      renderIconPicker();
+    }
+
+    $('catCancelEditBtn').addEventListener('click', resetCatForm);
+
+    $('catForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = $('catName').value.trim();
+      if (!name) return;
+      const type = $('catType').value;
+      const keywords = $('catKeywords').value
+        .split(',')
+        .map(k => k.trim().toLowerCase())
+        .filter(Boolean);
+      const editId = $('editCatId').value;
+
+      if (editId) {
+        const idx = state.categories.findIndex(x => x.id === editId);
+        if (idx >= 0) {
+          state.categories[idx] = { ...state.categories[idx], name, type, icon: selectedIcon, keywords };
+          showToast('Kategori diperbarui!', 'ok');
+        }
+      } else {
+        state.categories.unshift({
+          id: 'cat_' + Date.now(),
+          name,
+          type,
+          icon: selectedIcon,
+          keywords
+        });
+        showToast('Kategori baru ditambahkan!', 'ok');
+      }
+      saveState();
+      resetCatForm();
+      renderAll();
+    });
+
+    // Settings (auto-save on change so user never forgets!)
+    function autoSaveSettings() {
+      state.settings.apiUrl = $('apiUrlInput').value.trim();
+      state.settings.apiToken = $('apiTokenInput').value.trim();
+      saveState();
+      renderSummary();
+    }
+    $('apiUrlInput').addEventListener('change', autoSaveSettings);
+    $('apiTokenInput').addEventListener('change', autoSaveSettings);
+
+    $('toggleTokenBtn').addEventListener('click', () => {
+      const inp = $('apiTokenInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+
+    $('saveSettingsBtn').addEventListener('click', () => {
+      autoSaveSettings();
+      showToast('Pengaturan auto-sync tersimpan!', 'ok');
+      syncAllPending(true);
+    });
+
+    $('refreshRatesBtn').addEventListener('click', () => {
+      showToast('Memperbarui kurs dunia...', 'dark');
+      fetchLiveRates(false);
+    });
+
+    $('testConnectionBtn').addEventListener('click', async () => {
+      autoSaveSettings();
+      const url = state.settings.apiUrl;
+      const box = $('connStatusBox');
+      if (!url) {
+        box.className = 'rounded-xl p-3 text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200';
+        box.textContent = 'Tempel Web App URL terlebih dahulu.';
+        box.classList.remove('hidden');
+        return;
+      }
+      box.className = 'rounded-xl p-3 text-xs font-medium bg-slate-100 text-slate-600';
+      box.textContent = 'Menghubungi Google Apps Script...';
+      box.classList.remove('hidden');
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && data.status === 'ok') {
+          box.className = 'rounded-xl p-3 text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+          box.textContent = `Terhubung! (${data.message || 'API aktif'})`;
+        } else {
+          throw new Error('Respon tidak dikenal');
+        }
+      } catch (err) {
+        box.className = 'rounded-xl p-3 text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+        box.textContent = 'Gagal terhubung. Pastikan URL berakhiran /exec dan akses diset ke "Siapa saja".';
+      }
+    });
+
+    // Export CSV & JSON Backup
+    $('exportCsvBtn').addEventListener('click', () => {
+      if (!state.transactions.length) {
+        showToast('Belum ada data untuk diekspor', 'warn');
+        return;
+      }
+      const header = ['ID', 'Tanggal', 'Jam', 'Tipe', 'Nominal_IDR', 'Mata_Uang', 'Nominal_Asing', 'Kategori', 'Tag', 'Keterangan', 'Catatan', 'Status Sync'];
+      const rows = state.transactions.map(t => [
+        t.id, t.tanggal, t.jam, t.tipe, t.nominal, t.currency || 'IDR', t.foreignDisplay || '', t.kategori, t.tag, t.keterangan, t.catatan || '', t.syncStatus
+      ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+      const csv = [header.join(','), ...rows].join('\n');
+      downloadFile(csv, `QuickExpense_${getLocalDateStr(0)}.csv`, 'text/csv;charset=utf-8;');
+      showToast('CSV berhasil diunduh!', 'ok');
+    });
+
+    $('backupJsonBtn').addEventListener('click', () => {
+      downloadFile(JSON.stringify(state, null, 2), `QuickExpense_Backup_${getLocalDateStr(0)}.json`, 'application/json');
+      showToast('Backup JSON diunduh!', 'ok');
+    });
+
+    $('restoreJsonInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed.transactions)) {
+            state.transactions = parsed.transactions;
+            if (Array.isArray(parsed.categories) && parsed.categories.length) state.categories = parsed.categories;
+            if (parsed.settings) state.settings = parsed.settings;
+            saveState();
+            syncSettingsInputs();
+            renderAll();
+            showToast('Backup berhasil dipulihkan!', 'ok');
+          } else {
+            showToast('Format file backup tidak valid', 'err');
+          }
+        } catch (err) {
+          showToast('Gagal membaca file JSON', 'err');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const activePanel = $(`tab-${tabName}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `nav-tab flex-1 flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition whitespace-nowrap ${
+          active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
+        }`;
+      });
+      document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `nav-tab-mobile flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10px] font-semibold transition ${
+          active ? 'text-slate-900' : 'text-slate-400'
+        }`;
+      });
+
+      if (tabName === 'history') renderHistory();
+      if (tabName === 'categories') renderCategoryManager();
+      refreshIcons();
+    }
+
+    document.querySelectorAll('.nav-tab, .nav-tab-mobile').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    $('filterMonth').addEventListener('change', () => {
+      renderSummary();
+      renderHistory();
+    });
+    $('searchInput').addEventListener('input', renderHistory);
+    $('filterType').addEventListener('change', renderHistory);
+
+    function syncSettingsInputs() {
+      $('apiUrlInput').value = state.settings.apiUrl || '';
+      $('apiTokenInput').value = state.settings.apiToken || '';
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof lucide.createIcons === 'function') {
+        lucide.createIcons();
+      }
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderCategoryChips();
+      renderTagChips();
+      renderRecent();
+      if (currentTab === 'history') renderHistory();
+      if (currentTab === 'categories') renderCategoryManager();
+      refreshIcons();
+    }
+
+    // Theme & Language Toggles
+    $('themeToggleBtn').addEventListener('click', () => {
+      prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
+      savePrefs();
+      applyTheme();
+      updateCurrencyPill();
+    });
+    $('langToggleBtn').addEventListener('click', () => {
+      prefs.lang = prefs.lang === 'id' ? 'en' : 'id';
+      savePrefs();
+      applyLanguage();
+    });
+
+    // Init
+    applyTheme();
+    $('dateInput').value = getLocalDateStr(0);
+    $('filterMonth').value = getLocalDateStr(0).slice(0, 7);
+    syncSettingsInputs();
+    populateCurrencySelect();
+    updateFxInfoText();
+    renderIconPicker();
+    switchTab('input');
+    applyLanguage();
+
+    // Auto-fetch latest global currency rates & auto-sync any pending items on load
+    fetchLiveRates(true);
+    if (state.settings.apiUrl && navigator.onLine) {
+      syncAllPending(true);
+    }
+
+    // Register Service Worker for 100% offline PWA support (Android & iPhone)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
