@@ -4891,14 +4891,13 @@
         });
         const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
         const adj = row.total - Math.round(row.base);
+        const pajak = adj ? `${metaParts.join(', ') || 'Penyesuaian'}: ${adj > 0 ? '+' : '-'}${formatRp(Math.abs(adj))}` : '';
         const text = [
           `*Split bill ${sbPlace.trim() || 'bareng'}* (${tgl})`,
-          `Bagian ${personName}:`,
-          ...detail,
-          adj ? `${metaParts.join(', ') || 'Penyesuaian'}: ${adj > 0 ? '+' : '-'}${formatRp(Math.abs(adj))}` : '',
-          `*Total bayar: ${formatRp(row.total)}*`,
+          [`*Bagian ${personName}:*`, ...detail].join('\n'),
+          [pajak, `*Total bayar: ${formatRp(row.total)}*`].filter(Boolean).join('\n'),
           `Total semua: ${formatRp(grandTotal)}`
-        ].filter(Boolean).join('\n');
+        ].join('\n\n');
         const out = prefs.lang === 'en'
           ? text.replace('Split bill', 'Split bill at').replace('at bareng', '').replace('Bagian ', 'Share of ').replace('(dibagi ', '(split ').replace('Total bayar', 'You pay').replace('Total semua', 'Bill total').replace('pajak', 'tax').replace('diskon', 'discount')
           : text;
@@ -6072,7 +6071,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
         <div class="bg-white rounded-3xl p-5 w-full max-w-md max-h-[85vh] overflow-y-auto space-y-3">
           <div class="flex justify-between items-center"><h2 class="text-sm font-bold text-slate-900">Catat banyak</h2><button type="button" id="aiClose" class="text-xs text-slate-500">Tutup</button></div>
           <textarea id="aiText" rows="3" class="w-full ${field}" placeholder="tadi kopi 15k, bensin 30k pakai qris, dapat kiriman 100k"></textarea>
-          <label class="block text-[11px] text-slate-500">Atau pilih screenshot m-banking / e-wallet<input id="aiFile" type="file" accept="image/*" class="block mt-1 text-xs"></label>
+          <label class="block text-[11px] text-slate-500">Atau pilih screenshot m-banking / e-wallet<input id="aiFile" type="file" accept="image/*" multiple class="block mt-1 text-xs"></label>
           <button type="button" id="aiRead" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold">Baca dengan AI</button>
           <div id="aiStatus" class="text-[11px] text-slate-500"></div>
           <div id="aiList" class="space-y-2"></div>
@@ -6106,19 +6105,31 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
       $('aiBatchOpen').addEventListener('click', () => $('aiBatchModal').classList.remove('hidden'));
       $('aiClose').addEventListener('click', () => $('aiBatchModal').classList.add('hidden'));
       $('aiRead').addEventListener('click', async () => {
-        const file = $('aiFile').files[0];
-        const text = file ? '' : $('aiText').value.trim();
-        if (!file && !text) { $('aiStatus').textContent = 'Ketik transaksi atau pilih screenshot dulu.'; return; }
+        const files = [...$('aiFile').files].slice(0, 10);
+        const text = files.length ? '' : $('aiText').value.trim();
+        if (!files.length && !text) { $('aiStatus').textContent = 'Ketik transaksi atau pilih screenshot dulu.'; return; }
         if (!navigator.onLine) { $('aiStatus').textContent = 'Sedang offline. Pakai Catat Cepat dulu.'; return; }
         $('aiRead').disabled = true;
-        $('aiStatus').textContent = 'Membaca…';
-        try {
-          aiRows = aiNormalize(await aiExtract(text, file ? await aiShrink(file) : null));
-          $('aiStatus').textContent = aiRows.length ? 'Cek dulu sebelum disimpan.' : 'Tidak ada transaksi yang terbaca.';
-          draw();
-        } catch (e) {
-          $('aiStatus').textContent = `Gagal: ${e.message}`;
+        aiRows = [];
+        draw();
+        const gagal = [];
+        const kunci = r => [r.tanggal, r.jam, r.tipe, r.nominal, r.foreignDisplay, r.keterangan.toLowerCase().replace(/\W/g, '')].join('|');
+        const sebelumnya = new Set();
+        for (let i = 0; i < Math.max(files.length, 1); i++) {
+          $('aiStatus').textContent = files.length > 1 ? `Membaca gambar ${i + 1} dari ${files.length}…` : 'Membaca…';
+          try {
+            const rows = aiNormalize(await aiExtract(text, files.length ? await aiShrink(files[i]) : null));
+            // sama persis dengan gambar sebelumnya = kemungkinan screenshot bertumpuk
+            rows.forEach(r => { if (sebelumnya.has(kunci(r))) { r.pakai = false; r.mirip = true; } });
+            rows.forEach(r => sebelumnya.add(kunci(r)));
+            aiRows.push(...rows);
+          } catch (e) {
+            gagal.push(files.length > 1 ? `gambar ${i + 1}: ${e.message}` : e.message);
+          }
         }
+        aiRows.sort((x, y) => `${y.tanggal} ${y.jam}`.localeCompare(`${x.tanggal} ${x.jam}`));
+        draw();
+        $('aiStatus').textContent = [aiRows.length ? 'Cek dulu sebelum disimpan.' : 'Tidak ada transaksi yang terbaca.', gagal.length ? `Gagal: ${gagal.join('; ')}` : ''].join(' ');
         $('aiRead').disabled = false;
       });
       $('aiSave').addEventListener('click', () => {
@@ -6135,6 +6146,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
             syncStatus: state.settings.apiUrl ? 'pending' : 'local'
           });
         });
+        state.transactions.sort((x, y) => `${y.tanggal} ${y.jam}`.localeCompare(`${x.tanggal} ${x.jam}`));
         aiRows = [];
         draw();
         $('aiText').value = '';
@@ -6211,7 +6223,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
       wrap.insertAdjacentHTML('beforeend', '<button type="button" id="quickImport" aria-label="Impor screenshot transaksi" title="Impor screenshot transaksi" class="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg text-slate-500"><i data-lucide="image-up" class="w-5 h-5"></i></button>');
       const openAndRead = () => { $('aiBatchModal').classList.remove('hidden'); $('aiRead').click(); };
       $('quickImport').addEventListener('click', () => { $('aiText').value = ''; $('aiFile').value = ''; $('aiFile').click(); });
-      $('aiFile').addEventListener('change', () => { if ($('aiFile').files[0]) openAndRead(); });
+      $('aiFile').addEventListener('change', () => { if ($('aiFile').files.length) openAndRead(); });
       $('txForm').addEventListener('submit', e => {
         const parts = input.value.split(/\n|;|,\s+|\s+(?:dan|and)\s+/i).filter(p => /\d/.test(p) && /[a-z]/i.test(p));
         if (parts.length < 2 || !navigator.onLine || !(prefs.geminiApiKey || prefs.deepseekKey)) return;

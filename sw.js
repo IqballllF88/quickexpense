@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickexpense-pwa-v55';
+const CACHE_NAME = 'quickexpense-pwa-v56';
 const OCR_CACHE_NAME = 'quickexpense-ocr-v1';
 const CORE_ASSETS = [
   './',
