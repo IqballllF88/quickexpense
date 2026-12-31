@@ -360,6 +360,9 @@
     html body div[id$="Modal"]:not(#_) > div { background: rgba(244,249,253,.88) !important; -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); }
     html.dark body div[id$="Modal"]:not(#_) > div { background: rgba(14,28,46,.88) !important; }
     @media (prefers-reduced-transparency: reduce) { html body div[id$="Modal"]:not(#_) > div { background: var(--surface) !important; } }
+    /* v68: popup solid. Selektor harus menang dari aturan kaca .rounded-3xl (baris v60/v61) */
+    html body div[id$="Modal"]:not(#_) > div:not(#__) { background: #f8fbfe !important; }
+    html.dark body div[id$="Modal"]:not(#_) > div:not(#__) { background: #0e1c2e !important; }
     /* v67: sapaan jadi judul kartu saldo */
     #greetCard { display: flex; align-items: center; gap: .6rem; margin-bottom: .9rem; }
     #greetArt { flex: none; line-height: 0; }
