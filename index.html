@@ -363,18 +363,89 @@
     /* v68: popup solid. Selektor harus menang dari aturan kaca .rounded-3xl (baris v60/v61) */
     html body div[id$="Modal"]:not(#_) > div:not(#__) { background: #f8fbfe !important; }
     html.dark body div[id$="Modal"]:not(#_) > div:not(#__) { background: #0e1c2e !important; }
+    /* v69: rapi. angka sejajar, label tenang, jarak kartu seragam */
+    body { font-variant-numeric: tabular-nums; }
+    h1, h2, h3, h4, strong, b { font-weight: 600; }
+    label, .text-\[11px\] { line-height: 1.45; }
+    .uppercase { text-transform: none; letter-spacing: normal; }
+    html body .rounded-3xl { border-radius: 1.25rem; }
     /* v67: sapaan jadi judul kartu saldo */
     #greetCard { display: flex; align-items: center; gap: .6rem; margin-bottom: .9rem; }
     #greetArt { flex: none; line-height: 0; }
     #greetArt svg { width: 3rem; height: 3rem; margin-left: -.35rem; filter: drop-shadow(0 0 14px rgba(255,196,90,.6)); }
     html body #greetCard p { min-width: 0; margin: 0; line-height: 1.2; overflow-wrap: anywhere; color: #fff; }
     #greetText { display: block; font-size: 1.05rem; font-weight: 600; opacity: .85; }
-    #greetName { display: block; font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; }
+    #greetName { display: block; font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; }
     #greetName:empty { display: none; }
     #greetName:empty ~ * { display: none; }
-    #greetText:has(+ #greetName:empty) { font-size: 1.5rem; font-weight: 800; opacity: 1; }
+    #greetText:has(+ #greetName:empty) { font-size: 1.5rem; font-weight: 600; opacity: 1; }
     body.ringkas #greetCard { display: none; }
-  </style>
+  
+/* =========================================================
+   QuickExpense Clean Layout & High-Contrast Glass Patch
+   (Mempertahankan tema dasar & efek liquid glass)
+   ========================================================= */
+:root {
+  --qe-space-1: 4px;
+  --qe-space-2: 8px;
+  --qe-space-3: 12px;
+  --qe-space-4: 16px;
+  --qe-space-5: 20px;
+  --qe-radius-control: 10px;
+  --qe-radius-card: 16px;
+  --qe-hairline-light: rgba(15, 23, 42, 0.08);
+  --qe-hairline-dark: rgba(248, 250, 252, 0.10);
+  --qe-shadow-subtle: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --qe-shadow-float: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+/* Redam box-shadow tebal, pertahankan efek liquid glass */
+.card, .glass, .glass-card, .panel, .stat-card, .summary-card, .modal-content, .sheet {
+  box-shadow: var(--qe-shadow-subtle);
+  border-color: var(--qe-hairline-light);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+[data-theme="dark"] .card,
+[data-theme="dark"] .glass,
+[data-theme="dark"] .glass-card,
+[data-theme="dark"] .panel,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .summary-card,
+.dark .card,
+.dark .glass-card,
+body.dark-mode .card {
+  border-color: var(--qe-hairline-dark);
+  box-shadow: none;
+}
+
+/* Kontras teks lebih jelas & tabular numbers untuk nominal */
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.amount, .balance, .stat-value, .price, .number, td, input[type="number"] {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Tombol & input bersih tanpa glow/shadow berlebih */
+button, .btn, input, select, textarea {
+  box-shadow: none;
+  transition: background-color 160ms ease, border-color 160ms ease, opacity 160ms ease, transform 120ms ease;
+}
+
+button:active, .btn:active {
+  transform: scale(0.98);
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+</style>
 </head>
 <body class="min-h-screen antialiased pb-20 sm:pb-12">
 
@@ -382,18 +453,18 @@
 
     <!-- Top Header -->
     <header class="flex items-center justify-between mb-5">
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm">
           <i data-lucide="wallet" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="text-base font-bold leading-tight tracking-tight text-slate-900">QuickExpense</h1>
+          <h1 class="text-base font-semibold leading-tight tracking-tight text-slate-900">QuickExpense</h1>
           <p class="text-[11px] font-medium text-slate-500" id="headerMonthLabel">Desember 2026</p>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5">
-        <button id="langToggleBtn" type="button" title="Ganti Bahasa / Switch Language" class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-white border border-slate-200/80 text-slate-600 shadow-sm hover:bg-slate-50 transition">ID</button>
+        <button id="langToggleBtn" type="button" title="Ganti Bahasa / Switch Language" class="px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-white border border-slate-200/80 text-slate-600 shadow-sm hover:bg-slate-50 transition">ID</button>
         <button id="themeToggleBtn" type="button" title="Mode Gelap / Terang" class="p-1.5 rounded-full bg-white border border-slate-200/80 text-slate-600 shadow-sm hover:bg-slate-50 transition">
           <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
         </button>
@@ -414,10 +485,10 @@
           <span data-i18n="balanceMonth" class="text-xs font-medium text-slate-400">Saldo Bulan Ini</span>
           <span id="todaySpendPill" class="text-[11px] font-medium text-slate-300 bg-white/10 px-2.5 py-0.5 rounded-full">Hari ini: Rp0</span>
         </div>
-        <div id="sumBalance" class="text-3xl sm:text-[34px] font-extrabold tracking-tight mb-5">Rp0</div>
+        <div id="sumBalance" class="text-3xl sm:text-[34px] font-semibold tracking-tight mb-5">Rp0</div>
 
         <div class="grid grid-cols-2 gap-3 pt-4 border-t border-white/10">
-          <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
               <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
             </div>
@@ -426,7 +497,7 @@
               <div id="sumIncome" class="text-sm font-semibold text-emerald-300 truncate">Rp0</div>
             </div>
           </div>
-          <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
               <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
             </div>
@@ -438,7 +509,7 @@
         </div>
 
         <!-- 1-Line Financial Health & Safe to Spend -->
-        <div id="smartStatusBar" class="hidden mt-3.5 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div id="smartStatusBar" class="hidden mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <span id="smartStatusText" class="text-slate-300 font-medium leading-snug"></span>
           <span id="safeSpendPill" class="hidden px-2.5 py-0.5 rounded-full bg-white/10 text-emerald-300 font-semibold shrink-0"></span>
         </div>
@@ -479,10 +550,10 @@
 
     <!-- Elegant Overspending / Safe-Limit Reminder -->
     <div id="overspendBanner" class="hidden mb-4 bg-white border border-rose-200/80 border-l-4 border-l-rose-500 rounded-2xl px-4 py-3 shadow-soft flex items-start justify-between gap-3">
-      <div class="flex items-start gap-2.5 min-w-0">
+      <div class="flex items-start gap-3 min-w-0">
         <i id="overspendIcon" data-lucide="alert-circle" class="w-4 h-4 text-rose-500 shrink-0 mt-0.5"></i>
         <div class="min-w-0">
-          <div id="overspendTitle" class="text-xs font-bold text-slate-900">Pengeluaran melewati batas aman</div>
+          <div id="overspendTitle" class="text-xs font-semibold text-slate-900">Pengeluaran melewati batas aman</div>
           <div id="overspendDesc" class="text-[11px] text-slate-500 leading-snug mt-0.5"></div>
         </div>
       </div>
@@ -517,7 +588,7 @@
         <!-- Quick Shorthand Bar -->
         <div>
           <div class="flex items-center justify-between gap-2 mb-1.5">
-            <label for="quickInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <label for="quickInput" class="block text-[11px] font-semibold uppercase text-slate-400">
               <span data-i18n="descLabel">Deskripsi / Catat Cepat</span>
             </label>
             <button type="button" id="openOcrQuickBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition">
@@ -530,7 +601,7 @@
               type="text"
               autocomplete="off"
               placeholder="Contoh: kopi 25k, app 14 usd, buku 10 euro, ramen 1200 yen"
-              class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none px-4 py-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition pr-10"
+              class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none px-4 py-4 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition pr-10"
             />
             <button type="button" id="clearInputBtn" title="Bersihkan" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
               <i data-lucide="x" class="w-4 h-4"></i>
@@ -539,38 +610,38 @@
 
           <!-- Live Detection Preview -->
           <div id="detectPreview" class="hidden mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">
               <i data-lucide="sparkles" class="w-3 h-3 text-amber-500"></i> Terdeteksi:
             </span>
-            <span id="detectTypeBadge" class="px-2 py-0.5 rounded-md font-semibold"></span>
-            <span id="detectCatBadge" class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-semibold"></span>
-            <span id="detectCurBadge" class="hidden px-2 py-0.5 rounded-md font-bold"></span>
-            <span id="detectAmtBadge" class="hidden px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold"></span>
+            <span id="detectTypeBadge" class="px-2 py-0.5 rounded-lg font-semibold"></span>
+            <span id="detectCatBadge" class="px-2 py-0.5 rounded-lg bg-slate-900 text-white font-semibold"></span>
+            <span id="detectCurBadge" class="hidden px-2 py-0.5 rounded-lg font-semibold"></span>
+            <span id="detectAmtBadge" class="hidden px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-semibold"></span>
           </div>
         </div>
 
         <!-- Amount Input + Multi-Currency Selector -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <label for="amountInput" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <label for="amountInput" class="text-[11px] font-semibold uppercase text-slate-400">
               <span data-i18n="amountLabel">Nominal & Mata Uang</span>
             </label>
-            <span id="rateUpdatedHint" class="text-[10px] font-medium text-slate-400">Kurs IDR siap</span>
+            <span id="rateUpdatedHint" class="text-[11px] font-medium text-slate-400">Kurs IDR siap</span>
           </div>
           <div class="relative">
-            <span id="amountPrefix" class="absolute left-4 top-1/2 -translate-y-1/2 text-base font-bold text-slate-400">Rp</span>
+            <span id="amountPrefix" class="absolute left-4 top-1/2 -translate-y-1/2 text-base font-semibold text-slate-400">Rp</span>
             <input
               id="amountInput"
               type="text"
               inputmode="decimal"
               placeholder="0"
-              class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none pl-12 pr-20 py-3.5 text-xl font-bold tracking-tight text-slate-900 placeholder:text-slate-300 transition"
+              class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none pl-12 pr-20 py-4 text-xl font-semibold tracking-tight text-slate-900 placeholder:text-slate-300 transition"
             />
             <button
               type="button"
               id="openCurModalBtn"
               title="Ganti mata uang"
-              class="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white border border-slate-200 text-slate-600 hover:border-slate-400 transition"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 hover:border-slate-400 transition"
             >
               <span id="curPillText">IDR</span>
               <i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i>
@@ -592,7 +663,7 @@
 
         <!-- Optional Note -->
         <div>
-          <label for="noteInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          <label for="noteInput" class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">
             <span data-i18n="noteLabel">Catatan (opsional)</span>
           </label>
           <input
@@ -607,7 +678,7 @@
         <!-- Category Chips -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <label data-i18n="catLabel" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Kategori</label>
+            <label data-i18n="catLabel" class="text-[11px] font-semibold uppercase text-slate-400">Kategori</label>
             <button type="button" id="goAddCatBtn" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-0.5">
               <i data-lucide="plus" class="w-3 h-3"></i> <span data-i18n="addCatShort">Tambah Kategori</span>
             </button>
@@ -616,18 +687,18 @@
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Metode Bayar</label>
+          <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Metode Bayar</label>
           <div id="metodeChips" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <!-- Tag & Date Row -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div>
-            <label data-i18n="tagLabel" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Tag Kantong</label>
+            <label data-i18n="tagLabel" class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Tag Kantong</label>
             <div id="tagChips" class="flex flex-wrap gap-1.5"></div>
           </div>
           <div>
-            <label data-i18n="dateLabel" for="dateInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Tanggal</label>
+            <label data-i18n="dateLabel" for="dateInput" class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Tanggal</label>
             <div class="flex items-center gap-1.5">
               <input id="dateInput" type="date" class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:bg-white focus:border-slate-900 outline-none transition" />
               <button type="button" id="yesterdayBtn" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-600 whitespace-nowrap transition" data-i18n="yesterday">Kemarin</button>
@@ -636,7 +707,7 @@
         </div>
 
         <!-- Submit Button -->
-        <button id="submitBtn" type="submit" class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+        <button id="submitBtn" type="submit" class="w-full py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
           <i data-lucide="check" class="w-4 h-4"></i>
           <span id="submitBtnText">Simpan Pengeluaran</span>
         </button>
@@ -645,7 +716,7 @@
       <!-- Recent Mini List -->
       <section class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="recentTitle">Terakhir Dicatat</h2>
+          <h2 class="text-xs font-semibold uppercase text-slate-400" data-i18n="recentTitle">Terakhir Dicatat</h2>
           <button type="button" id="seeAllHistoryBtn" class="text-xs font-semibold text-slate-600 hover:text-slate-900" data-i18n="seeAll">Lihat semua →</button>
         </div>
         <div id="recentList" class="space-y-2"></div>
@@ -657,11 +728,11 @@
       <!-- Category Breakdown -->
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 id="chartCardTitle" class="text-xs font-bold uppercase tracking-wider text-slate-400">Distribusi Pengeluaran</h2>
+          <h2 id="chartCardTitle" class="text-xs font-semibold uppercase text-slate-400">Distribusi Pengeluaran</h2>
           <div class="flex items-center gap-2">
             <div class="inline-flex bg-slate-100 p-0.5 rounded-lg" role="tablist">
-              <button type="button" id="chartTypeKeluarBtn" class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition bg-white text-slate-900 shadow-sm">Keluar</button>
-              <button type="button" id="chartTypeMasukBtn" class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition text-slate-500 hover:text-slate-700">Masuk</button>
+              <button type="button" id="chartTypeKeluarBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-slate-900 shadow-sm">Keluar</button>
+              <button type="button" id="chartTypeMasukBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500 hover:text-slate-700">Masuk</button>
             </div>
             <input id="filterMonth" type="month" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 outline-none" />
           </div>
@@ -672,16 +743,16 @@
       <!-- Rapor Perbandingan Simpel (Bulan Ini vs Bulan Lalu) -->
       <div id="monthlyReportCard" class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Rapor Perbandingan</h2>
-          <span id="reportMonthPair" class="text-[10px] font-semibold text-slate-400"></span>
+          <h2 class="text-xs font-semibold uppercase text-slate-400">Rapor Perbandingan</h2>
+          <span id="reportMonthPair" class="text-[11px] font-semibold text-slate-400"></span>
         </div>
         <div id="monthlyReportBody" class="text-xs text-slate-600 leading-relaxed"></div>
       </div>
 
       <!-- Filter Bar & List -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="txListTitle">Daftar Transaksi</h2>
+          <h2 class="text-xs font-semibold uppercase text-slate-400" data-i18n="txListTitle">Daftar Transaksi</h2>
           <div class="flex items-center gap-1.5">
             <button type="button" id="exportCsvBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition">
               <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
@@ -711,29 +782,29 @@
     <section id="tab-plan" class="tab-panel hidden tab-fade space-y-4">
 
       <!-- 1. Budget Bulanan & Safe to Spend -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Budget Bulanan &amp; Jatah Harian</h2>
+            <h2 class="text-xs font-semibold uppercase text-slate-400">Budget Bulanan &amp; Jatah Harian</h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Otomatis hitung sisa aman per hari supaya nggak kebablasan.</p>
           </div>
           <button type="button" id="resetBudgetBtn" title="Reset budget bulanan" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
         </div>
 
         <div class="flex gap-2">
-          <input id="monthlyBudgetInput" type="text" inputmode="text" placeholder="Target budget (mis: 3.000.000 / $200)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 outline-none" />
+          <input id="monthlyBudgetInput" type="text" inputmode="text" placeholder="Target budget (mis: 3.000.000 / $200)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-2 text-xs font-semibold text-slate-900 outline-none" />
           <button type="button" id="saveBudgetBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shrink-0">Simpan</button>
         </div>
 
-        <div id="budgetSummaryCard" class="hidden rounded-2xl bg-slate-50 p-3.5 space-y-2.5">
+        <div id="budgetSummaryCard" class="hidden rounded-2xl bg-slate-50 p-4 space-y-2.5">
           <div class="flex items-end justify-between gap-2">
             <div>
-              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Aman dipakai hari ini</div>
-              <div id="safeSpendValue" class="text-2xl font-extrabold text-slate-900 leading-tight mt-0.5">Rp0</div>
+              <div class="text-[11px] font-semibold uppercase text-slate-400">Aman dipakai hari ini</div>
+              <div id="safeSpendValue" class="text-2xl font-semibold text-slate-900 leading-tight mt-0.5">Rp0</div>
             </div>
             <div class="text-right text-[11px] text-slate-500">
               <div id="budgetRemainingText">Sisa Rp0</div>
-              <div id="budgetDaysLeftText" class="text-[10px] text-slate-400">0 hari tersisa</div>
+              <div id="budgetDaysLeftText" class="text-[11px] text-slate-400">0 hari tersisa</div>
             </div>
           </div>
           <div class="h-2 w-full bg-slate-200/80 rounded-full overflow-hidden">
@@ -747,7 +818,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Deteksi Bocor Halus</h2>
+            <h2 class="text-xs font-semibold uppercase text-slate-400">Deteksi Bocor Halus</h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Total pengeluaran kecil berulang yang sering nggak terasa.</p>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
@@ -763,7 +834,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Batas Budget per Kategori</h2>
+            <h2 class="text-xs font-semibold uppercase text-slate-400">Batas Budget per Kategori</h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Opsional. Kosongkan atau isi 0 kalau tidak ingin dibatasi.</p>
           </div>
           <button type="button" id="resetCatBudgetsBtn" title="Reset semua batas kategori" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
@@ -772,10 +843,10 @@
       </div>
 
       <!-- 6. Pengingat Tagihan & Pengeluaran Rutin -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-4">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Pengingat Tagihan Rutin</h2>
+            <h2 class="text-xs font-semibold uppercase text-slate-400">Pengingat Tagihan Rutin</h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Muncul notifikasi tipis di atas H-3 sebelum jatuh tempo.</p>
           </div>
           <button type="button" id="resetBillsBtn" title="Hapus semua pengingat tagihan" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
@@ -795,10 +866,10 @@
       </div>
 
       <!-- 7. Catatan Utang & Piutang Ringkas (Auto-update dari Catat Cepat) -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-4">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Utang &amp; Piutang</h2>
+            <h2 class="text-xs font-semibold uppercase text-slate-400">Utang &amp; Piutang</h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Otomatis update jika ketik mis. <em>"pinjamkan ke budi 50k"</em> atau <em>"budi bayar utang 50k"</em> di Catat Cepat.</p>
           </div>
           <button type="button" id="resetDebtsBtn" title="Hapus semua utang/piutang" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
@@ -824,13 +895,13 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="tool-title text-xs font-bold uppercase tracking-wider text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="shopping-cart"></i></span><span>Simulasi Sebelum Beli</span></h2>
+            <h2 class="tool-title text-xs font-semibold uppercase text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="shopping-cart"></i></span><span>Simulasi Sebelum Beli</span></h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Cek dulu sebelum checkout — masih aman atau bikin minus?</p>
           </div>
           <button type="button" id="resetSimBtn" title="Reset simulasi" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
         </div>
         <div class="flex gap-2">
-          <input id="simAmountInput" type="text" inputmode="text" placeholder="Harga (mis: 150.000 / $50)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 outline-none" />
+          <input id="simAmountInput" type="text" inputmode="text" placeholder="Harga (mis: 150.000 / $50)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-2 text-xs font-semibold text-slate-900 outline-none" />
           <input id="simNameInput" type="text" placeholder="Opsional (mis: sepatu)" class="w-36 sm:w-44 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs text-slate-800 outline-none" />
         </div>
         <div id="simFxPreview" class="hidden px-1 text-[11px] font-medium text-slate-500"></div>
@@ -838,10 +909,10 @@
       </div>
 
       <!-- 5. Target Tabungan (Saving Goals) -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-4">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="tool-title text-xs font-bold uppercase tracking-wider text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="piggy-bank"></i></span><span>Target Tabungan</span></h2>
+            <h2 class="tool-title text-xs font-semibold uppercase text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="piggy-bank"></i></span><span>Target Tabungan</span></h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Pantau progres celengan beserta estimasi waktu tercapai.</p>
           </div>
           <button type="button" id="resetGoalsBtn" title="Hapus semua target tabungan" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
@@ -857,29 +928,29 @@
       </div>
 
       <!-- Alokasi Gaji Otomatis (Persen / Nominal) -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-4">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="tool-title text-xs font-bold uppercase tracking-wider text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="pie-chart"></i></span><span>Alokasi Gaji Otomatis</span></h2>
+            <h2 class="tool-title text-xs font-semibold uppercase text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="pie-chart"></i></span><span>Alokasi Gaji Otomatis</span></h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Pecah pemasukan ke Kebutuhan, Keinginan, &amp; Tabungan (bebas persen atau nominal).</p>
           </div>
           <div class="inline-flex bg-slate-100 p-0.5 rounded-lg shrink-0">
-            <button type="button" id="allocModePctBtn" class="px-2.5 py-1 rounded-md text-[10px] font-semibold bg-white text-slate-900 shadow-sm">%</button>
-            <button type="button" id="allocModeNomBtn" class="px-2.5 py-1 rounded-md text-[10px] font-semibold text-slate-500">Rp</button>
+            <button type="button" id="allocModePctBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-900 shadow-sm">%</button>
+            <button type="button" id="allocModeNomBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-500">Rp</button>
           </div>
         </div>
-        <input id="allocIncomeInput" type="text" inputmode="text" placeholder="Total gaji / pemasukan (mis: 5.000.000 / $500)" class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 outline-none" />
+        <input id="allocIncomeInput" type="text" inputmode="text" placeholder="Total gaji / pemasukan (mis: 5.000.000 / $500)" class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-2 text-xs font-semibold text-slate-900 outline-none" />
         <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="text-[10px] font-semibold text-slate-400 block mb-1">Kebutuhan <span id="allocLblNeed">(%)</span></label>
+            <label class="text-[11px] font-semibold text-slate-400 block mb-1">Kebutuhan <span id="allocLblNeed">(%)</span></label>
             <input id="allocNeedInput" type="text" inputmode="text" value="50" class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none text-right" />
           </div>
           <div>
-            <label class="text-[10px] font-semibold text-slate-400 block mb-1">Keinginan <span id="allocLblWant">(%)</span></label>
+            <label class="text-[11px] font-semibold text-slate-400 block mb-1">Keinginan <span id="allocLblWant">(%)</span></label>
             <input id="allocWantInput" type="text" inputmode="text" value="30" class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none text-right" />
           </div>
           <div>
-            <label class="text-[10px] font-semibold text-slate-400 block mb-1">Tabungan <span id="allocLblSave">(%)</span></label>
+            <label class="text-[11px] font-semibold text-slate-400 block mb-1">Tabungan <span id="allocLblSave">(%)</span></label>
             <input id="allocSaveInput" type="text" inputmode="text" value="20" class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none text-right" />
           </div>
         </div>
@@ -887,10 +958,10 @@
       </div>
 
       <!-- Split Bill Cepat (Offline, pilih item per orang + pajak gabungan) -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-4">
         <div id="splitBillCard" class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="tool-title text-xs font-bold uppercase tracking-wider text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="users"></i></span><span>Split Bill Cepat</span></h2>
+            <h2 class="tool-title text-xs font-semibold uppercase text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="users"></i></span><span>Split Bill Cepat</span></h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Bisa scan struk otomatis atau input manual. Pilih siapa ikut tiap item, pajak &amp; diskon dibagi proporsional.</p>
           </div>
           <div class="flex items-center gap-1 shrink-0">
@@ -914,17 +985,17 @@
         <div id="sbItemList" class="space-y-2"></div>
         <div class="grid grid-cols-2 gap-2 pt-1">
           <div>
-            <label class="text-[10px] font-semibold text-slate-400 block mb-1">Pajak / Service gabungan (%)</label>
+            <label class="text-[11px] font-semibold text-slate-400 block mb-1">Pajak / Service gabungan (%)</label>
             <div class="relative flex items-center">
               <input id="sbTaxInput" type="text" inputmode="decimal" value="11" placeholder="0" class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white pl-3 pr-8 py-1.5 text-xs font-semibold text-slate-900 outline-none num-tabular" />
-              <span class="pointer-events-none select-none absolute right-3 text-xs font-bold text-slate-400">%</span>
+              <span class="pointer-events-none select-none absolute right-3 text-xs font-semibold text-slate-400">%</span>
             </div>
           </div>
           <div>
-            <label class="text-[10px] font-semibold text-slate-400 block mb-1">Diskon gabungan (%)</label>
+            <label class="text-[11px] font-semibold text-slate-400 block mb-1">Diskon gabungan (%)</label>
             <div class="relative flex items-center">
               <input id="sbDiscountInput" type="text" inputmode="decimal" value="0" placeholder="0" class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white pl-3 pr-8 py-1.5 text-xs font-semibold text-slate-900 outline-none num-tabular" />
-              <span class="pointer-events-none select-none absolute right-3 text-xs font-bold text-slate-400">%</span>
+              <span class="pointer-events-none select-none absolute right-3 text-xs font-semibold text-slate-400">%</span>
             </div>
           </div>
         </div>
@@ -935,7 +1006,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="tool-title text-xs font-bold uppercase tracking-wider text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="repeat"></i></span><span>Kalkulator Harga per Pakai</span></h2>
+            <h2 class="tool-title text-xs font-semibold uppercase text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="repeat"></i></span><span>Kalkulator Harga per Pakai</span></h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Bandingkan harga barang dengan perkiraan masa pakainya.</p>
           </div>
           <button type="button" id="resetCpuBtn" title="Reset" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
@@ -954,11 +1025,11 @@
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="text-[10px] font-semibold text-slate-400 block mb-1">Perkiraan masa pakai (tahun)</label>
+            <label class="text-[11px] font-semibold text-slate-400 block mb-1">Perkiraan masa pakai (tahun)</label>
             <input id="cpuYearsInput" type="number" step="0.5" min="0.1" value="3.5" class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 outline-none" />
           </div>
           <div>
-            <label class="text-[10px] font-semibold text-slate-400 block mb-1">Dipakai berapa kali / minggu?</label>
+            <label class="text-[11px] font-semibold text-slate-400 block mb-1">Dipakai berapa kali / minggu?</label>
             <input id="cpuFreqInput" type="number" step="1" min="1" max="30" value="4" class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 outline-none" />
           </div>
         </div>
@@ -969,7 +1040,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="tool-title text-xs font-bold uppercase tracking-wider text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="credit-card"></i></span><span>Simulasi Cicilan / Paylater</span></h2>
+            <h2 class="tool-title text-xs font-semibold uppercase text-slate-400"><span class="tool-ico" aria-hidden="true"><i data-lucide="credit-card"></i></span><span>Simulasi Cicilan / Paylater</span></h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Lihat total uang yang benar-benar keluar dibanding beli cash.</p>
           </div>
           <button type="button" id="resetInstBtn" title="Reset" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
@@ -978,11 +1049,11 @@
           <input id="instPriceInput" type="text" inputmode="text" placeholder="Harga cash (3.000.000)" class="rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none" />
           <input id="instDpInput" type="text" inputmode="text" placeholder="DP opsional (0)" class="rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none" />
           <div>
-            <label class="text-[10px] font-semibold text-slate-400 block mb-1">Tenor (bulan)</label>
+            <label class="text-[11px] font-semibold text-slate-400 block mb-1">Tenor (bulan)</label>
             <input id="instMonthsInput" type="number" min="1" max="60" value="6" class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 outline-none" />
           </div>
           <div>
-            <label class="text-[10px] font-semibold text-slate-400 block mb-1">Bunga / biaya (% per bulan)</label>
+            <label class="text-[11px] font-semibold text-slate-400 block mb-1">Bunga / biaya (% per bulan)</label>
             <input id="instRateInput" type="number" step="0.1" min="0" value="2.5" class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 outline-none" />
           </div>
         </div>
@@ -1006,22 +1077,22 @@
       <!-- Sub-panel: Umum & Sync -->
       <div id="settings-sub-general" class="space-y-4 tab-fade">
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-2">
-        <label for="userNameInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400">Nama kamu</label>
-        <input id="userNameInput" type="text" maxlength="24" autocomplete="off" placeholder="Ketik namamu" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-slate-900">
+        <label for="userNameInput" class="block text-xs font-semibold uppercase text-slate-400">Nama kamu</label>
+        <input id="userNameInput" type="text" maxlength="24" autocomplete="off" placeholder="Ketik namamu" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-slate-900">
         <p class="text-[11px] text-slate-400">Muncul di sapaan beranda. Tersimpan otomatis.</p>
       </div>
 
       <!-- Preferensi Fitur Pintar -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-4">
         <div>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Pengaturan Fitur</h2>
+          <h2 class="text-xs font-semibold uppercase text-slate-400">Pengaturan Fitur</h2>
           <p class="text-[11px] text-slate-400 mt-0.5">Nyalakan atau matikan alat bantu sesuai kebutuhanmu.</p>
         </div>
         <div class="space-y-3">
           <div class="flex items-center justify-between gap-3">
             <div>
               <div class="text-xs font-semibold text-slate-800">Kalkulator Jam Kerja</div>
-              <div class="text-[10px] text-slate-400">Tampilkan estimasi jam/shift kerja di Simulasi Sebelum Beli</div>
+              <div class="text-[11px] text-slate-400">Tampilkan estimasi jam/shift kerja di Simulasi Sebelum Beli</div>
             </div>
             <label class="relative inline-flex items-center cursor-pointer shrink-0">
               <input id="toggleWorkHours" type="checkbox" class="sr-only peer" />
@@ -1033,8 +1104,8 @@
               <div class="flex items-center gap-2">
                 <span class="text-[11px] text-slate-500">Penghasilan</span>
                 <div class="inline-flex bg-slate-100 p-0.5 rounded-lg" role="group">
-                  <button type="button" id="setRateModeShiftBtn" class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition text-slate-500">Per Shift</button>
-                  <button type="button" id="setRateModeHourBtn" class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition bg-white text-slate-900 shadow-sm">Per Jam</button>
+                  <button type="button" id="setRateModeShiftBtn" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold transition text-slate-500">Per Shift</button>
+                  <button type="button" id="setRateModeHourBtn" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold transition bg-white text-slate-900 shadow-sm">Per Jam</button>
                 </div>
               </div>
               <input id="setHourlyRateInput" type="text" inputmode="text" placeholder="25.000 / $5" class="w-32 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-900 outline-none text-right" />
@@ -1047,7 +1118,7 @@
           <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
             <div>
               <div class="text-xs font-semibold text-slate-800">Payday Countdown</div>
-              <div class="text-[10px] text-slate-400">Hitung mundur ke tanggal gajian berikutnya di beranda</div>
+              <div class="text-[11px] text-slate-400">Hitung mundur ke tanggal gajian berikutnya di beranda</div>
             </div>
             <label class="relative inline-flex items-center cursor-pointer shrink-0">
               <input id="togglePayday" type="checkbox" class="sr-only peer" />
@@ -1063,7 +1134,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-4">
         <div class="flex items-start justify-between gap-3">
           <div>
-            <h2 class="text-sm font-bold text-slate-900" data-i18n="syncTitle">Auto-Sync Google Sheets</h2>
+            <h2 class="text-sm font-semibold text-slate-900" data-i18n="syncTitle">Auto-Sync Google Sheets</h2>
             <p class="text-xs text-slate-500 mt-0.5"><span data-i18n="syncDesc">Pengaturan otomatis tersimpan begitu diisi. Setiap transaksi langsung terkirim otomatis ke Sheets (dan otomatis retry saat online).</span></p>
           </div>
           <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -1073,11 +1144,11 @@
 
         <div class="space-y-3">
           <div>
-            <label for="apiUrlInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Web App URL</label>
-            <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
+            <label for="apiUrlInput" class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Web App URL</label>
+            <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
           </div>
           <div>
-            <label for="apiTokenInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Secret Token</label>
+            <label for="apiTokenInput" class="block text-[11px] font-semibold uppercase text-slate-400 mb-1">Secret Token</label>
             <div class="relative">
               <input id="apiTokenInput" type="password" placeholder="Masukkan SECRET_TOKEN dari Kode.gs" class="w-full rounded-xl border border-slate-200 bg-slate-50 pl-3.5 pr-10 py-2.5 text-xs font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
               <button type="button" id="toggleTokenBtn" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
@@ -1099,7 +1170,7 @@
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="fxTitle">Kurs Mata Uang Dunia</h2>
+            <h2 class="text-xs font-semibold uppercase text-slate-400" data-i18n="fxTitle">Kurs Mata Uang Dunia</h2>
             <p id="fxSettingsInfo" class="text-xs text-slate-600 mt-0.5 font-medium">Memuat kurs terbaru...</p>
           </div>
           <button type="button" id="refreshRatesBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition shrink-0">
@@ -1112,29 +1183,29 @@
       </div>
 
       <!-- Pengaturan Scan Struk (OCR Hybrid) -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
+      <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-4">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Scan Struk (OCR Hybrid • v36)</h2>
+            <h2 class="text-xs font-semibold uppercase text-slate-400">Scan Struk (OCR Hybrid • v36)</h2>
             <p class="text-[11px] text-slate-400 mt-0.5">Otomatis pakai AI Vision saat online + API Key terisi. Engine OCR offline ringan (~3 MB) otomatis diunduh di latar belakang saat ada internet agar siap dipakai tanpa sinyal.</p>
           </div>
-          <span id="ocrEngineStatusBadge" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 shrink-0">Offline Ringan</span>
+          <span id="ocrEngineStatusBadge" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0">Offline Ringan</span>
         </div>
 
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-semibold text-slate-700">Mode Scan</span>
           <div class="inline-flex bg-slate-100 p-0.5 rounded-lg" role="group">
-            <button type="button" id="ocrModeHybridBtn" class="px-2.5 py-1 rounded-md text-[10px] font-semibold transition bg-white text-slate-900 shadow-sm">Hybrid (Auto)</button>
-            <button type="button" id="ocrModeOfflineBtn" class="px-2.5 py-1 rounded-md text-[10px] font-semibold transition text-slate-500">Offline Saja</button>
+            <button type="button" id="ocrModeHybridBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-slate-900 shadow-sm">Hybrid (Auto)</button>
+            <button type="button" id="ocrModeOfflineBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500">Offline Saja</button>
           </div>
         </div>
 
         <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-50">
           <div class="min-w-0">
             <div class="text-[11px] font-semibold text-slate-700">Data OCR Offline (~3 MB)</div>
-            <div id="ocrOfflineStatusText" class="text-[10px] text-slate-400 truncate">Menunggu koneksi untuk unduh otomatis...</div>
+            <div id="ocrOfflineStatusText" class="text-[11px] text-slate-400 truncate">Menunggu koneksi untuk unduh otomatis...</div>
           </div>
-          <button type="button" id="ocrPrepareOfflineBtn" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[10px] font-semibold shrink-0 transition">Siapkan</button>
+          <button type="button" id="ocrPrepareOfflineBtn" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold shrink-0 transition">Siapkan</button>
         </div>
 
         <div class="space-y-1.5">
@@ -1147,7 +1218,7 @@
               </button>
             </div>
             <button type="button" id="testGeminiKeyBtn" title="Uji koneksi API Key" class="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold shrink-0 transition">Tes</button>
-            <button type="button" id="saveGeminiKeyBtn" class="px-3 sm:px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">Simpan</button>
+            <button type="button" id="saveGeminiKeyBtn" class="px-3 sm:px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">Simpan</button>
           </div>
           <div id="geminiKeyTestResult" class="hidden text-[11px] font-medium px-3 py-2 rounded-xl leading-snug"></div>
           <label for="deepseekKeyInput" class="block text-[11px] font-semibold text-slate-500">DeepSeek API Key (cadangan kalau Gemini gagal, berbayar)</label>
@@ -1156,12 +1227,12 @@
             <button type="button" id="testDeepseekBtn" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold shrink-0">Tes</button>
           </div>
           <div id="deepseekTestResult" class="text-[11px] text-slate-500 break-words"></div>
-          <p class="text-[10px] text-slate-400 leading-relaxed">Disimpan lokal di perangkat. Otomatis deteksi format <span class="font-semibold text-slate-500">AQ.</span> (Vertex AI Express) maupun <span class="font-semibold text-slate-500">AIzaSy</span> (AI Studio). Tanpa key, OCR offline ringan tetap jalan 100% di browser.</p>
+          <p class="text-[11px] text-slate-400 leading-relaxed">Disimpan lokal di perangkat. Otomatis deteksi format <span class="font-semibold text-slate-500">AQ.</span> (Vertex AI Express) maupun <span class="font-semibold text-slate-500">AIzaSy</span> (AI Studio). Tanpa key, OCR offline ringan tetap jalan 100% di browser.</p>
         </div>
       </div>
 
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="backupTitle">Backup & Kelola Data Lokal</h2>
+        <h2 class="text-xs font-semibold uppercase text-slate-400" data-i18n="backupTitle">Backup & Kelola Data Lokal</h2>
         <div class="grid grid-cols-2 gap-2 mb-2">
           <button type="button" id="fullBackupBtn" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Backup Lengkap</button>
           <button type="button" id="shareKeyBtn" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Bagikan API Key</button>
@@ -1187,12 +1258,12 @@
 
       <!-- Sub-panel: Kategori & Tag -->
       <div id="settings-sub-categories" class="hidden space-y-4 tab-fade">
-      <form id="catForm" class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3.5">
-        <h2 class="text-sm font-bold text-slate-900" id="catFormTitle"><span data-i18n="addCatTitle">Tambah Kategori Baru</span></h2>
+      <form id="catForm" class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-4">
+        <h2 class="text-sm font-semibold text-slate-900" id="catFormTitle"><span data-i18n="addCatTitle">Tambah Kategori Baru</span></h2>
         <input type="hidden" id="editCatId" value="" />
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input id="catName" type="text" placeholder="Nama kategori (mis. Kopi)" required class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="catName" type="text" placeholder="Nama kategori (mis. Kopi)" required class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
           <select id="catType" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 outline-none">
             <option value="Keluar" data-i18n="out">Keluar</option>
             <option value="Masuk" data-i18n="in">Masuk</option>
@@ -1200,13 +1271,13 @@
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1"><span data-i18n="kwLabel">Kata Kunci Deteksi Otomatis</span></label>
-          <input id="catKeywords" type="text" placeholder="Pisahkan dengan koma: kopi, matcha, cafe, boba" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
+          <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1"><span data-i18n="kwLabel">Kata Kunci Deteksi Otomatis</span></label>
+          <input id="catKeywords" type="text" placeholder="Pisahkan dengan koma: kopi, matcha, cafe, boba" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium focus:bg-white focus:border-slate-900 outline-none transition" />
           <p class="text-[11px] text-slate-400 mt-1"><span data-i18n="kwHelp">Setiap kali kamu mengetik salah satu kata ini, kategori langsung terpilih otomatis.</span></p>
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Ikon</label>
+          <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Ikon</label>
           <div id="iconPicker" class="flex flex-wrap gap-1.5"></div>
         </div>
 
@@ -1217,7 +1288,7 @@
       </form>
 
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="tagManageTitle">Tag Kantong Kustom</h2>
+        <h2 class="text-xs font-semibold uppercase text-slate-400" data-i18n="tagManageTitle">Tag Kantong Kustom</h2>
         <form id="tagForm" class="flex gap-2">
           <input id="newTagInput" type="text" placeholder="Tambah tag baru (mis. #liburan)" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium outline-none focus:bg-white focus:border-slate-900 transition" />
           <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">+ Tag</button>
@@ -1226,7 +1297,7 @@
       </div>
 
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-2.5">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2" data-i18n="catManageTitle">Daftar Kategori & Kata Kunci</h2>
+        <h2 class="text-xs font-semibold uppercase text-slate-400 mb-2" data-i18n="catManageTitle">Daftar Kategori & Kata Kunci</h2>
         <div id="categoryManageList" class="space-y-2"></div>
       </div>
       </div>
@@ -1243,7 +1314,7 @@
   <div id="curModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white rounded-t-3xl sm:rounded-3xl p-5 w-full max-w-sm shadow-xl space-y-3 max-h-[80vh] flex flex-col">
       <div class="flex items-center justify-between">
-        <h3 data-i18n="pickCurTitle" class="text-sm font-bold text-slate-900">Pilih Mata Uang</h3>
+        <h3 data-i18n="pickCurTitle" class="text-sm font-semibold text-slate-900">Pilih Mata Uang</h3>
         <button id="closeCurModalBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
@@ -1260,7 +1331,7 @@
   <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl p-5 max-w-xs w-full shadow-xl space-y-4">
       <div>
-        <h3 id="confirmTitle" class="text-sm font-bold text-slate-900">Hapus item ini?</h3>
+        <h3 id="confirmTitle" class="text-sm font-semibold text-slate-900">Hapus item ini?</h3>
         <p id="confirmDesc" class="text-xs text-slate-500 mt-1">Tindakan ini hanya menghapus data lokal di perangkat ini.</p>
       </div>
       <div class="flex gap-2">
@@ -1275,8 +1346,8 @@
     <div class="bg-white w-full max-w-md rounded-3xl p-5 border border-slate-200/80 shadow-card space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <span id="txDetailTypeBadge" class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider mb-1.5"></span>
-          <h3 id="txDetailTitle" class="text-base font-bold text-slate-900 break-words leading-snug"></h3>
+          <span id="txDetailTypeBadge" class="inline-block px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase mb-1.5"></span>
+          <h3 id="txDetailTitle" class="text-base font-semibold text-slate-900 break-words leading-snug"></h3>
         </div>
         <button type="button" id="closeTxDetailBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1285,7 +1356,7 @@
 
       <div class="rounded-2xl bg-slate-50 px-4 py-3 flex items-center justify-between gap-2">
         <span class="text-xs font-medium text-slate-500">Nominal</span>
-        <div id="txDetailAmount" class="text-xl font-extrabold text-slate-900 text-right"></div>
+        <div id="txDetailAmount" class="text-xl font-semibold text-slate-900 text-right"></div>
       </div>
 
       <div class="space-y-2 text-xs">
@@ -1330,8 +1401,8 @@
       <div class="flex items-start justify-between gap-2">
         <div>
           <div class="flex items-center gap-2">
-            <h3 class="text-sm font-bold text-slate-900">Scan Struk Belanja</h3>
-            <span id="ocrModalEngineBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600">Hybrid</span>
+            <h3 class="text-sm font-semibold text-slate-900">Scan Struk Belanja</h3>
+            <span id="ocrModalEngineBadge" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600">Hybrid</span>
           </div>
           <p class="text-[11px] text-slate-400 mt-0.5">Foto struk atau pilih dari galeri. Bisa langsung ke Catat Cepat atau Split Bill.</p>
         </div>
@@ -1364,20 +1435,20 @@
       <div id="ocrPreviewWrap" class="hidden space-y-2.5">
         <div class="relative rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-50 flex items-center justify-center max-h-44">
           <img id="ocrPreviewImg" alt="Preview struk" class="max-h-44 w-auto object-contain" />
-          <span id="ocrUsedEnginePill" class="hidden absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-900/85 text-white"></span>
+          <span id="ocrUsedEnginePill" class="hidden absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-900/85 text-white"></span>
         </div>
 
         <!-- Quick Image Adjustment Toolbar (Rotate + Offline Contrast Mode) -->
         <div id="ocrImgToolsBar" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-200/60">
-          <button type="button" id="ocrRotateBtn" title="Putar foto 90° lalu scan ulang" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[10px] font-semibold transition shrink-0">
+          <button type="button" id="ocrRotateBtn" title="Putar foto 90° lalu scan ulang" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold transition shrink-0">
             <i data-lucide="rotate-cw" class="w-3 h-3"></i> <span>Putar 90°</span>
           </button>
           <div class="flex items-center gap-1 min-w-0">
-            <span class="text-[10px] font-semibold text-slate-400 hidden sm:inline">Filter:</span>
+            <span class="text-[11px] font-semibold text-slate-400 hidden sm:inline">Filter:</span>
             <div class="inline-flex bg-slate-200/70 p-0.5 rounded-lg" role="group">
-              <button type="button" id="ocrFilterAutoBtn" class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition bg-white text-slate-900 shadow-sm">Auto</button>
-              <button type="button" id="ocrFilterSharpBtn" class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition text-slate-500">Tajam</button>
-              <button type="button" id="ocrFilterOrigBtn" class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition text-slate-500">Asli</button>
+              <button type="button" id="ocrFilterAutoBtn" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold transition bg-white text-slate-900 shadow-sm">Auto</button>
+              <button type="button" id="ocrFilterSharpBtn" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold transition text-slate-500">Tajam</button>
+              <button type="button" id="ocrFilterOrigBtn" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold transition text-slate-500">Asli</button>
             </div>
           </div>
         </div>
@@ -1385,7 +1456,7 @@
         <div id="ocrProgressWrap" class="hidden space-y-1.5 rounded-2xl bg-slate-50 p-3">
           <div class="flex items-center justify-between text-[11px]">
             <span id="ocrStatusText" class="font-semibold text-slate-700">Memproses gambar...</span>
-            <span id="ocrProgressPct" class="font-bold text-slate-500 num-tabular">0%</span>
+            <span id="ocrProgressPct" class="font-semibold text-slate-500 num-tabular">0%</span>
           </div>
           <div class="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
             <div id="ocrProgressBar" class="h-full bg-slate-900 rounded-full transition-all duration-200" style="width: 10%"></div>
@@ -1397,29 +1468,29 @@
       <div id="ocrResultWrap" class="hidden space-y-3 tab-fade">
         <div class="grid grid-cols-12 gap-2">
           <div class="col-span-12">
-            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Toko / Keterangan</label>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Toko / Keterangan</label>
             <input id="ocrResMerchant" type="text" placeholder="Nama toko / struk" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none" />
           </div>
           <div class="col-span-4">
-            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Mata Uang</label>
-            <select id="ocrResCurrency" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-bold text-slate-800 outline-none">
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Mata Uang</label>
+            <select id="ocrResCurrency" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-800 outline-none">
               <option value="IDR">IDR (Rp)</option>
             </select>
           </div>
           <div class="col-span-8">
-            <label id="ocrResTotalLabel" class="block text-[10px] font-semibold text-slate-400 mb-1">Total (Rp)</label>
-            <input id="ocrResTotal" type="text" inputmode="decimal" placeholder="0" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 outline-none num-tabular" />
+            <label id="ocrResTotalLabel" class="block text-[11px] font-semibold text-slate-400 mb-1">Total (Rp)</label>
+            <input id="ocrResTotal" type="text" inputmode="decimal" placeholder="0" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none num-tabular" />
           </div>
           <div class="col-span-4">
-            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Pajak (%)</label>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Pajak (%)</label>
             <input id="ocrResTax" type="text" inputmode="decimal" value="0" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none num-tabular" />
           </div>
           <div class="col-span-4">
-            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Diskon (%)</label>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Diskon (%)</label>
             <input id="ocrResDisc" type="text" inputmode="decimal" value="0" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none num-tabular" />
           </div>
           <div class="col-span-4">
-            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Metode</label>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Metode</label>
             <select id="ocrResMetode" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-800 outline-none">
               <option value="Cash">Cash</option>
               <option value="QRIS">QRIS / E-Wallet</option>
@@ -1431,16 +1502,16 @@
         <!-- Foreign Currency Live FX Conversion Preview -->
         <div id="ocrFxConvertHint" class="hidden text-[11px] font-semibold px-3 py-2 rounded-xl border flex items-center justify-between gap-2">
           <span id="ocrFxConvertValue" class="truncate"></span>
-          <span id="ocrFxConvertRate" class="text-[10px] opacity-80 shrink-0 num-tabular"></span>
+          <span id="ocrFxConvertRate" class="text-[11px] opacity-80 shrink-0 num-tabular"></span>
         </div>
 
         <!-- Detected Line Items -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Item Terdeteksi (<span id="ocrItemCount">0</span>)</span>
-            <button type="button" id="ocrAddBlankItemBtn" class="text-[10px] font-semibold text-slate-600 hover:text-slate-900">+ Tambah Item</button>
+            <span class="text-[11px] font-semibold uppercase text-slate-400">Item Terdeteksi (<span id="ocrItemCount">0</span>)</span>
+            <button type="button" id="ocrAddBlankItemBtn" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900">+ Tambah Item</button>
           </div>
-          <div id="ocrMathCheckBanner" class="hidden text-[10px] font-medium px-2.5 py-1.5 rounded-xl"></div>
+          <div id="ocrMathCheckBanner" class="hidden text-[11px] font-medium px-2.5 py-1.5 rounded-xl"></div>
           <div id="ocrItemsList" class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5"></div>
         </div>
 
@@ -1450,9 +1521,9 @@
             <span>Lihat teks mentah OCR</span>
           </summary>
           <div class="mt-2 flex justify-end">
-            <button type="button" id="ocrCopyRawBtn" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[10px] font-semibold text-slate-600 transition">Salin Teks</button>
+            <button type="button" id="ocrCopyRawBtn" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-600 transition">Salin Teks</button>
           </div>
-          <pre id="ocrRawText" class="mt-1.5 whitespace-pre-wrap break-words font-mono text-[10px] leading-relaxed text-slate-600 max-h-36 overflow-y-auto"></pre>
+          <pre id="ocrRawText" class="mt-1.5 whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-slate-600 max-h-36 overflow-y-auto"></pre>
         </details>
 
         <!-- Apply Actions -->
@@ -1717,13 +1788,13 @@
         const name = CURRENCY_NAMES[code] || code;
         const rate = code === 'IDR' ? 'Utama' : `1 ${code} ≈ ${formatRp(getIdrPerUnit(code))}`;
         return `<button type="button" data-pick-cur="${code}" class="pick-cur-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition ${active ? 'bg-slate-900 text-white' : 'hover:bg-slate-50 text-slate-800'}">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold shrink-0 ${active ? 'cur-code-badge-active' : ''}" ${active ? '' : `style="background:${col.bg};color:${col.fg}"`}>${code}</span>
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold shrink-0 ${active ? 'cur-code-badge-active' : ''}" ${active ? '' : `style="background:${col.bg};color:${col.fg}"`}>${code}</span>
             <div class="min-w-0">
               <div class="text-xs font-semibold truncate">${name}${sym !== code ? ` (${sym})` : ''}</div>
             </div>
           </div>
-          <span class="text-[10px] font-medium shrink-0 ml-2 ${active ? 'cur-rate-active text-slate-300' : 'text-slate-400'}">${rate}</span>
+          <span class="text-[11px] font-medium shrink-0 ml-2 ${active ? 'cur-rate-active text-slate-300' : 'text-slate-400'}">${rate}</span>
         </button>`;
       }).join('') : `<div class="text-center py-6 text-xs text-slate-400">Mata uang tidak ditemukan.</div>`;
 
@@ -2645,7 +2716,7 @@
       $('detectPreview').classList.remove('hidden');
       const tb = $('detectTypeBadge');
       tb.textContent = formType;
-      tb.className = `px-2 py-0.5 rounded-md font-semibold ${formType === 'Masuk' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
+      tb.className = `px-2 py-0.5 rounded-lg font-semibold ${formType === 'Masuk' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
       $('detectCatBadge').textContent = activeCat ? activeCat.name : 'Lainnya';
 
       const cb = $('detectCurBadge');
@@ -2928,7 +2999,7 @@
       const curCol = isForeign ? getCurrencyColor(tx.currency) : null;
 
       const foreignBadge = isForeign
-        ? `<span class="inline-block ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold align-middle" style="background:${curCol.bg};color:${curCol.fg};border:1px solid ${curCol.border}">(${escapeHtml(tx.foreignDisplay)})</span>`
+        ? `<span class="inline-block ml-1 px-1.5 py-0.5 rounded-lg text-[11px] font-semibold align-middle" style="background:${curCol.bg};color:${curCol.fg};border:1px solid ${curCol.border}">(${escapeHtml(tx.foreignDisplay)})</span>`
         : '';
 
       const statusIcon = tx.syncStatus === 'synced'
@@ -2950,14 +3021,14 @@
               <span class="truncate">${escapeHtml(tx.kategori)}</span>
               <span>•</span>
               <span class="text-slate-400">${escapeHtml(tx.tag || '#pribadi')}</span>
-              ${METODE[tx.metode] ? `<span class="metode-pill ${METODE[tx.metode].cls} px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0">${tx.metode}</span>` : ''}
+              ${METODE[tx.metode] ? `<span class="metode-pill ${METODE[tx.metode].cls} px-1.5 py-0.5 rounded-lg text-[11px] font-semibold shrink-0">${tx.metode}</span>` : ''}
             </div>
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <div class="text-right">
-            <div class="text-sm font-bold ${isInc ? 'text-emerald-600' : 'text-slate-900'} flex items-center justify-end flex-wrap">${isInc ? '+' : '-'}${formatRp(tx.nominal)}${foreignBadge}</div>
-            <div class="text-[10px] text-slate-400 font-medium">${tx.jam || ''}</div>
+            <div class="text-sm font-semibold ${isInc ? 'text-emerald-600' : 'text-slate-900'} flex items-center justify-end flex-wrap">${isInc ? '+' : '-'}${formatRp(tx.nominal)}${foreignBadge}</div>
+            <div class="text-[11px] text-slate-400 font-medium">${tx.jam || ''}</div>
           </div>
           ${showDelete ? `<button type="button" data-del-tx="${tx.id}" class="del-tx-btn p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -3018,8 +3089,8 @@
       const btnKeluar = $('chartTypeKeluarBtn');
       const btnMasuk = $('chartTypeMasukBtn');
       if (btnKeluar && btnMasuk) {
-        btnKeluar.className = `px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${chartType === 'Keluar' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`;
-        btnMasuk.className = `px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${chartType === 'Masuk' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`;
+        btnKeluar.className = `px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${chartType === 'Keluar' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`;
+        btnMasuk.className = `px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${chartType === 'Masuk' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`;
       }
 
       const catMap = {};
@@ -3081,10 +3152,10 @@
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
                 <span class="font-semibold text-slate-800 truncate">${escapeHtml(name)}</span>
-                <span class="text-[10px] font-medium text-slate-400 shrink-0">${count}x</span>
+                <span class="text-[11px] font-medium text-slate-400 shrink-0">${count}x</span>
               </div>
               <div class="text-right shrink-0">
-                <span class="font-bold text-slate-900">${formatRp(val)}</span>
+                <span class="font-semibold text-slate-900">${formatRp(val)}</span>
                 <span class="text-[11px] text-slate-400 ml-1">(${pct}%)</span>
               </div>
             </div>
@@ -3099,15 +3170,15 @@
           const items = catItemsMap[chartDetailCat];
           detailTxHtml = `<div class="mt-3 pt-3 border-t border-slate-100 space-y-1.5">
             <div class="flex items-center justify-between px-1 mb-1">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Detail ${escapeHtml(chartDetailCat)} (${items.length})</span>
+              <span class="text-[11px] font-semibold uppercase text-slate-400">Detail ${escapeHtml(chartDetailCat)} (${items.length})</span>
               <button type="button" id="clearBarCatBtn" class="text-[11px] font-semibold text-slate-500 hover:text-slate-900">Tutup</button>
             </div>
             ${items.map(tx => `<div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 text-xs">
               <div class="min-w-0">
                 <div class="font-semibold text-slate-800 truncate">${escapeHtml(tx.keterangan)}</div>
-                <div class="text-[10px] text-slate-400 truncate">${tx.tanggal} • ${tx.jam || ''}${tx.metode ? ' • ' + escapeHtml(tx.metode) : ''}${tx.catatan ? ' • ' + escapeHtml(tx.catatan) : ''}</div>
+                <div class="text-[11px] text-slate-400 truncate">${tx.tanggal} • ${tx.jam || ''}${tx.metode ? ' • ' + escapeHtml(tx.metode) : ''}${tx.catatan ? ' • ' + escapeHtml(tx.catatan) : ''}</div>
               </div>
-              <span class="font-bold shrink-0 ${tx.tipe === 'Masuk' ? 'text-emerald-700' : 'text-slate-900'}">${formatRp(tx.nominal)}</span>
+              <span class="font-semibold shrink-0 ${tx.tipe === 'Masuk' ? 'text-emerald-700' : 'text-slate-900'}">${formatRp(tx.nominal)}</span>
             </div>`).join('')}
           </div>`;
         }
@@ -3117,7 +3188,7 @@
             <button type="button" id="backToDonutBtn" class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition">
               <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Kembali ke Donat
             </button>
-            <span class="text-[11px] font-semibold text-slate-500">Total: <span class="text-slate-900 font-bold">${formatRp(totalChart)}</span></span>
+            <span class="text-[11px] font-semibold text-slate-500">Total: <span class="text-slate-900 font-semibold">${formatRp(totalChart)}</span></span>
           </div>
           <div class="space-y-1">${barsHtml}</div>
           ${detailTxHtml}
@@ -3179,8 +3250,8 @@
                 ${slicesSvg}
               </svg>
               <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-4 text-center">
-                <span id="donutCenterLabel" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${chartType === 'Masuk' ? 'Masuk' : 'Keluar'}</span>
-                <span id="donutCenterValue" class="text-sm font-extrabold text-slate-900 mt-0.5 truncate max-w-full">${compactRp(totalChart)}</span>
+                <span id="donutCenterLabel" class="text-[11px] font-semibold uppercase text-slate-400">${chartType === 'Masuk' ? 'Masuk' : 'Keluar'}</span>
+                <span id="donutCenterValue" class="text-sm font-semibold text-slate-900 mt-0.5 truncate max-w-full">${compactRp(totalChart)}</span>
               </div>
             </div>
             <div class="w-full flex-1 space-y-0.5">
@@ -3260,7 +3331,7 @@
         const dayInc = list.filter(x => x.tipe === 'Masuk').reduce((s, x) => s + Number(x.nominal), 0);
         return `<div>
           <div class="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-100">
-            <span class="text-[11px] font-bold text-slate-500">${formatDateNice(d)}</span>
+            <span class="text-[11px] font-semibold text-slate-500">${formatDateNice(d)}</span>
             <div class="flex items-center gap-2 text-[11px] font-semibold">
               ${dayInc > 0 ? `<span class="text-emerald-600">+${formatRp(dayInc)}</span>` : ''}
               ${dayExp > 0 ? `<span class="text-rose-500">-${formatRp(dayExp)}</span>` : ''}
@@ -3284,7 +3355,7 @@
       const isInc = tx.tipe === 'Masuk';
       const badge = $('txDetailTypeBadge');
       badge.textContent = isInc ? 'Pemasukan' : 'Pengeluaran';
-      badge.className = `inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider mb-1.5 ${isInc ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
+      badge.className = `inline-block px-2 py-0.5 rounded-lg text-[11px] font-semibold uppercase mb-1.5 ${isInc ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
       $('txDetailTitle').textContent = tx.keterangan || '-';
       const isForeign = tx.currency && tx.currency !== 'IDR' && tx.foreignDisplay;
       $('txDetailAmount').innerHTML = `<span class="${isInc ? 'text-emerald-600' : 'text-slate-900'}">${isInc ? '+' : '-'}${formatRp(tx.nominal)}</span>${isForeign ? `<div class="text-[11px] font-semibold text-slate-400 mt-0.5">${escapeHtml(tx.foreignDisplay)} • ${escapeHtml(tx.currency)}</div>` : ''}`;
@@ -3348,14 +3419,14 @@
       const wrap = $('categoryManageList');
       wrap.innerHTML = state.categories.map(c => `
         <div class="flex items-start justify-between gap-3 p-3 rounded-2xl border border-slate-100 bg-slate-50/60">
-          <div class="flex items-start gap-2.5 min-w-0">
+          <div class="flex items-start gap-3 min-w-0">
             <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${c.type === 'Masuk' ? 'bg-emerald-50 text-emerald-600' : 'bg-white text-slate-700 border border-slate-200/70'}">
               <i data-lucide="${c.icon || 'tag'}" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="text-sm font-semibold text-slate-900">${escapeHtml(c.name)}</span>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${c.type === 'Masuk' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-50 text-rose-600'}">${c.type}</span>
+                <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-lg ${c.type === 'Masuk' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-50 text-rose-600'}">${c.type}</span>
               </div>
               <p class="text-[11px] text-slate-500 mt-0.5 break-words">
                 ${c.keywords && c.keywords.length ? c.keywords.map(escapeHtml).join(', ') : '<span class="italic text-slate-400">Tanpa kata kunci</span>'}
@@ -3575,7 +3646,7 @@
       return new Promise(done => {
         document.body.insertAdjacentHTML('beforeend', `<div id="pwModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div class="bg-white rounded-3xl p-5 w-full max-w-sm space-y-3">
-            <p class="text-sm font-bold text-slate-800">${title}</p><p class="text-xs text-slate-500">${info}</p>
+            <p class="text-sm font-semibold text-slate-800">${title}</p><p class="text-xs text-slate-500">${info}</p>
             <input id="pw1" type="password" placeholder="Password" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">
             ${twice ? '<input id="pw2" type="password" placeholder="Ulangi password" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">' : ''}
             <div class="flex gap-2"><button id="pwCancel" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
@@ -3817,7 +3888,7 @@
       if (on) nav.scrollTo({ left: on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
       document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
         const active = btn.dataset.tab === tabName;
-        btn.className = `nav-tab-mobile flex flex-col items-center justify-center py-2.5 gap-0.5 text-[10px] font-semibold transition ${
+        btn.className = `nav-tab-mobile flex flex-col items-center justify-center py-2.5 gap-0.5 text-[11px] font-semibold transition ${
           active ? 'text-slate-900' : 'text-slate-400'
         }`;
       });
@@ -4023,7 +4094,7 @@
       if (fxBox) {
         if (isFx) {
           const col = getCurrencyColor(_ps.currency);
-          fxBox.innerHTML = `<span class="inline-flex items-center gap-1.5">Konversi live: <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold" style="background:${col.bg};color:${col.fg}">${escapeHtml(_ps.currency)}</span> ${escapeHtml(_ps.foreignDisplay)} ≈ <strong class="text-slate-900">${formatRp(price)}</strong></span>`;
+          fxBox.innerHTML = `<span class="inline-flex items-center gap-1.5">Konversi live: <span class="px-1.5 py-0.5 rounded-lg text-[11px] font-semibold" style="background:${col.bg};color:${col.fg}">${escapeHtml(_ps.currency)}</span> ${escapeHtml(_ps.foreignDisplay)} ≈ <strong class="text-slate-900">${formatRp(price)}</strong></span>`;
           fxBox.classList.remove('hidden');
         } else {
           fxBox.classList.add('hidden');
@@ -4033,7 +4104,7 @@
       const whRate = getEffectiveHourlyRate();
       const whShiftHrs = Math.max(Number(prefs.shiftHours) || 8, 1);
       const whHint = (prefs.showWorkHours !== false && whRate > 0 && price > 0)
-        ? `<br><span class="inline-flex items-center gap-1 mt-1 text-[11px] font-semibold opacity-90">⏱ Setara ≈ <strong>${prefs.workRateMode === 'shift'
+        ? `<br><span class="inline-flex items-center gap-1 mt-1 text-[11px] font-semibold opacity-90">Setara ≈ <strong>${prefs.workRateMode === 'shift'
             ? `${(price / (whRate * whShiftHrs)).toFixed(2)} shift kerja (~${(price / whRate).toFixed(1)} jam)`
             : `${(price / whRate).toFixed(1)} jam kerja`
           }</strong></span>`
@@ -4078,7 +4149,7 @@
         if (m.budget > 0) {
           bCard.classList.remove('hidden');
           $('safeSpendValue').textContent = m.remaining < 0 ? `-${formatRp(Math.abs(m.remaining))}` : formatRp(m.safePerDay) + '/hr';
-          $('safeSpendValue').className = `text-2xl font-extrabold leading-tight mt-0.5 ${m.remaining < 0 ? 'text-rose-600' : 'text-slate-900'}`;
+          $('safeSpendValue').className = `text-2xl font-semibold leading-tight mt-0.5 ${m.remaining < 0 ? 'text-rose-600' : 'text-slate-900'}`;
           $('budgetRemainingText').textContent = m.remaining < 0 ? `Lewat ${formatRp(Math.abs(m.remaining))}` : `Sisa ${formatRp(m.remaining)}`;
           $('budgetDaysLeftText').textContent = `${m.daysLeft} hari tersisa • ${m.usedPct}% terpakai`;
           const fill = $('budgetProgressFill');
@@ -4109,12 +4180,12 @@
           smalls.forEach(tx => { byCat[tx.kategori] = (byCat[tx.kategori] || 0) + (Number(tx.nominal) || 0); });
           const topCat = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3);
           const pctAll = m.monthExp > 0 ? Math.round((totalSmall / m.monthExp) * 100) : 0;
-          leakBox.innerHTML = `<div class="rounded-2xl bg-slate-50 p-3.5 space-y-2">
+          leakBox.innerHTML = `<div class="rounded-2xl bg-slate-50 p-4 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-medium text-slate-600">${smalls.length}x transaksi ≤ ${formatRp(th)}</span>
-              <span class="text-sm font-extrabold text-slate-900">${formatRp(totalSmall)} <span class="text-[11px] font-medium text-slate-400">(${pctAll}%)</span></span>
+              <span class="text-sm font-semibold text-slate-900">${formatRp(totalSmall)} <span class="text-[11px] font-medium text-slate-400">(${pctAll}%)</span></span>
             </div>
-            <div class="flex flex-wrap gap-1.5">${topCat.map(([name, val]) => `<span class="px-2 py-0.5 rounded-lg bg-white border border-slate-200/80 text-[10px] font-semibold text-slate-600">${escapeHtml(name)}: ${formatRp(val)}</span>`).join('')}</div>
+            <div class="flex flex-wrap gap-1.5">${topCat.map(([name, val]) => `<span class="px-2 py-0.5 rounded-lg bg-white border border-slate-200/80 text-[11px] font-semibold text-slate-600">${escapeHtml(name)}: ${formatRp(val)}</span>`).join('')}</div>
           </div>`;
         }
       }
@@ -4132,7 +4203,7 @@
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(c.name)}</div>
-                <div class="text-[10px] text-slate-400">Terpakai ${formatRp(spent)}${limit > 0 ? ` / ${formatRp(limit)} (${pct}%)` : ''}</div>
+                <div class="text-[11px] text-slate-400">Terpakai ${formatRp(spent)}${limit > 0 ? ` / ${formatRp(limit)} (${pct}%)` : ''}</div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <input data-cat-limit="${escapeHtml(c.name)}" type="text" inputmode="text" value="${limit > 0 ? Number(limit).toLocaleString('id-ID') : ''}" placeholder="Rp / $100" class="cat-limit-inp w-32 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-900 outline-none text-right" />
@@ -4205,7 +4276,7 @@
             return `<div class="p-3 rounded-2xl bg-slate-50 space-y-2">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                  <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(g.name)}</div>
+                  <div class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(g.name)}</div>
                   <div class="text-[11px] text-slate-500 num-tabular">${formatRp(g.saved)} / ${formatRp(g.target)} <span class="text-slate-400">(${pct}%)</span></div>
                 </div>
                 <button type="button" data-del-goal="${g.id}" class="text-slate-400 hover:text-rose-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
@@ -4214,15 +4285,15 @@
                 <div class="h-full rounded-full bg-emerald-600 transition-all" style="width:${pct}%"></div>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-1.5">
-                <span class="text-[10px] font-medium text-slate-400">${etaText}</span>
+                <span class="text-[11px] font-medium text-slate-400">${etaText}</span>
                 <div class="flex gap-1">
-                  <button type="button" data-add-goal="${g.id}" data-amt="50000" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10px] font-semibold text-slate-700 hover:bg-slate-100">+50rb</button>
-                  <button type="button" data-add-goal="${g.id}" data-amt="100000" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10px] font-semibold text-slate-700 hover:bg-slate-100">+100rb</button>
-                  <button type="button" data-add-goal-custom="${g.id}" class="px-2 py-0.5 rounded-lg ${isOpen ? 'bg-slate-200 text-slate-700' : 'bg-slate-900 text-white hover:bg-slate-800'} text-[10px] font-semibold transition">${isOpen ? 'Tutup' : '+ Nominal'}</button>
+                  <button type="button" data-add-goal="${g.id}" data-amt="50000" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">+50rb</button>
+                  <button type="button" data-add-goal="${g.id}" data-amt="100000" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">+100rb</button>
+                  <button type="button" data-add-goal-custom="${g.id}" class="px-2 py-0.5 rounded-lg ${isOpen ? 'bg-slate-200 text-slate-700' : 'bg-slate-900 text-white hover:bg-slate-800'} text-[11px] font-semibold transition">${isOpen ? 'Tutup' : '+ Nominal'}</button>
                 </div>
               </div>
               ${isOpen ? `<div class="pt-1.5 border-t border-slate-200/70 flex items-center gap-1.5 tab-fade">
-                <button type="button" data-goal-sign="${g.id}" title="Ganti Tambah / Kurangi" class="px-2 py-1.5 rounded-xl border text-xs font-bold shrink-0 transition ${signMode === 1 ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-700'}">${signMode === 1 ? '+' : '−'}</button>
+                <button type="button" data-goal-sign="${g.id}" title="Ganti Tambah / Kurangi" class="px-2 py-1.5 rounded-xl border text-xs font-semibold shrink-0 transition ${signMode === 1 ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-700'}">${signMode === 1 ? '+' : '−'}</button>
                 <input type="text" inputmode="text" data-goal-input="${g.id}" placeholder="${signMode === 1 ? 'Tambah nominal (mis: 250.000)' : 'Kurangi nominal (mis: 50.000)'}" class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none num-tabular" />
                 <button type="button" data-goal-save="${g.id}" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shrink-0 hover:bg-slate-800 transition">Simpan</button>
               </div>` : ''}
@@ -4311,22 +4382,22 @@
             const paid = b.lastPaidMonth === m.monthKey;
             const diff = Math.min(Number(b.dueDay) || 1, m.daysInMonth) - m.dayNow;
             const badge = paid
-              ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-semibold">Lunas</span>`
+              ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-semibold">Lunas</span>`
               : diff < 0
-                ? `<span class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-semibold">Lewat ${Math.abs(diff)} hr</span>`
+                ? `<span class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-semibold">Lewat ${Math.abs(diff)} hr</span>`
                 : diff <= 3
-                  ? `<span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 text-[10px] font-semibold">${diff === 0 ? 'Hari ini' : `H-${diff}`}</span>`
-                  : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-semibold">Tgl ${b.dueDay}</span>`;
+                  ? `<span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-semibold">${diff === 0 ? 'Hari ini' : `H-${diff}`}</span>`
+                  : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-semibold">Tgl ${b.dueDay}</span>`;
             return `<div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
                   <span class="text-xs font-semibold text-slate-800 truncate ${paid ? 'line-through opacity-50' : ''}">${escapeHtml(b.name)}</span>
                   ${badge}
                 </div>
-                <div class="text-[10px] text-slate-400">${formatRp(b.amount)}${b.currency && b.currency !== "IDR" && b.foreignDisplay ? ` (${escapeHtml(b.foreignDisplay)})` : ""} • Jatuh tempo tgl ${b.dueDay}</div>
+                <div class="text-[11px] text-slate-400">${formatRp(b.amount)}${b.currency && b.currency !== "IDR" && b.foreignDisplay ? ` (${escapeHtml(b.foreignDisplay)})` : ""} • Jatuh tempo tgl ${b.dueDay}</div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" data-toggle-bill="${b.id}" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold border transition ${paid ? 'bg-white text-slate-500 border-slate-200' : 'bg-slate-900 text-white border-slate-900'}">${paid ? 'Batal' : 'Lunas & Catat'}</button>
+                <button type="button" data-toggle-bill="${b.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${paid ? 'bg-white text-slate-500 border-slate-200' : 'bg-slate-900 text-white border-slate-900'}">${paid ? 'Batal' : 'Lunas & Catat'}</button>
                 <button type="button" data-del-bill="${b.id}" class="text-slate-400 hover:text-rose-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>`;
@@ -4506,7 +4577,7 @@
       const parsed = parseBillAmountAndCurrency(rawName, rawAmt);
       if (parsed.currency !== 'IDR' && parsed.idr > 0) {
         const col = getCurrencyColor(parsed.currency);
-        box.innerHTML = `<span class="inline-flex items-center gap-1.5">Terdeteksi <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold" style="background:${col.bg};color:${col.fg}">${escapeHtml(parsed.currency)}</span> ${escapeHtml(parsed.foreignDisplay)} ≈ <strong class="text-slate-800">${formatRp(parsed.idr)}</strong></span>`;
+        box.innerHTML = `<span class="inline-flex items-center gap-1.5">Terdeteksi <span class="px-1.5 py-0.5 rounded-lg text-[11px] font-semibold" style="background:${col.bg};color:${col.fg}">${escapeHtml(parsed.currency)}</span> ${escapeHtml(parsed.foreignDisplay)} ≈ <strong class="text-slate-800">${formatRp(parsed.idr)}</strong></span>`;
         box.classList.remove('hidden');
       } else {
         box.classList.add('hidden');
@@ -4718,8 +4789,8 @@
       const totUtang = openDebts.filter(d => d.type === 'utang').reduce((s, d) => s + (Number(d.amount) || 0), 0);
       if (openDebts.length) {
         sum.classList.remove('hidden');
-        sum.innerHTML = `<div class="rounded-xl bg-emerald-50/70 px-3 py-2"><div class="text-[10px] text-emerald-700 font-semibold">Piutang Aktif</div><div class="font-bold text-emerald-800">${formatRp(totPiutang)}</div></div>
-          <div class="rounded-xl bg-rose-50/70 px-3 py-2"><div class="text-[10px] text-rose-700 font-semibold">Utang Aktif</div><div class="font-bold text-rose-800">${formatRp(totUtang)}</div></div>`;
+        sum.innerHTML = `<div class="rounded-xl bg-emerald-50/70 px-3 py-2"><div class="text-[11px] text-emerald-700 font-semibold">Piutang Aktif</div><div class="font-semibold text-emerald-800">${formatRp(totPiutang)}</div></div>
+          <div class="rounded-xl bg-rose-50/70 px-3 py-2"><div class="text-[11px] text-rose-700 font-semibold">Utang Aktif</div><div class="font-semibold text-rose-800">${formatRp(totUtang)}</div></div>`;
       } else sum.classList.add('hidden');
 
       if (!plan.debts.length) {
@@ -4731,13 +4802,13 @@
         return `<div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${isP ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${isP ? 'Piutang' : 'Utang'}</span>
+              <span class="px-1.5 py-0.5 rounded-lg text-[11px] font-semibold ${isP ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${isP ? 'Piutang' : 'Utang'}</span>
               <span class="text-xs font-semibold text-slate-800 truncate ${d.paid ? 'line-through opacity-50' : ''}">${escapeHtml(d.person)}</span>
             </div>
-            <div class="text-[10px] text-slate-400 mt-0.5">${formatRp(d.amount)} • ${d.date || ''}${d.paid ? ' • Lunas' : ''}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${formatRp(d.amount)} • ${d.date || ''}${d.paid ? ' • Lunas' : ''}</div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" data-toggle-debt="${d.id}" class="px-2 py-1 rounded-lg text-[10px] font-semibold border ${d.paid ? 'bg-white text-slate-500 border-slate-200' : 'bg-slate-900 text-white border-slate-900'}">${d.paid ? 'Batal' : 'Lunas'}</button>
+            <button type="button" data-toggle-debt="${d.id}" class="px-2 py-1 rounded-lg text-[11px] font-semibold border ${d.paid ? 'bg-white text-slate-500 border-slate-200' : 'bg-slate-900 text-white border-slate-900'}">${d.paid ? 'Batal' : 'Lunas'}</button>
             <button type="button" data-del-debt="${d.id}" class="text-slate-400 hover:text-rose-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
           </div>
         </div>`;
@@ -4798,8 +4869,8 @@
 
     function applyWorkRateModeUI() {
       const isShift = prefs.workRateMode === 'shift';
-      const onCls = 'px-2.5 py-0.5 rounded-md text-[10px] font-semibold transition bg-white text-slate-900 shadow-sm';
-      const offCls = 'px-2.5 py-0.5 rounded-md text-[10px] font-semibold transition text-slate-500';
+      const onCls = 'px-2.5 py-0.5 rounded-lg text-[11px] font-semibold transition bg-white text-slate-900 shadow-sm';
+      const offCls = 'px-2.5 py-0.5 rounded-lg text-[11px] font-semibold transition text-slate-500';
       if ($('setRateModeShiftBtn')) $('setRateModeShiftBtn').className = isShift ? onCls : offCls;
       if ($('setRateModeHourBtn')) $('setRateModeHourBtn').className = !isShift ? onCls : offCls;
       if ($('setShiftHoursRow')) $('setShiftHoursRow').classList.toggle('hidden', !isShift);
@@ -4834,7 +4905,7 @@
       box.innerHTML = rows.map(([lbl, val, col]) => {
         const pct = inc > 0 ? Math.round((val / inc) * 100) : 0;
         return `<div class="space-y-1">
-          <div class="flex justify-between text-xs"><span class="font-medium text-slate-600">${lbl} (${pct}%)</span><span class="font-bold text-slate-900">${formatRp(val)}</span></div>
+          <div class="flex justify-between text-xs"><span class="font-medium text-slate-600">${lbl} (${pct}%)</span><span class="font-semibold text-slate-900">${formatRp(val)}</span></div>
           <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${Math.min(Math.max(pct,0),100)}%;background:${col}"></div></div>
         </div>`;
       }).join('') + `<div class="text-[11px] font-medium pt-1 ${rem < 0 ? 'text-rose-600' : 'text-slate-500'}">${rem < 0 ? `Melebihi pemasukan ${formatRp(Math.abs(rem))}` : rem === 0 ? 'Pas 100% teralokasi!' : `Sisa belum teralokasi: ${formatRp(rem)}`}</div>`;
@@ -4898,21 +4969,21 @@
                 ? 'p-2.5 rounded-2xl sb-card-warn border space-y-2 text-xs transition'
                 : 'p-2.5 rounded-2xl bg-slate-50 border border-transparent space-y-2 text-xs transition';
           const statusHtml = isOk
-            ? `<span class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">Pas ${assigned}/${qty} porsi</span>`
+            ? `<span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Pas ${assigned}/${qty} porsi</span>`
             : isOver
-              ? `<span class="text-[10px] font-bold text-rose-700 dark:text-rose-300">Kelebihan ${assigned - qty} porsi (${assigned}/${qty})</span>`
+              ? `<span class="text-[11px] font-semibold text-rose-700 dark:text-rose-300">Kelebihan ${assigned - qty} porsi (${assigned}/${qty})</span>`
               : assigned > 0
-                ? `<span class="text-[10px] font-bold text-amber-700 dark:text-amber-300">Sisa ${diff} porsi (${assigned}/${qty})</span>`
-                : `<span class="text-[10px] font-medium text-slate-400">Belum dibagi (0/${qty} porsi)</span>`;
+                ? `<span class="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Sisa ${diff} porsi (${assigned}/${qty})</span>`
+                : `<span class="text-[11px] font-medium text-slate-400">Belum dibagi (0/${qty} porsi)</span>`;
 
           return `<div class="${cardCls}">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <span class="font-semibold text-slate-800">${qty}× ${escapeHtml(it.name)} — ${formatRp(lineTotal)}</span>
-                <span class="text-[10px] font-normal text-slate-400"> (${formatRp(unitPrice)}/pcs)</span>
+                <span class="text-[11px] font-normal text-slate-400"> (${formatRp(unitPrice)}/pcs)</span>
                 <div class="mt-0.5 flex flex-wrap items-center gap-2">
                   ${statusHtml}
-                  ${sbPeople.length > 1 ? `<button type="button" data-eq-sbi="${idx}" class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 underline decoration-dotted hover:opacity-80">Bagi Rata</button>` : ''}
+                  ${sbPeople.length > 1 ? `<button type="button" data-eq-sbi="${idx}" class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 underline decoration-dotted hover:opacity-80">Bagi Rata</button>` : ''}
                 </div>
               </div>
               <button type="button" data-rm-sbi="${idx}" class="text-slate-400 hover:text-rose-500 text-[11px] shrink-0">Hapus</button>
@@ -4925,12 +4996,12 @@
                 return `<div class="sb-step-wrap ${cnt > 0 ? `active-${ci}` : ''} inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[11px] transition">
                   <span class="w-1.5 h-1.5 rounded-full shrink-0 sb-dot-${ci}"></span>
                   <span class="font-semibold pr-0.5 ${cnt > 0 ? `sb-txt-${ci}` : 'text-slate-500'}">${escapeHtml(p)}</span>
-                  <button type="button" data-dec-sbi="${idx}" data-who="${escapeHtml(p)}" ${cnt <= 0 ? 'disabled' : ''} class="sb-step-btn w-5 h-5 rounded-md font-bold leading-none flex items-center justify-center ${cnt <= 0 ? 'opacity-35 cursor-not-allowed' : ''}">−</button>
-                  <span class="min-w-[16px] text-center font-bold tabular-nums ${cnt > 0 ? `sb-txt-${ci}` : 'text-slate-400'}">${cnt}</span>
-                  <button type="button" data-inc-sbi="${idx}" data-who="${escapeHtml(p)}" ${isFull ? 'disabled' : ''} class="sb-step-btn w-5 h-5 rounded-md font-bold leading-none flex items-center justify-center ${isFull ? 'opacity-35 cursor-not-allowed' : ''}">+</button>
+                  <button type="button" data-dec-sbi="${idx}" data-who="${escapeHtml(p)}" ${cnt <= 0 ? 'disabled' : ''} class="sb-step-btn w-5 h-5 rounded-lg font-semibold leading-none flex items-center justify-center ${cnt <= 0 ? 'opacity-35 cursor-not-allowed' : ''}">−</button>
+                  <span class="min-w-[16px] text-center font-semibold tabular-nums ${cnt > 0 ? `sb-txt-${ci}` : 'text-slate-400'}">${cnt}</span>
+                  <button type="button" data-inc-sbi="${idx}" data-who="${escapeHtml(p)}" ${isFull ? 'disabled' : ''} class="sb-step-btn w-5 h-5 rounded-lg font-semibold leading-none flex items-center justify-center ${isFull ? 'opacity-35 cursor-not-allowed' : ''}">+</button>
                 </div>`;
               }).join('')}
-            </div>` : '<div class="text-[10px] text-slate-400">Tambahkan orang dulu di atas.</div>'}
+            </div>` : '<div class="text-[11px] text-slate-400">Tambahkan orang dulu di atas.</div>'}
           </div>`;
         }
 
@@ -4941,17 +5012,17 @@
         return `<div class="${cardCls}">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <span class="font-semibold text-slate-800">${qty > 1 ? `${qty}× ` : ''}${escapeHtml(it.name)} — ${formatRp(lineTotal)}${qty > 1 ? ` <span class="text-[10px] font-normal text-slate-400">(${formatRp(unitPrice)}/pcs)</span>` : ''}</span>
-              ${qty > 1 ? `<div class="mt-0.5 flex flex-wrap items-center gap-2"><span class="text-[10px] font-medium text-emerald-700 dark:text-emerald-300">Mode bagi rata</span><button type="button" data-sh-sbi="${idx}" class="text-[10px] font-semibold text-sky-700 dark:text-sky-300 underline decoration-dotted hover:opacity-80">Atur Porsi</button></div>` : ''}
+              <span class="font-semibold text-slate-800">${qty > 1 ? `${qty}× ` : ''}${escapeHtml(it.name)} — ${formatRp(lineTotal)}${qty > 1 ? ` <span class="text-[11px] font-normal text-slate-400">(${formatRp(unitPrice)}/pcs)</span>` : ''}</span>
+              ${qty > 1 ? `<div class="mt-0.5 flex flex-wrap items-center gap-2"><span class="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">Mode bagi rata</span><button type="button" data-sh-sbi="${idx}" class="text-[11px] font-semibold text-sky-700 dark:text-sky-300 underline decoration-dotted hover:opacity-80">Atur Porsi</button></div>` : ''}
             </div>
             <button type="button" data-rm-sbi="${idx}" class="text-slate-400 hover:text-rose-500 text-[11px] shrink-0">Hapus</button>
           </div>
           <div class="flex flex-wrap gap-1 items-center">
-            ${sbPeople.length > 1 ? `<button type="button" data-all-sbi="${idx}" class="px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${allSelected ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'}">Semua</button>` : ''}
+            ${sbPeople.length > 1 ? `<button type="button" data-all-sbi="${idx}" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border transition ${allSelected ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'}">Semua</button>` : ''}
             ${sbPeople.map(p => {
               const on = it.who.includes(p);
               const ci = sbIdx(p);
-              return `<button type="button" data-tog-sbi="${idx}" data-who="${escapeHtml(p)}" class="px-2 py-0.5 rounded-md text-[10px] font-semibold border transition ${on ? `sb-chip-on-${ci}` : 'sb-chip-off'}">${escapeHtml(p)}</button>`;
+              return `<button type="button" data-tog-sbi="${idx}" data-who="${escapeHtml(p)}" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border transition ${on ? `sb-chip-on-${ci}` : 'sb-chip-off'}">${escapeHtml(p)}</button>`;
             }).join('')}
           </div>
         </div>`;
@@ -5042,8 +5113,8 @@
       const mine = validLines.find(v => v.p.toLowerCase() === (prefs.sbMyName || '').toLowerCase());
       const me = mine ? mine.p : '';
       rBox.innerHTML = `<div class="rounded-2xl bg-slate-50 p-3 space-y-1.5 text-xs">
-        ${lines.map(x => `<div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5 font-semibold sb-txt-${x.ci}"><span class="w-2 h-2 rounded-full shrink-0 sb-dot-${x.ci}"></span>${escapeHtml(x.p)}</span><span class="font-bold sb-txt-${x.ci} num-tabular">${formatRp(x.total)}</span></div>`).join('')}
-        <div class="pt-1.5 mt-1 border-t border-slate-200 flex justify-between font-bold text-slate-900"><span>Total (${formatRp(grandSub)}${metaLabel})</span><span class="num-tabular">${formatRp(grandTotal)}</span></div>
+        ${lines.map(x => `<div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5 font-semibold sb-txt-${x.ci}"><span class="w-2 h-2 rounded-full shrink-0 sb-dot-${x.ci}"></span>${escapeHtml(x.p)}</span><span class="font-semibold sb-txt-${x.ci} num-tabular">${formatRp(x.total)}</span></div>`).join('')}
+        <div class="pt-1.5 mt-1 border-t border-slate-200 flex justify-between font-semibold text-slate-900"><span>Total (${formatRp(grandSub)}${metaLabel})</span><span class="num-tabular">${formatRp(grandTotal)}</span></div>
         <div class="pt-2 border-t border-slate-200/80 space-y-2">
           <input id="sbPlaceInput" type="text" maxlength="42" value="${escapeHtml(sbPlace)}" placeholder="Split bill dari mana? (mis. Warung Bu Sri)" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800">
           ${me ? '' : '<div class="text-[11px] font-semibold text-slate-500">Yang mana kamu? Cukup pilih sekali.</div>'}
@@ -5182,7 +5253,7 @@
       }
       box.className = cls;
       box.classList.remove('hidden');
-      box.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="font-extrabold text-sm">${formatRp(perUse)} / pakai</span><span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/70">${badge}</span></div><div class="opacity-85 mt-1">Estimasi ~${totalUses.toLocaleString('id-ID')} kali pakai selama ${yrs} tahun. ${verdict}</div>`;
+      box.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="font-semibold text-sm">${formatRp(perUse)} / pakai</span><span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-white/70">${badge}</span></div><div class="opacity-85 mt-1">Estimasi ~${totalUses.toLocaleString('id-ID')} kali pakai selama ${yrs} tahun. ${verdict}</div>`;
     }
 
     // 8. Simulasi Cicilan
@@ -5355,16 +5426,16 @@
     // Alokasi Gaji
     if ($('allocModePctBtn')) $('allocModePctBtn').addEventListener('click', () => {
       allocMode = 'pct';
-      $('allocModePctBtn').className = 'px-2.5 py-1 rounded-md text-[10px] font-semibold bg-white text-slate-900 shadow-sm';
-      $('allocModeNomBtn').className = 'px-2.5 py-1 rounded-md text-[10px] font-semibold text-slate-500';
+      $('allocModePctBtn').className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-900 shadow-sm';
+      $('allocModeNomBtn').className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-500';
       ['allocLblNeed','allocLblWant','allocLblSave'].forEach(i => $(i).textContent = '(%)');
       $('allocNeedInput').value = '50'; $('allocWantInput').value = '30'; $('allocSaveInput').value = '20';
       updateAllocation();
     });
     if ($('allocModeNomBtn')) $('allocModeNomBtn').addEventListener('click', () => {
       allocMode = 'nom';
-      $('allocModeNomBtn').className = 'px-2.5 py-1 rounded-md text-[10px] font-semibold bg-white text-slate-900 shadow-sm';
-      $('allocModePctBtn').className = 'px-2.5 py-1 rounded-md text-[10px] font-semibold text-slate-500';
+      $('allocModeNomBtn').className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-900 shadow-sm';
+      $('allocModePctBtn').className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-500';
       ['allocLblNeed','allocLblWant','allocLblSave'].forEach(i => $(i).textContent = '(Rp)');
       $('allocNeedInput').value = ''; $('allocWantInput').value = ''; $('allocSaveInput').value = '';
       updateAllocation();
@@ -5463,8 +5534,8 @@
     function syncOcrSettingsUI() {
       const mode = prefs.ocrMode === 'offline' ? 'offline' : 'hybrid';
       const hasKey = Boolean((prefs.geminiApiKey || '').trim());
-      const onCls = 'px-2.5 py-1 rounded-md text-[10px] font-semibold transition bg-white text-slate-900 shadow-sm';
-      const offCls = 'px-2.5 py-1 rounded-md text-[10px] font-semibold transition text-slate-500';
+      const onCls = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-slate-900 shadow-sm';
+      const offCls = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500';
       if ($('ocrModeHybridBtn')) $('ocrModeHybridBtn').className = mode === 'hybrid' ? onCls : offCls;
       if ($('ocrModeOfflineBtn')) $('ocrModeOfflineBtn').className = mode === 'offline' ? onCls : offCls;
       if ($('geminiApiKeyInput') && document.activeElement !== $('geminiApiKeyInput')) {
@@ -5480,36 +5551,36 @@
       const isOffReady = ocrOfflineState === 'ready';
       const badgeText = usingAi
         ? 'AI Vision + Offline'
-        : (isOffReady ? 'Siap Offline ✓' : (ocrOfflineState === 'downloading' ? 'Menyiapkan...' : 'Offline Ringan'));
+        : (isOffReady ? 'Siap Offline' : (ocrOfflineState === 'downloading' ? 'Menyiapkan...' : 'Offline Ringan'));
       const badgeGood = usingAi || isOffReady;
 
       if (badge) {
         badge.textContent = badgeText;
-        badge.className = `px-2 py-0.5 rounded-lg text-[10px] font-bold shrink-0 ${badgeGood ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`;
+        badge.className = `px-2 py-0.5 rounded-lg text-[11px] font-semibold shrink-0 ${badgeGood ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`;
       }
       if (modalBadge) {
         modalBadge.textContent = badgeText;
-        modalBadge.className = `px-2 py-0.5 rounded-md text-[10px] font-bold ${badgeGood ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`;
+        modalBadge.className = `px-2 py-0.5 rounded-lg text-[11px] font-semibold ${badgeGood ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`;
       }
       if (offStatus) {
         if (ocrOfflineState === 'ready') {
-          offStatus.textContent = 'Tersimpan di perangkat • Siap dipakai tanpa sinyal ✓';
-          offStatus.className = 'text-[10px] font-semibold text-emerald-600 truncate';
+          offStatus.textContent = 'Tersimpan di perangkat • Siap dipakai tanpa sinyal';
+          offStatus.className = 'text-[11px] font-semibold text-emerald-600 truncate';
         } else if (ocrOfflineState === 'downloading') {
           offStatus.textContent = 'Sedang mengunduh di latar belakang...';
-          offStatus.className = 'text-[10px] font-semibold text-amber-600 truncate';
+          offStatus.className = 'text-[11px] font-semibold text-amber-600 truncate';
         } else if (ocrOfflineState === 'savedata') {
           offStatus.textContent = 'Mode Hemat Data aktif — klik Siapkan untuk unduh manual.';
-          offStatus.className = 'text-[10px] text-slate-400 truncate';
+          offStatus.className = 'text-[11px] text-slate-400 truncate';
         } else {
           offStatus.textContent = navigator.onLine ? 'Belum tersimpan — siap diunduh otomatis.' : 'Butuh internet sebentar untuk unduh pertama.';
-          offStatus.className = 'text-[10px] text-slate-400 truncate';
+          offStatus.className = 'text-[11px] text-slate-400 truncate';
         }
       }
       if (prepBtn) {
         prepBtn.disabled = ocrOfflineState === 'downloading';
         prepBtn.textContent = ocrOfflineState === 'downloading' ? 'Mengunduh...' : (isOffReady ? 'Perbarui' : 'Siapkan');
-        prepBtn.className = `px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[10px] font-semibold shrink-0 transition ${ocrOfflineState === 'downloading' ? 'opacity-50 cursor-wait' : ''}`;
+        prepBtn.className = `px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold shrink-0 transition ${ocrOfflineState === 'downloading' ? 'opacity-50 cursor-wait' : ''}`;
       }
       if (hint) {
         if (usingAi) {
@@ -5774,11 +5845,11 @@
         );
         const ms = Date.now() - t0;
         const unsaved = key !== (prefs.geminiApiKey || '').trim();
-        const msg = `✓ Terhubung ke ${res.provider.label} (${res.model}, ${ms} ms)${unsaved ? ' — klik Simpan untuk menerapkan.' : '.'}`;
+        const msg = `Terhubung ke ${res.provider.label} (${res.model}, ${ms} ms)${unsaved ? ' — klik Simpan untuk menerapkan.' : '.'}`;
         setGeminiTestResult('ok', msg);
         showToast(`API Key valid (${res.provider.label})!`, 'ok');
       } catch (err) {
-        setGeminiTestResult('err', `✗ Gagal: ${err?.message || 'Key tidak valid atau ditolak server.'}`);
+        setGeminiTestResult('err', `Gagal: ${err?.message || 'Key tidak valid atau ditolak server.'}`);
         showToast('Tes API Key gagal', 'warn');
       } finally {
         btn.disabled = false;
@@ -5839,8 +5910,8 @@
     let ocrDetectedDate = '';
 
     function syncOcrFilterButtons() {
-      const onCls = 'px-2 py-0.5 rounded-md text-[10px] font-semibold transition bg-white text-slate-900 shadow-sm';
-      const offCls = 'px-2 py-0.5 rounded-md text-[10px] font-semibold transition text-slate-500';
+      const onCls = 'px-2 py-0.5 rounded-lg text-[11px] font-semibold transition bg-white text-slate-900 shadow-sm';
+      const offCls = 'px-2 py-0.5 rounded-lg text-[11px] font-semibold transition text-slate-500';
       if ($('ocrFilterAutoBtn')) $('ocrFilterAutoBtn').className = ocrCurrentFilter === 'auto' ? onCls : offCls;
       if ($('ocrFilterSharpBtn')) $('ocrFilterSharpBtn').className = ocrCurrentFilter === 'sharp' ? onCls : offCls;
       if ($('ocrFilterOrigBtn')) $('ocrFilterOrigBtn').className = ocrCurrentFilter === 'orig' ? onCls : offCls;
@@ -6306,7 +6377,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
       const field = 'rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-800';
       document.body.insertAdjacentHTML('beforeend', `<div id="aiBatchModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-3">
         <div class="bg-white rounded-3xl p-5 w-full max-w-md max-h-[85vh] overflow-y-auto space-y-3">
-          <div class="flex justify-between items-center"><h2 class="text-sm font-bold text-slate-900">Catat banyak</h2><button type="button" id="aiClose" class="text-xs text-slate-500">Tutup</button></div>
+          <div class="flex justify-between items-center"><h2 class="text-sm font-semibold text-slate-900">Catat banyak</h2><button type="button" id="aiClose" class="text-xs text-slate-500">Tutup</button></div>
           <textarea id="aiText" rows="3" class="w-full ${field}" placeholder="tadi kopi 15k, bensin 30k pakai qris, dapat kiriman 100k"></textarea>
           <label class="block text-[11px] text-slate-500">Atau pilih screenshot m-banking / e-wallet<input id="aiFile" type="file" accept="image/*" multiple class="block mt-1 text-xs"></label>
           <button type="button" id="aiRead" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold">Baca dengan AI</button>
@@ -6550,8 +6621,8 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
         if (!key) { out.textContent = 'Isi key DeepSeek dulu.'; return; }
         prefs.deepseekKey = key; savePrefs();
         out.textContent = 'Menguji DeepSeek...';
-        try { await callDeepSeek(key, 'Balas: OK', 30000); out.textContent = '✓ DeepSeek tersambung.'; }
-        catch (e) { out.textContent = '✗ ' + e.message; }
+        try { await callDeepSeek(key, 'Balas: OK', 30000); out.textContent = 'DeepSeek tersambung.'; }
+        catch (e) { out.textContent = 'Gagal: ' + e.message; }
       });
     }
 
@@ -7702,10 +7773,10 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
         : Math.max(0.05, totalVal * 0.02);
       const ok = diff <= tol;
       banner.className = ok
-        ? 'text-[10px] font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700'
-        : 'text-[10px] font-medium px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-700';
+        ? 'text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700'
+        : 'text-[11px] font-medium px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-700';
       banner.textContent = ok
-        ? `Jumlah item (${formatOcrMoney(est, cur)}) cocok dengan Total ✓`
+        ? `Jumlah item (${formatOcrMoney(est, cur)}) cocok dengan Total`
         : `Hitungan item: ${formatOcrMoney(est, cur)} vs Total ${formatOcrMoney(totalVal, cur)} (selisih ${formatOcrMoney(diff, cur)} — cek item/pajak atau coba filter Tajam)`;
       banner.classList.remove('hidden');
     }
