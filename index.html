@@ -294,6 +294,13 @@
     .tool-ico { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: .6rem; background: #eef1f6; color: #334155; }
     .tool-ico svg { width: 1rem; height: 1rem; }
     html.dark .tool-ico { background: #1e293b; color: #cbd5e1; }
+    body.ringkas .sum-extra { display: none !important; }
+    @media (max-width: 639px) {
+      body { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+      #mainNavBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; margin: 0; border-radius: 0; border-width: 1px 0 0; padding: .35rem .35rem calc(.35rem + env(safe-area-inset-bottom, 0px)); overflow: visible; }
+      #mainNavBar .nav-tab { flex: 1 1 0; min-width: 0; flex-direction: column; gap: .2rem; padding: .45rem .1rem; font-size: 11px; }
+      #mainNavBar .nav-tab svg { width: 1.15rem; height: 1.15rem; }
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased pb-20 sm:pb-12">
@@ -3576,6 +3583,7 @@
         }`;
       });
       const nav = $('mainNavBar');
+      document.body.classList.toggle('ringkas', tabName !== 'input');
       const on = nav && nav.querySelector(`[data-tab="${tabName}"]`);
       if (on) nav.scrollTo({ left: on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
       document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
@@ -6163,7 +6171,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
 
     // v55: lapisan bahasa Inggris untuk teks antarmuka
     (function setupEnglish() {
-      const D = `Belum diatur=Not set|Saldo Bulan Ini=This Month's Balance|Pemasukan=Income|Pengeluaran=Expense|Catat=Record|Riwayat=History|Atur=Plan|Peralatan=Tools|Pengaturan=Settings|Cek=Check|Pengeluaran melewati batas aman=Spending is over the safe limit|Deskripsi / Catat Cepat=Description / Quick Add|Scan Struk=Scan Receipt|Terdeteksi:=Detected:|Nominal & Mata Uang=Amount & Currency|Kurs IDR siap=IDR rate ready|Catatan (opsional)=Note (optional)|Kategori=Category|Tambah Kategori=Add Category|Metode Bayar=Payment Method|Tag Kantong=Pocket Tag|Tanggal=Date|Kemarin=Yesterday|Simpan Pengeluaran=Save Expense|Simpan Pemasukan=Save Income|Terakhir Dicatat=Recent|Lihat semua →=See all →|Distribusi Pengeluaran=Expense Distribution|Keluar=Out|Masuk=In|Rapor Perbandingan=Comparison Report|Daftar Transaksi=Transactions|Semua=All|Budget Bulanan & Jatah Harian=Monthly Budget & Daily Allowance|Otomatis hitung sisa aman per hari supaya nggak kebablasan.=Shows how much is safe to spend per day.|Simpan=Save|Aman dipakai hari ini=Safe to spend today|Deteksi Bocor Halus=Small Leak Detector|Total pengeluaran kecil berulang yang sering nggak terasa.=Total of small repeated expenses that add up.|Di bawah=Below|Batas Budget per Kategori=Budget Limit per Category|Opsional. Kosongkan atau isi 0 kalau tidak ingin dibatasi.=Optional. Leave empty or 0 for no limit.|Pengingat Tagihan Rutin=Recurring Bill Reminders|Muncul notifikasi tipis di atas H-3 sebelum jatuh tempo.=A banner appears 3 days before the due date.|Utang & Piutang=Debts & Loans|Otomatis update jika ketik mis.=Updates automatically when you type e.g.|atau=or|di Catat Cepat.=in Quick Add.|Piutang (dipinjam)=Owed to me|Utang (meminjam)=I owe|Tambah=Add|Simulasi Sebelum Beli=Before-You-Buy Check|Cek dulu sebelum checkout — masih aman atau bikin minus?=Check before checkout: still safe or going negative?|Target Tabungan=Savings Goals|Pantau progres celengan beserta estimasi waktu tercapai.=Track progress and estimated completion.|Alokasi Gaji Otomatis=Salary Allocation|Pecah pemasukan ke Kebutuhan, Keinginan, & Tabungan (bebas persen atau nominal).=Split income into Needs, Wants & Savings.|Kebutuhan=Needs|Keinginan=Wants|Tabungan=Savings|Split Bill Cepat=Quick Split Bill|Bisa scan struk otomatis atau input manual. Pilih siapa ikut tiap item, pajak & diskon dibagi proporsional.=Scan or type items, pick who shares each; tax and discount are split proportionally.|+ Orang=+ Person|Pajak / Service gabungan (%)=Tax / Service (%)|Diskon gabungan (%)=Discount (%)|Kalkulator Harga per Pakai=Cost per Use|Bandingkan harga barang dengan perkiraan masa pakainya.=Compare price with expected lifetime.|Pilih jenis barang (benchmark)=Pick an item type|Perkiraan masa pakai (tahun)=Expected lifetime (years)|Dipakai berapa kali / minggu?=Uses per week?|Simulasi Cicilan / Paylater=Installment / Paylater Simulator|Lihat total uang yang benar-benar keluar dibanding beli cash.=See the real total compared with paying cash.|Tenor (bulan)=Term (months)|Bunga / biaya (% per bulan)=Interest / fee (% per month)|Umum & Sync=General & Sync|Kategori & Tag=Categories & Tags|Pengaturan Fitur=Features|Nyalakan atau matikan alat bantu sesuai kebutuhanmu.=Turn tools on or off.|Kalkulator Jam Kerja=Work Hours Calculator|Penghasilan=Earnings|Per Jam=Hourly|Durasi 1 shift (jam)=Shift length (hours)|Tanggal gajian tiap bulan=Monthly payday|Simpan Pengaturan=Save Settings|Tes Koneksi=Test Connection|Kurs Mata Uang Dunia=Exchange Rates|Perbarui=Refresh|Mode Scan=Scan Mode|Offline Saja=Offline Only|Siapkan=Prepare|Tes=Test|Backup & Kelola Data Lokal=Backup & Local Data|Sync Ulang Semua Pending=Resync All Pending|Tambah Kategori Baru=New Category|Kata Kunci Deteksi Otomatis=Auto-detect Keywords|Ikon=Icon|Simpan Kategori=Save Category|Batal=Cancel|Tag Kantong Kustom=Custom Pocket Tags|Daftar Kategori & Kata Kunci=Categories & Keywords|Pilih Mata Uang=Choose Currency|Hapus item ini?=Delete this item?|Hapus=Delete|Nominal=Amount|Metode=Method|Waktu=Time|Catatan=Note|Tutup=Close|Ambil Foto=Take Photo|Pilih Galeri=From Gallery|Atur Key=Set Key|Putar 90°=Rotate 90°|Tajam=Sharp|Asli=Original|Memproses gambar...=Processing image...|Toko / Keterangan=Store / Description|Mata Uang=Currency|Pajak (%)=Tax (%)|Diskon (%)=Discount (%)|+ Tambah Item=+ Add Item|Masuk Catat Cepat=Send to Quick Add|Masuk Split Bill=Send to Split Bill|Makan & Minum=Food & Drinks|Belanja=Shopping|Tagihan & Kuota=Bills & Data|Hiburan=Entertainment|Kesehatan=Health|Lainnya=Other|Gaji / Honor=Salary / Fees|Usaha / Penjualan=Business / Sales|Transfer / Hadiah=Transfer / Gift|Pemasukan Lain=Other Income|#pribadi=#personal|#kerja=#work|#tabungan=#savings|Bagikan=Share|Ini aku=That's me|Ganti namaku=Change my name|Salin Rekap=Copy Summary|Yang mana kamu? Cukup pilih sekali.=Which one is you? Pick once.|Split bill dari mana? (mis. Warung Bu Sri)=Where from? (e.g. restaurant)|Catat banyak=Multiple entries|Baca dengan AI=Read with AI|Membaca…=Reading…|Cek dulu sebelum disimpan.=Check before saving.|Mirip yang sudah dicatat=Similar entry exists|Transaksi dihapus=Transaction deleted|Sudah dicatat=Recorded|Contoh: kopi 25k, app 14 usd, buku 10 euro, ramen 1200 yen=e.g. coffee 25k, app 14 usd, book 10 euro|Tambahkan detail, nama toko, atau keterangan ekstra...=Add details or store name...|Cari deskripsi, kategori, atau USD...=Search description, category, USD...|Nama orang=Person's name|Nama toko / struk=Store / receipt name`;
+      const D = `Belum diatur=Not set|Saldo Bulan Ini=This Month's Balance|Pemasukan=Income|Pengeluaran=Expense|Catat=Record|Riwayat=History|Atur=Plan|Peralatan=Tools|Pengaturan=Settings|Cek=Check|Pengeluaran melewati batas aman=Spending is over the safe limit|Deskripsi / Catat Cepat=Description / Quick Add|Scan Struk=Scan Receipt|Terdeteksi:=Detected:|Nominal & Mata Uang=Amount & Currency|Kurs IDR siap=IDR rate ready|Catatan (opsional)=Note (optional)|Kategori=Category|Tambah Kategori=Add Category|Metode Bayar=Payment Method|Tag Kantong=Pocket Tag|Tanggal=Date|Kemarin=Yesterday|Simpan Pengeluaran=Save Expense|Simpan Pemasukan=Save Income|Terakhir Dicatat=Recent|Lihat semua →=See all →|Distribusi Pengeluaran=Expense Distribution|Keluar=Out|Masuk=In|Rapor Perbandingan=Comparison Report|Daftar Transaksi=Transactions|Semua=All|Budget Bulanan & Jatah Harian=Monthly Budget & Daily Allowance|Otomatis hitung sisa aman per hari supaya nggak kebablasan.=Shows how much is safe to spend per day.|Simpan=Save|Aman dipakai hari ini=Safe to spend today|Deteksi Bocor Halus=Small Leak Detector|Total pengeluaran kecil berulang yang sering nggak terasa.=Total of small repeated expenses that add up.|Di bawah=Below|Batas Budget per Kategori=Budget Limit per Category|Opsional. Kosongkan atau isi 0 kalau tidak ingin dibatasi.=Optional. Leave empty or 0 for no limit.|Pengingat Tagihan Rutin=Recurring Bill Reminders|Muncul notifikasi tipis di atas H-3 sebelum jatuh tempo.=A banner appears 3 days before the due date.|Utang & Piutang=Debts & Loans|Otomatis update jika ketik mis.=Updates automatically when you type e.g.|atau=or|di Catat Cepat.=in Quick Add.|Piutang (dipinjam)=Owed to me|Utang (meminjam)=I owe|Tambah=Add|Simulasi Sebelum Beli=Before-You-Buy Check|Cek dulu sebelum checkout — masih aman atau bikin minus?=Check before checkout: still safe or going negative?|Target Tabungan=Savings Goals|Pantau progres celengan beserta estimasi waktu tercapai.=Track progress and estimated completion.|Alokasi Gaji Otomatis=Salary Allocation|Pecah pemasukan ke Kebutuhan, Keinginan, & Tabungan (bebas persen atau nominal).=Split income into Needs, Wants & Savings.|Kebutuhan=Needs|Keinginan=Wants|Tabungan=Savings|Split Bill Cepat=Quick Split Bill|Bisa scan struk otomatis atau input manual. Pilih siapa ikut tiap item, pajak & diskon dibagi proporsional.=Scan or type items, pick who shares each; tax and discount are split proportionally.|+ Orang=+ Person|Pajak / Service gabungan (%)=Tax / Service (%)|Diskon gabungan (%)=Discount (%)|Kalkulator Harga per Pakai=Cost per Use|Bandingkan harga barang dengan perkiraan masa pakainya.=Compare price with expected lifetime.|Pilih jenis barang (benchmark)=Pick an item type|Perkiraan masa pakai (tahun)=Expected lifetime (years)|Dipakai berapa kali / minggu?=Uses per week?|Simulasi Cicilan / Paylater=Installment / Paylater Simulator|Lihat total uang yang benar-benar keluar dibanding beli cash.=See the real total compared with paying cash.|Tenor (bulan)=Term (months)|Bunga / biaya (% per bulan)=Interest / fee (% per month)|Umum & Sync=General & Sync|Kategori & Tag=Categories & Tags|Pengaturan Fitur=Features|Nyalakan atau matikan alat bantu sesuai kebutuhanmu.=Turn tools on or off.|Kalkulator Jam Kerja=Work Hours Calculator|Penghasilan=Earnings|Per Jam=Hourly|Durasi 1 shift (jam)=Shift length (hours)|Tanggal gajian tiap bulan=Monthly payday|Simpan Pengaturan=Save Settings|Tes Koneksi=Test Connection|Kurs Mata Uang Dunia=Exchange Rates|Perbarui=Refresh|Mode Scan=Scan Mode|Offline Saja=Offline Only|Siapkan=Prepare|Tes=Test|Backup & Kelola Data Lokal=Backup & Local Data|Sync Ulang Semua Pending=Resync All Pending|Tambah Kategori Baru=New Category|Kata Kunci Deteksi Otomatis=Auto-detect Keywords|Ikon=Icon|Simpan Kategori=Save Category|Batal=Cancel|Tag Kantong Kustom=Custom Pocket Tags|Daftar Kategori & Kata Kunci=Categories & Keywords|Pilih Mata Uang=Choose Currency|Hapus item ini?=Delete this item?|Hapus=Delete|Nominal=Amount|Metode=Method|Waktu=Time|Catatan=Note|Tutup=Close|Ambil Foto=Take Photo|Pilih Galeri=From Gallery|Atur Key=Set Key|Putar 90°=Rotate 90°|Tajam=Sharp|Asli=Original|Memproses gambar...=Processing image...|Toko / Keterangan=Store / Description|Mata Uang=Currency|Pajak (%)=Tax (%)|Diskon (%)=Discount (%)|+ Tambah Item=+ Add Item|Masuk Catat Cepat=Send to Quick Add|Masuk Split Bill=Send to Split Bill|Semua alat=All tools|Makan & Minum=Food & Drinks|Belanja=Shopping|Tagihan & Kuota=Bills & Data|Hiburan=Entertainment|Kesehatan=Health|Lainnya=Other|Gaji / Honor=Salary / Fees|Usaha / Penjualan=Business / Sales|Transfer / Hadiah=Transfer / Gift|Pemasukan Lain=Other Income|#pribadi=#personal|#kerja=#work|#tabungan=#savings|Bagikan=Share|Ini aku=That's me|Ganti namaku=Change my name|Salin Rekap=Copy Summary|Yang mana kamu? Cukup pilih sekali.=Which one is you? Pick once.|Split bill dari mana? (mis. Warung Bu Sri)=Where from? (e.g. restaurant)|Catat banyak=Multiple entries|Baca dengan AI=Read with AI|Membaca…=Reading…|Cek dulu sebelum disimpan.=Check before saving.|Mirip yang sudah dicatat=Similar entry exists|Transaksi dihapus=Transaction deleted|Sudah dicatat=Recorded|Contoh: kopi 25k, app 14 usd, buku 10 euro, ramen 1200 yen=e.g. coffee 25k, app 14 usd, book 10 euro|Tambahkan detail, nama toko, atau keterangan ekstra...=Add details or store name...|Cari deskripsi, kategori, atau USD...=Search description, category, USD...|Nama orang=Person's name|Nama toko / struk=Store / receipt name`;
       const map = new Map(D.split('|').map(p => p.split('=')));
       const rules = [
         [/^Hari ini: (.*)$/, 'Today: $1'], [/^Sisa (.*)$/, 'Left: $1'], [/^(\d+) hari tersisa$/, '$1 days left'],
@@ -6234,6 +6242,49 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
         input.value = '';
         openAndRead();
       }, true);
+      refreshIcons();
+    })();
+
+    // v57: ringkasan ringkas di luar tab Catat, dan Peralatan berbentuk grid
+    (function setupLayout() {
+      const balance = document.querySelector('[data-i18n="balanceMonth"]');
+      const card = balance && balance.closest('section');
+      let row = card && card.querySelector('[data-i18n="income"]');
+      while (row && !row.parentElement.contains(balance)) row = row.parentElement;
+      if (row) row.classList.add('sum-extra');
+      if ($('smartStatusBar')) $('smartStatusBar').classList.add('sum-extra');
+
+      const page = $('tab-tools');
+      if (!page) return;
+      const cards = [...page.children].filter(el => el.querySelector('.tool-title'));
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-3';
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'flex items-center gap-1.5 text-xs font-semibold text-slate-600 py-1';
+      back.innerHTML = '<i data-lucide="arrow-left" class="w-4 h-4"></i><span>Semua alat</span>';
+      const open = target => {
+        cards.forEach(c => c.classList.toggle('hidden', c !== target));
+        grid.classList.toggle('hidden', !!target);
+        back.classList.toggle('hidden', !target);
+      };
+      cards.forEach(c => {
+        const title = c.querySelector('.tool-title');
+        const icon = title.querySelector('[data-lucide]').getAttribute('data-lucide');
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'bg-white rounded-2xl border border-slate-200/70 p-4 flex flex-col items-start gap-3 text-left text-xs font-semibold text-slate-700';
+        tile.innerHTML = `<span class="tool-ico"><i data-lucide="${icon}"></i></span><span>${escapeHtml(title.textContent.trim())}</span>`;
+        tile.addEventListener('click', () => { open(c); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+        grid.append(tile);
+      });
+      page.prepend(back, grid);
+      open(null);
+      back.addEventListener('click', () => open(null));
+      // ketuk tab Peralatan lagi = kembali ke grid
+      document.querySelector('#mainNavBar [data-tab="tools"]').addEventListener('click', () => open(null));
+      const split = cards.find(c => c.querySelector('#splitBillCard'));
+      if ($('ocrApplySplitBtn') && split) $('ocrApplySplitBtn').addEventListener('click', () => open(split));
       refreshIcons();
     })();
 
