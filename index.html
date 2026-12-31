@@ -360,6 +360,19 @@
     html body div[id$="Modal"]:not(#_) > div { background: rgba(244,249,253,.88) !important; -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); }
     html.dark body div[id$="Modal"]:not(#_) > div { background: rgba(14,28,46,.88) !important; }
     @media (prefers-reduced-transparency: reduce) { html body div[id$="Modal"]:not(#_) > div { background: var(--surface) !important; } }
+    /* v66: sapaan menyatu di kartu saldo */
+    #greetRow { display: flex; align-items: stretch; margin-bottom: 1rem; }
+    #greetCard { position: relative; flex: 0 0 40%; min-width: 0; padding-right: .75rem; }
+    #greetCard::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 1px; background: linear-gradient(transparent, rgba(255,255,255,.35), transparent); }
+    #greetArt svg { width: 2.75rem; height: 2.75rem; margin: -.25rem 0 .15rem -.3rem; filter: drop-shadow(0 0 12px rgba(255,196,90,.55)); }
+    #greetText { font-size: .75rem; font-weight: 500; color: rgba(255,255,255,.8); }
+    html body #greetName { width: 100%; background: transparent !important; border: 0 !important; box-shadow: none !important; outline: 0; padding: 0; font-size: 1.05rem; font-weight: 800; color: #fff !important; text-overflow: ellipsis; }
+    #greetName::placeholder { color: rgba(255,255,255,.55); }
+    #greetRight { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: .35rem; text-align: right; }
+    html body #greetRight #sumBalance { margin: 0; font-size: clamp(1.35rem, 6.6vw, 2.125rem); line-height: 1.15; white-space: nowrap; }
+    body.ringkas #greetCard { display: none; }
+    body.ringkas #greetRow { margin-bottom: 0; }
+    body.ringkas #greetRight { align-items: flex-start; text-align: left; }
   </style>
 </head>
 <body class="min-h-screen antialiased pb-20 sm:pb-12">
@@ -1142,6 +1155,12 @@
 
       <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-soft space-y-3">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="backupTitle">Backup & Kelola Data Lokal</h2>
+        <div class="grid grid-cols-2 gap-2 mb-2">
+          <button type="button" id="fullBackupBtn" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Backup Lengkap</button>
+          <button type="button" id="shareKeyBtn" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Bagikan API Key</button>
+          <button type="button" id="lockedRestoreBtn" class="col-span-2 px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Restore Terkunci (password)</button>
+          <input type="file" id="lockedRestoreInput" accept=".json" class="hidden" />
+        </div>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="backupJsonBtn" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
             <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup JSON
@@ -3523,6 +3542,106 @@
         box.textContent = 'Gagal terhubung. Pastikan URL berakhiran /exec dan akses diset ke "Siapa saja".';
       }
     });
+
+    // v64: backup terkunci (AES-GCM + PBKDF2), password direset lewat sheet "Keamanan"
+    const enc = new TextEncoder();
+    const b64 = u => { let t = ''; new Uint8Array(u).forEach(c => t += String.fromCharCode(c)); return btoa(t); };
+    const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+    async function pwBits(pw, salt) {
+      const k = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+      return crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, k, 256);
+    }
+    const aesKey = async (pw, salt) => crypto.subtle.importKey('raw', await pwBits(pw, salt), 'AES-GCM', false, ['encrypt', 'decrypt']);
+    async function sealBackup(obj, pw) {
+      const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(pw, salt), enc.encode(JSON.stringify(obj)));
+      return JSON.stringify({ qeLocked: 1, salt: b64(salt), iv: b64(iv), data: b64(data) });
+    }
+    async function openBackup(file, pw) {
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(file.iv) }, await aesKey(pw, unb64(file.salt)), unb64(file.data));
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+
+    function askPassword(title, info, twice) {
+      return new Promise(done => {
+        document.body.insertAdjacentHTML('beforeend', `<div id="pwModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl p-5 w-full max-w-sm space-y-3">
+            <p class="text-sm font-bold text-slate-800">${title}</p><p class="text-xs text-slate-500">${info}</p>
+            <input id="pw1" type="password" placeholder="Password" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">
+            ${twice ? '<input id="pw2" type="password" placeholder="Ulangi password" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">' : ''}
+            <div class="flex gap-2"><button id="pwCancel" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
+            <button id="pwOk" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold">Lanjut</button></div>
+          </div></div>`);
+        const end = v => { $('pwModal').remove(); done(v); };
+        $('pwCancel').onclick = () => end('');
+        $('pwOk').onclick = () => {
+          const v = $('pw1').value;
+          if (twice && (v.length < 12 || v !== $('pw2').value)) return showToast('Minimal 12 karakter dan harus sama', 'warn');
+          if (v) end(v);
+        };
+      });
+    }
+
+    // password utama: sidik (bukan password aslinya) disimpan di sheet
+    async function mainPassword() {
+      if (!state.settings.apiUrl) { showToast('Isi URL Apps Script dulu', 'warn'); return ''; }
+      let verifier = prefs.pwVerifier || '';
+      if (navigator.onLine) {
+        const d = await api({ action: 'pwget' });
+        if (!('verifier' in d)) throw new Error('Apps Script belum dipasangi kode password');
+        verifier = d.verifier;
+      }
+      const isNew = !verifier;
+      const pw = await askPassword(isNew ? 'Buat password backup' : 'Masukkan password backup', isNew ? 'Minimal 12 karakter. Untuk reset, hapus sel B1 di sheet Keamanan.' : 'Lupa? Hapus sel B1 di sheet Keamanan, lalu buat baru.', isNew);
+      if (!pw) return '';
+      if (isNew) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const mine = `${b64(salt)}:${b64(await pwBits(pw, salt))}`;
+        verifier = (await api({ action: 'pwset', verifier: mine })).verifier;
+        if (verifier !== mine) throw new Error('Password sudah dibuat di perangkat lain, coba lagi');
+      } else {
+        const [salt, hash] = verifier.split(':');
+        if (b64(await pwBits(pw, unb64(salt))) !== hash) { showToast('Password salah', 'err'); return ''; }
+      }
+      prefs.pwVerifier = verifier; savePrefs();
+      return pw;
+    }
+
+    const aiKeys = () => ({ geminiApiKey: prefs.geminiApiKey || '', deepseekKey: prefs.deepseekKey || '' });
+    $('fullBackupBtn').addEventListener('click', async () => {
+      try {
+        const pw = await mainPassword();
+        if (!pw) return;
+        downloadFile(await sealBackup({ type: 'full', state, keys: { ...aiKeys(), userName: prefs.userName || '' } }, pw), `QuickExpense_Lengkap_${getLocalDateStr(0)}.qebackup.json`, 'application/json');
+      } catch (e) { showToast(e.message || 'Backup gagal', 'err'); }
+    });
+    $('shareKeyBtn').addEventListener('click', async () => {
+      if (!prefs.geminiApiKey && !prefs.deepseekKey) return showToast('Belum ada API key', 'warn');
+      const pw = await askPassword('Bagikan API Key', 'Buat password KHUSUS untuk file ini, jangan sama dengan password backup lengkapmu.', true);
+      if (pw) downloadFile(await sealBackup({ type: 'keys', keys: aiKeys() }, pw), 'QuickExpense_APIKey.qebackup.json', 'application/json');
+    });
+    $('lockedRestoreBtn').addEventListener('click', () => $('lockedRestoreInput').click());
+    $('lockedRestoreInput').addEventListener('change', async e => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      try {
+        const file = JSON.parse(await f.text());
+        if (!file.qeLocked) return showToast('Ini bukan file backup terkunci', 'err');
+        const pw = await askPassword('Restore', 'Masukkan password file ini. Backup lengkap akan MENGGANTI data di perangkat ini.', false);
+        if (!pw) return;
+        let d;
+        try { d = await openBackup(file, pw); } catch (_) { return showToast('Password salah atau file rusak', 'err'); }
+        Object.entries(d.keys || {}).forEach(([k, v]) => { if (v) prefs[k] = v; });
+        savePrefs();
+        if (d.type === 'full') { Object.assign(state, d.state); saveState(); }
+        if ($('geminiApiKeyInput')) $('geminiApiKeyInput').value = prefs.geminiApiKey || '';
+        if ($('deepseekKeyInput')) $('deepseekKeyInput').value = prefs.deepseekKey || '';
+        syncSettingsInputs(); renderAll(); window.qePaintGreet?.();
+        showToast(d.type === 'full' ? 'Backup lengkap dipulihkan' : 'API key terisi', 'ok');
+      } catch (_) { showToast('Gagal membaca file', 'err'); }
+    });
+
+    window.qeSetName = n => { prefs.userName = n; savePrefs(); };
 
     // Export CSV & JSON Backup
     $('exportCsvBtn').addEventListener('click', () => {
@@ -7828,6 +7947,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
     const modal = (id, btn) => ({ open: () => shown(id), close: () => el(btn) ? el(btn).click() : el(id).classList.add('hidden') });
     // urutan: paling atas dulu
     const layers = [
+      modal('pwModal', 'pwCancel'),
       modal('confirmModal', 'confirmCancelBtn'),
       modal('curModal', 'closeCurModalBtn'),
       modal('txDetailModal', 'closeTxDetailBtn'),
@@ -7855,6 +7975,47 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
     });
     new MutationObserver(sync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
     sync();
+  })();
+</script>
+<script>
+  // v65: sapaan sesuai jam + nama pengguna
+  (function () {
+    const hero = document.getElementById('heroCard');
+    if (!hero) return;
+    const amount = document.getElementById('sumBalance'), pill = document.getElementById('todaySpendPill');
+    const row = document.createElement('div'), right = document.createElement('div');
+    row.id = 'greetRow'; right.id = 'greetRight';
+    amount.parentElement.insertBefore(row, amount.parentElement.firstElementChild);
+    right.append(document.querySelector('#heroCard [data-i18n="balanceMonth"]'), amount, pill);
+    row.innerHTML = `<div id="greetCard"><span id="greetArt" aria-hidden="true"></span>
+      <p id="greetText"></p><input id="greetName" maxlength="24" autocomplete="off" aria-label="Nama kamu"></div>`;
+    const oldHead = row.nextElementSibling;
+    row.append(right);
+    oldHead.remove();
+    const PREFS = 'quick_expense_prefs_v1';
+    const read = () => { try { return JSON.parse(localStorage.getItem(PREFS)) || {}; } catch (e) { return {}; } };
+    const input = document.getElementById('greetName');
+    const sun = (cy, extra) => `<svg viewBox="0 0 64 64"><g stroke="#ffc65c" stroke-width="3.5" stroke-linecap="round"><path d="M32 ${cy - 22}v5M32 ${cy + 17}v5M${10} ${cy}h5M49 ${cy}h5M16.5 ${cy - 15.5}l3.5 3.5M44 ${cy + 12}l3.5 3.5M16.5 ${cy + 15.5}l3.5-3.5M44 ${cy - 12}l3.5-3.5"/></g><circle cx="32" cy="${cy}" r="12" fill="#ffb43d"/>${extra}</svg>`;
+    const cloud = '<path d="M20 54a9 9 0 0 1 1-18 12 12 0 0 1 22 2 8 8 0 0 1 1 16z" fill="#fff" fill-opacity=".8" stroke="#9cc4ea" stroke-width="1.5"/>';
+    const moon = '<svg viewBox="0 0 64 64"><path d="M40 10a22 22 0 1 0 14 36A24 24 0 0 1 40 10z" fill="#ffd97a"/><g fill="#9cc4ea"><circle cx="50" cy="18" r="2.5"/><circle cx="55" cy="31" r="1.8"/></g></svg>';
+    let last = '';
+    function paint() {
+      const h = new Date().getHours(), en = read().lang === 'en';
+      const part = h >= 4 && h < 11 ? 0 : h >= 11 && h < 15 ? 1 : h >= 15 && h < 18 ? 2 : 3;
+      const text = (en ? ['Good morning', 'Good afternoon', 'Good afternoon', 'Good evening'] : ['Selamat pagi', 'Selamat siang', 'Selamat sore', 'Selamat malam'])[part];
+      input.placeholder = en ? 'Type your name' : 'Ketik namamu';
+      if (document.activeElement !== input) input.value = read().userName || '';
+      if (last === part + text) return;
+      last = part + text;
+      document.getElementById('greetText').textContent = text;
+      document.getElementById('greetArt').innerHTML = [sun(32, ''), sun(32, ''), sun(28, cloud), moon][part];
+    }
+    input.addEventListener('change', () => window.qeSetName(input.value.trim()));
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+    paint();
+    setInterval(paint, 30000);
+    document.addEventListener('visibilitychange', paint);
+    window.qePaintGreet = paint;
   })();
 </script>
 </body>
