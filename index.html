@@ -2,6 +2,9 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
+  <script>/* v63: pasang tema sebelum halaman digambar, biar tidak berkedip */
+    try { if (JSON.parse(localStorage.getItem('quick_expense_prefs_v1') || '{}').theme === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>QuickExpense — Catatan Keuangan 5 Detik</title>
   <meta name="theme-color" content="#0f172a" />
@@ -388,7 +391,7 @@
     </header>
 
     <!-- Summary Card -->
-    <section class="bg-slate-900 text-white rounded-3xl p-5 sm:p-6 shadow-card mb-5 relative overflow-hidden">
+    <section id="heroCard" class="bg-slate-900 text-white rounded-3xl p-5 sm:p-6 shadow-card mb-5 relative overflow-hidden">
       <div class="absolute -right-10 -top-10 w-36 h-36 bg-emerald-500/15 rounded-full blur-2xl pointer-events-none"></div>
       <div class="absolute -left-8 -bottom-10 w-32 h-32 bg-sky-500/10 rounded-full blur-2xl pointer-events-none"></div>
 
