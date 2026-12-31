@@ -301,6 +301,47 @@
       #mainNavBar .nav-tab { flex: 1 1 0; min-width: 0; flex-direction: column; gap: .2rem; padding: .45rem .1rem; font-size: 11px; }
       #mainNavBar .nav-tab svg { width: 1.15rem; height: 1.15rem; }
     }
+    /* v58: segar, datar, satu aksen */
+    :root { --bg: #f5f7f6; --surface: #ffffff; --line: #e4e9e7; --accent: #0f766e; --on-accent: #ffffff; }
+    html.dark { --bg: #0c100f; --surface: #141a18; --line: #232c29; --accent: #5eead4; --on-accent: #06201c; }
+    html body, html.dark body { background: var(--bg) !important; }
+    html body .rounded-3xl:not(.bg-slate-900), html body #mainNavBar { background-color: var(--surface) !important; border-color: var(--line) !important; box-shadow: none !important; }
+    html body #mainNavBar .nav-tab { background: transparent !important; color: #7c8884 !important; box-shadow: none !important; }
+    html body #mainNavBar .nav-tab.bg-slate-900 { color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 11%, transparent) !important; }
+    html body button.bg-slate-900, html body button.bg-blue-600 { background-color: var(--accent) !important; border-color: var(--accent) !important; color: var(--on-accent) !important; box-shadow: none !important; }
+    html body section.bg-slate-900 { background: linear-gradient(150deg, #134e48, #0b2b28) !important; border: 0 !important; box-shadow: none !important; }
+    html body section.bg-slate-900 .blur-2xl { display: none; }
+    html body section.bg-slate-900 .text-slate-400 { color: #a7c4be !important; }
+    html body .tool-ico { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+    html body input:focus, html body select:focus, html body textarea:focus { border-color: var(--accent) !important; }
+    html body input:focus-visible, html body select:focus-visible, html body textarea:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+    html body button:focus-visible { outline-color: var(--accent); }
+    /* v59: biru frost & denim */
+    :root { --bg: #E6F1FA; --surface: #ffffff; --line: #d3e4f4; --accent: #5798D7; --on-accent: #ffffff; }
+    html.dark { --bg: #0a1420; --surface: #112135; --line: #1f3550; --accent: #5798D7; --on-accent: #ffffff; }
+    html body section#heroCard { background: radial-gradient(120% 90% at 15% 0%, #8fc0ee 0%, #5798D7 45%, #2f6299 100%) !important; }
+    html.dark body section#heroCard { background: radial-gradient(120% 90% at 15% 0%, #5798D7 0%, #2a5886 45%, #122b47 100%) !important; }
+    html body section#heroCard .text-slate-400, html body section#heroCard .text-slate-300 { color: #E6F1FA !important; }
+    html body section#heroCard .text-emerald-300, html body section#heroCard .text-emerald-400, html body section#heroCard .text-rose-300, html body section#heroCard .text-rose-400 { color: #fff !important; }
+    #quickActions { background: var(--surface); border-color: var(--line) !important; }
+    body.ringkas #quickActions { display: none; }
+    .qa-ico { display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+    .qa-ico svg { width: 1.25rem; height: 1.25rem; }
+    /* v60: kaca ringan */
+    html body { background: radial-gradient(60rem 40rem at 0% 0%, rgba(87,152,215,.28), transparent 60%), radial-gradient(50rem 40rem at 100% 70%, rgba(87,152,215,.22), transparent 60%), var(--bg) !important; background-attachment: fixed !important; }
+    :root { --glass: rgba(255,255,255,.58); --edge: rgba(255,255,255,.85); }
+    html.dark { --glass: rgba(22,42,66,.52); --edge: rgba(230,241,250,.16); }
+    html body .rounded-3xl:not(.bg-slate-900):not(#heroCard) { background: var(--glass) !important; border-color: var(--edge) !important; box-shadow: inset 0 1px 0 var(--edge), 0 10px 30px -22px rgba(30,70,110,.45) !important; }
+    html body #mainNavBar, html body #quickActions { background: linear-gradient(180deg, color-mix(in srgb, var(--edge) 35%, transparent), transparent 55%), var(--glass) !important; border-color: var(--edge) !important; box-shadow: inset 0 1px 1px var(--edge), inset 0 -1px 1px rgba(87,152,215,.25), 0 12px 32px -18px rgba(20,55,95,.5) !important; }
+    /* blur hanya di elemen mengambang dan sedikit, supaya tetap ringan */
+    html body #mainNavBar, html body #quickActions { -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); }
+    @media (max-width: 639px) {
+      html body #mainNavBar { left: .75rem; right: .75rem; bottom: calc(.6rem + env(safe-area-inset-bottom, 0px)); border-width: 1px; border-radius: 1.6rem; padding: .3rem; }
+      html body #mainNavBar .nav-tab { border-radius: 1.3rem; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      html body #mainNavBar, html body #quickActions, html body .rounded-3xl:not(#heroCard) { background: var(--surface) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased pb-20 sm:pb-12">
@@ -6285,6 +6326,30 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
       document.querySelector('#mainNavBar [data-tab="tools"]').addEventListener('click', () => open(null));
       const split = cards.find(c => c.querySelector('#splitBillCard'));
       if ($('ocrApplySplitBtn') && split) $('ocrApplySplitBtn').addEventListener('click', () => open(split));
+      refreshIcons();
+    })();
+
+    // v59: aksi cepat di halaman Catat
+    (function setupQuickActions() {
+      const hero = document.querySelector('[data-i18n="balanceMonth"]')?.closest('section');
+      if (!hero) return;
+      hero.id = 'heroCard';
+      const box = document.createElement('div');
+      box.id = 'quickActions';
+      box.className = 'rounded-3xl border border-slate-200/70 p-3 mb-5 grid grid-cols-4 gap-1';
+      const toSplit = () => { switchTab('tools'); $('tab-tools').querySelector('.grid [data-lucide="users"], .grid .lucide-users')?.closest('button').click(); };
+      [['scan-line', 'Scan Struk', () => openOcrModal('input')],
+       ['image-up', 'Screenshot', () => $('quickImport')?.click()],
+       ['users', 'Split Bill', toSplit],
+       ['layout-grid', 'Semua alat', () => switchTab('tools')]].forEach(([icon, label, run]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'flex flex-col items-center gap-1.5 py-1 text-[11px] font-medium text-slate-600';
+        b.innerHTML = `<span class="qa-ico"><i data-lucide="${icon}"></i></span><span>${label}</span>`;
+        b.addEventListener('click', run);
+        box.append(b);
+      });
+      hero.after(box);
       refreshIcons();
     })();
 
