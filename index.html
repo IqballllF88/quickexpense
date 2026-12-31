@@ -342,6 +342,16 @@
     @media (prefers-reduced-transparency: reduce) {
       html body #mainNavBar, html body #quickActions, html body .rounded-3xl:not(#heroCard) { background: var(--surface) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
     }
+    /* v61: kaca lebih bening */
+    :root { --glass: rgba(255,255,255,.34); }
+    html.dark { --glass: rgba(22,42,66,.28); }
+    html body #mainNavBar { background: linear-gradient(180deg, color-mix(in srgb, var(--edge) 28%, transparent), transparent 55%), color-mix(in srgb, var(--glass) 62%, transparent) !important; -webkit-backdrop-filter: blur(9px) saturate(190%); backdrop-filter: blur(9px) saturate(190%); }
+    /* v61: tombol kembali melayang, terjangkau jempol */
+    @media (max-width: 639px) {
+      #toolBackBtn:not(.hidden) { position: fixed; z-index: 45; left: .75rem; bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px)); min-height: 48px; padding: 0 1.15rem; border-radius: 999px; font-size: .875rem; background: var(--glass); border: 1px solid var(--edge); box-shadow: 0 10px 24px -12px rgba(10,35,65,.55); -webkit-backdrop-filter: blur(12px) saturate(180%); backdrop-filter: blur(12px) saturate(180%); }
+      #tab-tools:has(#toolBackBtn:not(.hidden)) { padding-bottom: 4.5rem; }
+    }
+    @media (prefers-reduced-transparency: reduce) { html body #mainNavBar, #toolBackBtn { background: var(--surface) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
   </style>
 </head>
 <body class="min-h-screen antialiased pb-20 sm:pb-12">
@@ -6302,6 +6312,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
       grid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-3';
       const back = document.createElement('button');
       back.type = 'button';
+      back.id = 'toolBackBtn';
       back.className = 'flex items-center gap-1.5 text-xs font-semibold text-slate-600 py-1';
       back.innerHTML = '<i data-lucide="arrow-left" class="w-4 h-4"></i><span>Semua alat</span>';
       const open = target => {
@@ -7801,5 +7812,42 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
       }
     });
   </script>
+<script>
+  // v61: tombol/gesture back HP menutup lapisan teratas, bukan keluar aplikasi
+  (function () {
+    const el = id => document.getElementById(id);
+    const shown = id => el(id) && !el(id).classList.contains('hidden');
+    const modal = (id, btn) => ({ open: () => shown(id), close: () => el(btn) ? el(btn).click() : el(id).classList.add('hidden') });
+    // urutan: paling atas dulu
+    const layers = [
+      modal('confirmModal', 'confirmCancelBtn'),
+      modal('curModal', 'closeCurModalBtn'),
+      modal('txDetailModal', 'closeTxDetailBtn'),
+      modal('aiBatchModal', 'aiClose'),
+      modal('ocrModal', 'closeOcrModalBtn'),
+      { open: () => shown('tab-tools') && shown('toolBackBtn'), close: () => el('toolBackBtn').click() },
+      { open: () => !!el('tab-input') && !shown('tab-input'), close: () => document.querySelector('#mainNavBar [data-tab="input"]')?.click() }
+    ];
+    const depth = () => layers.filter(l => l.open()).length;
+    let pushed = 0, ignore = false, closing = false;
+    history.replaceState({ qe: 0 }, '');
+    function sync() {
+      if (ignore || closing) return;
+      const d = depth();
+      while (pushed < d) history.pushState({ qe: ++pushed }, '');
+      if (pushed > d) { const n = pushed - d; pushed = d; ignore = true; history.go(-n); }
+    }
+    window.addEventListener('popstate', e => {
+      const target = e.state?.qe || 0;
+      if (ignore) { ignore = false; pushed = target; sync(); return; }
+      closing = true;
+      pushed = target;
+      for (const l of layers) { if (depth() <= target) break; if (l.open()) l.close(); }
+      setTimeout(() => { closing = false; sync(); }, 0);
+    });
+    new MutationObserver(sync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    sync();
+  })();
+</script>
 </body>
 </html>
