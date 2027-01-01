@@ -1218,7 +1218,8 @@
             <select id="lapJam" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs"><option value="0">00.00</option><option value="1">01.00</option><option value="2">02.00</option><option value="3">03.00</option><option value="4">04.00</option><option value="5">05.00</option><option value="6">06.00</option><option value="7">07.00</option><option value="8">08.00</option><option value="9">09.00</option><option value="10">10.00</option><option value="11">11.00</option><option value="12">12.00</option><option value="13">13.00</option><option value="14">14.00</option><option value="15">15.00</option><option value="16">16.00</option><option value="17">17.00</option><option value="18">18.00</option><option value="19">19.00</option><option value="20">20.00</option><option value="21">21.00</option><option value="22">22.00</option><option value="23">23.00</option></select>
             <select id="lapHari" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs"><option value="0">Minggu</option><option value="1">Senin</option><option value="2">Selasa</option><option value="3">Rabu</option><option value="4">Kamis</option><option value="5">Jumat</option><option value="6">Sabtu</option></select>
             <select id="lapTanggal" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs"><option value="1">Tanggal 1</option><option value="2">Tanggal 2</option><option value="3">Tanggal 3</option><option value="4">Tanggal 4</option><option value="5">Tanggal 5</option><option value="6">Tanggal 6</option><option value="7">Tanggal 7</option><option value="8">Tanggal 8</option><option value="9">Tanggal 9</option><option value="10">Tanggal 10</option><option value="11">Tanggal 11</option><option value="12">Tanggal 12</option><option value="13">Tanggal 13</option><option value="14">Tanggal 14</option><option value="15">Tanggal 15</option><option value="16">Tanggal 16</option><option value="17">Tanggal 17</option><option value="18">Tanggal 18</option><option value="19">Tanggal 19</option><option value="20">Tanggal 20</option><option value="21">Tanggal 21</option><option value="22">Tanggal 22</option><option value="23">Tanggal 23</option><option value="24">Tanggal 24</option><option value="25">Tanggal 25</option><option value="26">Tanggal 26</option><option value="27">Tanggal 27</option><option value="28">Tanggal 28</option></select>
-            <input id="lapTembusan" type="text" inputmode="email" autocomplete="off" placeholder="Email tambahan (maks. 3, pisahkan koma)" class="col-span-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+            <div id="lapEmails" class="col-span-2 space-y-2"></div>
+            <button type="button" id="lapAddEmail" class="col-span-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">+ Tambah email</button>
             <button type="button" id="lapSave" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 text-white">Simpan jadwal</button>
             <button type="button" id="lapTest" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Kirim sekarang</button>
           </div>
@@ -2257,7 +2258,7 @@
         warn: 'bg-amber-600 text-white',
         err: 'bg-rose-600 text-white'
       };
-      inner.className = `px-4 py-2.5 rounded-2xl text-xs font-semibold shadow-lg flex items-center gap-2 whitespace-nowrap ${colors[variant] || colors.dark}`;
+      inner.className = `px-4 py-2.5 rounded-2xl text-xs font-semibold shadow-lg flex items-center gap-2 w-max max-w-[90vw] break-words ${colors[variant] || colors.dark}`;
       inner.textContent = msg;
       el.classList.remove('opacity-0', '-translate-y-2');
       el.classList.add('opacity-100', 'translate-y-0');
@@ -3959,6 +3960,41 @@
     const lapTampil = () => { const f = $('lapFreq').value; $('lapJam').hidden = f === 'off'; $('lapHari').hidden = true; $('lapTanggal').hidden = f !== 'bulanan'; };
     $('lapJam').value = '21'; lapTampil();
     $('lapFreq').addEventListener('change', lapTampil);
+    // satu kolom per email + tombol sampah
+    let lapDiubah = false;
+    const lapBaca = () => [...$('lapEmails').querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean);
+    function lapBaris(isi = '') {
+      const d = document.createElement('div');
+      d.className = 'flex gap-2';
+      d.innerHTML = '<input type="email" autocomplete="off" aria-label="Email tambahan" placeholder="Email tambahan" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"><button type="button" aria-label="Hapus email" class="shrink-0 px-3 rounded-xl bg-slate-100 text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>';
+      d.querySelector('input').value = isi;
+      $('lapEmails').appendChild(d);
+      window.lucide?.createIcons();
+      $('lapAddEmail').hidden = $('lapEmails').children.length >= 3;
+    }
+    function lapRender(teks) {
+      $('lapEmails').innerHTML = '';
+      const a = String(teks || '').split(',').filter(Boolean);
+      (a.length ? a : ['']).forEach(lapBaris);
+      lapDiubah = false;
+    }
+    lapRender('');
+    $('lapAddEmail').addEventListener('click', () => { lapDiubah = true; lapBaris(); });
+    $('lapEmails').addEventListener('input', () => { lapDiubah = true; });
+    $('lapEmails').addEventListener('click', e => {
+      const tombol = e.target.closest('button');
+      if (!tombol) return;
+      const baris = tombol.parentElement, tersimpan = baris.querySelector('input').value.trim();
+      openConfirm('Hapus email?', tersimpan || 'Kolom ini dikosongkan.', () => {
+        baris.remove();
+        if (!$('lapEmails').children.length) lapBaris();
+        $('lapAddEmail').hidden = $('lapEmails').children.length >= 3;
+        lapDiubah = true;
+        if (tersimpan) lapKirim({ set: lapIsi() }, 'Email dihapus', 'tembusan');
+      });
+    });
+    const lapSah = () => lapBaca().every(e => /^[^@<>,;\s]+@[^@<>,;\s]+\.[a-z]{2,}$/i.test(e)) || (showToast('Ada email yang formatnya salah', 'warn'), false);
+
     async function lapKirim(body, pesan, butuh = 'laporan') {
       if (!state.settings.apiUrl || !navigator.onLine) return showToast('Butuh internet dan URL Apps Script', 'warn');
       try {
@@ -3966,15 +4002,16 @@
         if (!(cek.features || []).includes(butuh)) return showToast('Deploy dulu Code.gs terbaru', 'warn');
         const d = await api({ action: 'laporan', ...body });
         const c = d.laporan;
-        $('lapFreq').value = c.freq; $('lapJam').value = c.jam; $('lapHari').value = c.hari; $('lapTanggal').value = c.tanggal; if (document.activeElement !== $('lapTembusan') || body.set) $('lapTembusan').value = c.tembusan || ''; lapTampil();
+        $('lapFreq').value = c.freq; $('lapJam').value = c.jam; $('lapHari').value = c.hari; $('lapTanggal').value = c.tanggal; if (body.set || !lapDiubah) lapRender(c.tembusan);
+        lapTampil();
         $('lapInfo').textContent = (d.aktif ? 'Jadwal aktif. ' : 'Belum aktif: di Sheet pilih menu QuickExpense → Aktifkan jadwal otomatis. ') + `Email: ${d.email || '-'} • Code.gs ${d.kode || 'lama'}`;
         if (pesan) showToast(pesan, 'ok');
-      } catch (e) { showToast(e.message || 'Gagal', 'err'); }
+      } catch (e) { showToast(/userinfo|permission|izin/i.test(e.message) ? 'Script belum diberi izin. Jalankan kirimLaporan di Apps Script.' : e.message || 'Gagal', 'err'); }
     }
-    const lapIsi = () => ({ freq: $('lapFreq').value, jam: +$('lapJam').value, hari: +$('lapHari').value, tanggal: +$('lapTanggal').value, zona: Intl.DateTimeFormat().resolvedOptions().timeZone, tembusan: $('lapTembusan').value });
-    $('lapSave').addEventListener('click', () => lapKirim({ set: lapIsi() }, 'Jadwal laporan disimpan', 'tembusan'));
+    const lapIsi = () => ({ freq: $('lapFreq').value, jam: +$('lapJam').value, hari: +$('lapHari').value, tanggal: +$('lapTanggal').value, zona: Intl.DateTimeFormat().resolvedOptions().timeZone, tembusan: lapBaca().join(',') });
+    $('lapSave').addEventListener('click', () => lapSah() && lapKirim({ set: lapIsi() }, 'Jadwal laporan disimpan', 'tembusan'));
     // simpan isi form dulu, supaya email tambahan yang baru diketik ikut terkirim
-    $('lapTest').addEventListener('click', () => lapKirim({ set: lapIsi(), test: true }, 'Laporan dikirim, cek email', 'tembusan'));
+    $('lapTest').addEventListener('click', () => lapSah() && lapKirim({ set: lapIsi(), test: true }, 'Laporan dikirim, cek email', 'tembusan'));
     document.querySelector('#mainNavBar [data-tab="settings"]')?.addEventListener('click', () => { if (state.settings.apiUrl && navigator.onLine) lapKirim({}); });
 
     // zona waktu laporan otomatis mengikuti perangkat
@@ -8489,7 +8526,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
   // cek kecocokan Code.gs
   (function () {
     const BUTUH = { sampah: 'Tempat Sampah', laporan: 'Laporan email', gantiTokenApp: 'Ganti Token dari aplikasi', password: 'Password backup', vault: 'Backup & Restore dari Sheets', gantiToken: 'Ganti Token dari menu Sheet' };
-    const VERSI = 'v82';
+    const VERSI = 'v83';
     window.qeCekFitur = function (fitur) {
       const lama = !Array.isArray(fitur);
       const kurang = lama ? ['sampah', 'laporan', 'gantiToken', 'gantiTokenApp'] : Object.keys(BUTUH).filter(k => !fitur.includes(k));
