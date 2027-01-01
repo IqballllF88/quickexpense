@@ -1210,7 +1210,21 @@
           <button type="button" id="fullBackupBtn" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Backup Lengkap</button>
           <button type="button" id="shareKeyBtn" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Bagikan API Key</button>
           <button type="button" id="lockedRestoreBtn" class="col-span-2 px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Restore Terkunci (password)</button>
-          <button type="button" id="vaultSaveBtn" class="px-3 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Backup ke Sheets</button>
+          <button type="button" id="tokenBtn" class="col-span-2 px-3 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold">Ganti Token</button>
+          <div class="col-span-2 space-y-2 border-t border-slate-200/70 pt-2">
+          <p class="text-xs font-bold text-slate-700">Laporan email</p>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="lapFreq" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs"><option value="off">Mati</option><option value="harian">Per hari</option><option value="mingguan">Akhir pekan (kirim Minggu)</option><option value="bulanan">Per bulan</option></select>
+            <select id="lapJam" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs"><option value="0">00.00</option><option value="1">01.00</option><option value="2">02.00</option><option value="3">03.00</option><option value="4">04.00</option><option value="5">05.00</option><option value="6">06.00</option><option value="7">07.00</option><option value="8">08.00</option><option value="9">09.00</option><option value="10">10.00</option><option value="11">11.00</option><option value="12">12.00</option><option value="13">13.00</option><option value="14">14.00</option><option value="15">15.00</option><option value="16">16.00</option><option value="17">17.00</option><option value="18">18.00</option><option value="19">19.00</option><option value="20">20.00</option><option value="21">21.00</option><option value="22">22.00</option><option value="23">23.00</option></select>
+            <select id="lapHari" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs"><option value="0">Minggu</option><option value="1">Senin</option><option value="2">Selasa</option><option value="3">Rabu</option><option value="4">Kamis</option><option value="5">Jumat</option><option value="6">Sabtu</option></select>
+            <select id="lapTanggal" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs"><option value="1">Tanggal 1</option><option value="2">Tanggal 2</option><option value="3">Tanggal 3</option><option value="4">Tanggal 4</option><option value="5">Tanggal 5</option><option value="6">Tanggal 6</option><option value="7">Tanggal 7</option><option value="8">Tanggal 8</option><option value="9">Tanggal 9</option><option value="10">Tanggal 10</option><option value="11">Tanggal 11</option><option value="12">Tanggal 12</option><option value="13">Tanggal 13</option><option value="14">Tanggal 14</option><option value="15">Tanggal 15</option><option value="16">Tanggal 16</option><option value="17">Tanggal 17</option><option value="18">Tanggal 18</option><option value="19">Tanggal 19</option><option value="20">Tanggal 20</option><option value="21">Tanggal 21</option><option value="22">Tanggal 22</option><option value="23">Tanggal 23</option><option value="24">Tanggal 24</option><option value="25">Tanggal 25</option><option value="26">Tanggal 26</option><option value="27">Tanggal 27</option><option value="28">Tanggal 28</option></select>
+            <input id="lapTembusan" type="text" inputmode="email" autocomplete="off" placeholder="Email tambahan (maks. 3, pisahkan koma)" class="col-span-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+            <button type="button" id="lapSave" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 text-white">Simpan jadwal</button>
+            <button type="button" id="lapTest" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Kirim sekarang</button>
+          </div>
+          <p id="lapInfo" class="text-[11px] text-slate-500">Dikirim ke email pemilik Sheet.</p>
+        </div>
+        <button type="button" id="vaultSaveBtn" class="px-3 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Backup ke Sheets</button>
           <button type="button" id="vaultLoadBtn" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Restore dari Sheets</button>
           <input type="file" id="lockedRestoreInput" accept=".json" class="hidden" />
         </div>
@@ -1943,6 +1957,7 @@
       if (!state.settings.apiUrl || !navigator.onLine) return;
       try {
         const data = await api({ action: 'list' });
+        window.qeCekFitur?.(data.features);
         const gone = new Set((data.deleted || []).concat(state.deletedIds || []));
         const before = state.transactions.length;
         state.transactions = state.transactions.filter(t => !gone.has(t.id));
@@ -3692,7 +3707,7 @@
         $('pwCancel').onclick = () => end('');
         $('pwOk').onclick = () => {
           const v = $('pw1').value;
-          if (twice && (v.length < 12 || v !== $('pw2').value)) return showToast('Minimal 12 karakter dan harus sama', 'warn');
+          if (twice && (v.length < 6 || v !== $('pw2').value)) return showToast('Minimal 6 karakter dan harus sama', 'warn');
           if (v) end(v);
         };
       });
@@ -3708,7 +3723,7 @@
         verifier = d.verifier;
       }
       const isNew = !verifier;
-      const pw = await askPassword(isNew ? 'Buat password backup' : 'Masukkan password backup', isNew ? 'Minimal 12 karakter. Untuk reset, hapus sel B1 di sheet Keamanan.' : 'Lupa? Hapus sel B1 di sheet Keamanan, lalu buat baru.', isNew);
+      const pw = await askPassword(isNew ? 'Buat password backup' : 'Masukkan password backup', isNew ? 'Minimal 6 karakter. Untuk reset, hapus sel B1 di sheet Keamanan.' : 'Lupa? Hapus sel B1 di sheet Keamanan, lalu buat baru.', isNew);
       if (!pw) return '';
       if (isNew) {
         const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -3917,6 +3932,67 @@
     }
 
     window.qeSetName = n => { prefs.userName = n; savePrefs(); };
+
+    // ganti token dari aplikasi
+    $('tokenBtn').addEventListener('click', async () => {
+      if (!state.settings.apiUrl || !navigator.onLine) return showToast('Butuh internet dan URL Apps Script', 'warn');
+      try {
+        // script lama bisa mengira perintah ini transaksi, jadi cek dulu
+        const cek = await api({ action: 'list' });
+        if (!(cek.features || []).includes('gantiTokenApp')) return showToast('Deploy dulu Code.gs terbaru', 'warn');
+        const baru = await askPassword('Ganti Token', 'Minimal 6 karakter, tanpa spasi. Perangkat lain harus diisi token baru.', true);
+        if (!baru) return;
+        if (/\s/.test(baru)) return showToast('Token tidak boleh pakai spasi', 'warn');
+        const lama = state.settings.apiToken;
+        try { await api({ action: 'setToken', baru }); }
+        catch (e) {
+          // balasan bisa hilang padahal sudah terganti: uji token baru
+          state.settings.apiToken = baru;
+          try { await api({ action: 'list' }); } catch (_) { state.settings.apiToken = lama; throw e; }
+        }
+        state.settings.apiToken = baru; saveState(); syncSettingsInputs();
+        showToast('Token diganti. Klik Backup ke Sheets lagi.', 'ok');
+      } catch (e) { showToast(e.message || 'Gagal mengganti token', 'err'); }
+    });
+
+    // jadwal laporan email
+    const lapTampil = () => { const f = $('lapFreq').value; $('lapJam').hidden = f === 'off'; $('lapHari').hidden = true; $('lapTanggal').hidden = f !== 'bulanan'; };
+    $('lapJam').value = '21'; lapTampil();
+    $('lapFreq').addEventListener('change', lapTampil);
+    async function lapKirim(body, pesan, butuh = 'laporan') {
+      if (!state.settings.apiUrl || !navigator.onLine) return showToast('Butuh internet dan URL Apps Script', 'warn');
+      try {
+        const cek = await api({ action: 'list' });
+        if (!(cek.features || []).includes(butuh)) return showToast('Deploy dulu Code.gs terbaru', 'warn');
+        const d = await api({ action: 'laporan', ...body });
+        const c = d.laporan;
+        $('lapFreq').value = c.freq; $('lapJam').value = c.jam; $('lapHari').value = c.hari; $('lapTanggal').value = c.tanggal; if (document.activeElement !== $('lapTembusan') || body.set) $('lapTembusan').value = c.tembusan || ''; lapTampil();
+        $('lapInfo').textContent = (d.aktif ? 'Jadwal aktif. ' : 'Belum aktif: di Sheet pilih menu QuickExpense → Aktifkan jadwal otomatis. ') + `Email: ${d.email || '-'} • Code.gs ${d.kode || 'lama'}`;
+        if (pesan) showToast(pesan, 'ok');
+      } catch (e) { showToast(e.message || 'Gagal', 'err'); }
+    }
+    const lapIsi = () => ({ freq: $('lapFreq').value, jam: +$('lapJam').value, hari: +$('lapHari').value, tanggal: +$('lapTanggal').value, zona: Intl.DateTimeFormat().resolvedOptions().timeZone, tembusan: $('lapTembusan').value });
+    $('lapSave').addEventListener('click', () => lapKirim({ set: lapIsi() }, 'Jadwal laporan disimpan', 'tembusan'));
+    // simpan isi form dulu, supaya email tambahan yang baru diketik ikut terkirim
+    $('lapTest').addEventListener('click', () => lapKirim({ set: lapIsi(), test: true }, 'Laporan dikirim, cek email', 'tembusan'));
+    document.querySelector('#mainNavBar [data-tab="settings"]')?.addEventListener('click', () => { if (state.settings.apiUrl && navigator.onLine) lapKirim({}); });
+
+    // zona waktu laporan otomatis mengikuti perangkat
+    async function samakanZona() {
+      if (!state.settings.apiUrl || !navigator.onLine) return;
+      try {
+        if (!((await api({ action: 'list' })).features || []).includes('laporan')) return;
+        const c = (await api({ action: 'laporan' })).laporan, zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (c.freq !== 'off' && c.zona && c.zona !== zona) {
+          await api({ action: 'laporan', set: { ...c, zona } });
+          showToast('Jam laporan mengikuti zona ' + zona, 'ok');
+        }
+      } catch (_) {}
+    }
+    window.addEventListener('online', samakanZona);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) samakanZona(); });
+    setTimeout(samakanZona, 4000);
+
 
     // Export CSV & JSON Backup
     $('exportCsvBtn').addEventListener('click', () => {
@@ -8338,6 +8414,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
     // urutan: paling atas dulu
     const layers = [
       modal('pwModal', 'pwCancel'),
+      modal('featModal', 'featClose'),
       modal('confirmModal', 'confirmCancelBtn'),
       modal('curModal', 'closeCurModalBtn'),
       modal('txDetailModal', 'closeTxDetailBtn'),
@@ -8406,6 +8483,30 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
     setInterval(paint, 30000);
     document.addEventListener('visibilitychange', paint);
     window.qePaintGreet = paint;
+  })();
+</script>
+<script>
+  // cek kecocokan Code.gs
+  (function () {
+    const BUTUH = { sampah: 'Tempat Sampah', laporan: 'Laporan email', gantiTokenApp: 'Ganti Token dari aplikasi', password: 'Password backup', vault: 'Backup & Restore dari Sheets', gantiToken: 'Ganti Token dari menu Sheet' };
+    const VERSI = 'v82';
+    window.qeCekFitur = function (fitur) {
+      const lama = !Array.isArray(fitur);
+      const kurang = lama ? ['sampah', 'laporan', 'gantiToken', 'gantiTokenApp'] : Object.keys(BUTUH).filter(k => !fitur.includes(k));
+      // matikan hanya yang PASTI tidak didukung
+      if (!lama && !fitur.includes('vault')) ['vaultSaveBtn', 'vaultLoadBtn'].forEach(id => { const b = document.getElementById(id); if (b) { b.disabled = true; b.style.opacity = '.45'; b.title = 'Perlu Code.gs baru'; } });
+      if (!kurang.length || localStorage.getItem('quick_expense_featSeen') === VERSI || document.querySelector('[id$="Modal"]:not(.hidden)')) return;
+      document.body.insertAdjacentHTML('beforeend', `<div id="featModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-5 w-full max-w-sm space-y-3 text-xs text-slate-600">
+          <p class="text-sm font-bold text-slate-800">Code.gs perlu diperbarui</p>
+          <p>Fitur yang belum didukung:</p>
+          <ul class="list-disc pl-5 font-semibold">${kurang.map(k => `<li>${BUTUH[k]}</li>`).join('')}</ul>
+          ${lama ? '<p>Script versi lama, jadi dukungan password dan backup belum bisa dipastikan.</p>' : ''}
+          <p>Cara update: tempel Code.gs baru → Save → Deploy → Manage deployments → Edit → New version → Deploy.</p>
+          <button type="button" id="featClose" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold">Mengerti</button>
+        </div></div>`);
+      document.getElementById('featClose').onclick = () => { localStorage.setItem('quick_expense_featSeen', VERSI); document.getElementById('featModal').remove(); };
+    };
   })();
 </script>
 </body>
