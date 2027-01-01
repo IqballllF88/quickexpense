@@ -382,6 +382,16 @@
     body.ringkas #greetCard { display: none; }
   </style>
   <style>
+    /* v74: sapaan satu baris supaya kartu saldo lebih ramping */
+    #greetCard { gap: .45rem; margin-bottom: .6rem; }
+    #greetArt svg { width: 1.75rem; height: 1.75rem; margin-left: -.15rem; }
+    html body #greetCard p { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .3rem; }
+    #greetText, #greetName, #greetText:has(+ #greetName:empty) { font-size: 1.15rem; }
+    #greetText:has(+ #greetName:not(:empty))::after { content: ","; }
+    /* v76: ikon sapaan dalam lencana kaca */
+    #greetCard { gap: .6rem; }
+    #greetArt { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); }
+    #greetArt svg { width: 2rem; height: 2rem; margin: 0; }
     /* v70: kontras teks & bayangan tipis. Warna tema, blur, dan transparansi kaca tidak diubah. */
     :root { --ink: #0f2238; --ink-2: #33475f; --ink-3: #4a5f78; }
     html.dark { --ink: #eef5fc; --ink-2: #c3d2e6; --ink-3: #a6b8d0; }
@@ -2341,8 +2351,18 @@
         .trim();
     }
 
+    // Angka yang merupakan tahun atau tanggal, bukan uang
+    function isTanggal(angka, sebelum, sesudah = '') {
+      if (/[\/-]$/.test(sebelum) || /^[\/-]\d/.test(sesudah)) return true; // 12/01/2027, 2027-01-12
+      if (/\b(tgl|tanggal)\s*$/i.test(sebelum)) return true;
+      if (!/^(19|20)\d\d$/.test(angka)) return false;
+      // 2027 = tahun; 2000 / 2100 = harga, kecuali didahului "tahun" atau nama bulan
+      return Number(angka) % 100 !== 0 || /\b(tahun|thn|januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|jan|feb|mar|apr|jun|jul|agu|agt|sep|okt|nov|des)\s*$/i.test(sebelum);
+    }
+
     function parseQuickText(raw) {
-      let text = normalizeMoneySymbols(raw);
+      // titik ribuan dibuang dulu supaya angka terbaca utuh
+      let text = normalizeMoneySymbols(raw.replace(/\d{1,3}(?:\.\d{3})+(?!\d)/g, m => m.replace(/\./g, '')));
       let detectedType = null;
       let detectedAmount = null;
       let detectedCurrency = null;
@@ -2481,6 +2501,7 @@
           const rawNum = m[1];
           const unit = (m[2] || '').toLowerCase();
           let val = 0;
+          if (!unit && isTanggal(rawNum, text.slice(0, m.index + m[0].indexOf(rawNum)))) continue;
           if (unit === 'k' || unit === 'rb' || unit === 'ribu') {
             val = parseFloat(rawNum.replace(',', '.')) * 1000;
           } else if (unit === 'jt' || unit === 'juta') {
@@ -2699,6 +2720,20 @@
       updateFxPreview();
     }
 
+    // fase capture: jalan sebelum pembaca teks lain
+    $('quickInput').addEventListener('input', e => {
+      const el = e.target, del = (e.inputType || '').startsWith('delete');
+      const dots = v => v.replace(/\d[\d.]*/g, (t, i) => {
+        if (isTanggal(t, v.slice(0, i), v.slice(i + t.length))) return t;
+        const plain = /^[1-9]\d{3,}$/.test(t) || /^\d{1,3}(\.\d{3})+\d+$/.test(t) || (del && /^\d{1,3}(\.\d{3})*\.\d{2}$/.test(t));
+        return plain ? t.replace(/\./g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.') : t;
+      });
+      const next = dots(el.value);
+      if (next === el.value) return;
+      const fromEnd = el.value.length - el.selectionStart;
+      el.value = next;
+      el.setSelectionRange(next.length - fromEnd, next.length - fromEnd);
+    }, true);
     $('quickInput').addEventListener('input', handleQuickInputChange);
     $('clearInputBtn').addEventListener('click', () => {
       $('quickInput').value = '';
@@ -4022,17 +4057,35 @@
       return state.plan;
     }
 
+    // Rentang budget: bulan kalender (default) atau dari gajian ke gajian berikutnya
+    function getBudgetPeriod(now) {
+      const y = now.getFullYear(), mo = now.getMonth();
+      const today = new Date(y, mo, now.getDate());
+      const cycle = prefs.showPayday !== false && (Number(prefs.paydayDay) || 0) >= 1;
+      const pd = cycle ? Math.min(Math.max(Number(prefs.paydayDay) || 25, 1), 31) : 1;
+      // tanggal 29-31 dipotong ke akhir bulan yang lebih pendek
+      const at = m => new Date(y, m, Math.min(pd, new Date(y, m + 1, 0).getDate()));
+      const i = today >= at(mo) ? mo : mo - 1;
+      const start = at(i), end = at(i + 1);
+      const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      // Periode pertama mulai tanggal 1: pengeluaran sebelumnya sudah ada di sisa saldo bulan lalu
+      if (cycle && !prefs.cycleSince) { prefs.cycleSince = iso(new Date(y, mo, 1)); savePrefs(); }
+      const from = cycle && prefs.cycleSince > iso(start) ? prefs.cycleSince : iso(start);
+      return { cycle, from, until: iso(end), day: Math.round((today - start) / 86400000) + 1, days: Math.round((end - start) / 86400000) };
+    }
+
     function getCurrentMonthMetrics() {
       const now = new Date();
       const monthKey = getLocalDateStr(0).slice(0, 7);
       const dayNow = now.getDate();
       const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-      const daysLeft = Math.max(daysInMonth - dayNow + 1, 1);
+      const period = getBudgetPeriod(now);
+      const daysLeft = Math.max(period.days - period.day + 1, 1);
 
       let monthExp = 0, monthInc = 0;
       const catExp = {};
       for (const tx of state.transactions) {
-        if (!tx.tanggal || !tx.tanggal.startsWith(monthKey)) continue;
+        if (!tx.tanggal || tx.tanggal < period.from || tx.tanggal >= period.until) continue;
         const nom = Number(tx.nominal) || 0;
         if (tx.tipe === 'Keluar') {
           monthExp += nom;
@@ -4047,8 +4100,12 @@
       const remaining = budget - monthExp;
       const safePerDay = budget > 0 ? Math.floor(Math.max(remaining, 0) / daysLeft) : 0;
       const usedPct = budget > 0 ? Math.round((monthExp / budget) * 100) : 0;
-      const monthProgressPct = Math.round((dayNow / daysInMonth) * 100);
-      return { monthKey, dayNow, daysInMonth, daysLeft, monthExp, monthInc, catExp, budget, remaining, safePerDay, usedPct, monthProgressPct };
+      const todayStr = getLocalDateStr(0);
+      const todayExp = state.transactions.reduce((n, x) => n + (x.tanggal === todayStr && x.tipe === 'Keluar' ? Number(x.nominal) || 0 : 0), 0);
+      const dayLimit = budget > 0 ? Math.floor(Math.max(budget - (monthExp - todayExp), 0) / daysLeft) : 0;
+      const overToday = budget > 0 && todayExp > dayLimit ? todayExp - dayLimit : 0;
+      const monthProgressPct = Math.round((period.day / period.days) * 100);
+      return { period, todayExp, dayLimit, overToday, monthKey, dayNow, daysInMonth, daysLeft, monthExp, monthInc, catExp, budget, remaining, safePerDay, usedPct, monthProgressPct };
     }
 
     function getHealthSentence(m) {
@@ -4058,10 +4115,11 @@
         if (m.monthInc > 0 && m.monthExp <= m.monthInc) return 'Pengeluaran mulai mendekati pemasukan bulan ini, mulai rem belanja non-primer.';
         return 'Pengeluaran bulan ini sudah melampaui pemasukan. Coba atur target budget di tab Atur.';
       }
-      if (m.usedPct > 100) return `Sudah lewat budget ${m.usedPct - 100}% (${formatRp(Math.abs(m.remaining))}). Tahan pengeluaran non-esensial dulu sampai akhir bulan.`;
-      if (m.usedPct >= 85) return `Hati-hati, budget sudah terpakai ${m.usedPct}% di tanggal ${m.dayNow}. Sisa ${m.daysLeft} hari lagi.`;
-      if (m.usedPct > m.monthProgressPct + 15) return `Tempo belanja agak cepat — terpakai ${m.usedPct}% padahal baru tanggal ${m.dayNow} (${m.monthProgressPct}% bulan).`;
-      return `Pola belanjamu aman — baru terpakai ${m.usedPct}% di tanggal ${m.dayNow}, sisa ${m.daysLeft} hari lagi.`;
+      if (m.usedPct > 100) return `Sudah lewat budget ${m.usedPct - 100}% (${formatRp(Math.abs(m.remaining))}). Tahan pengeluaran non-esensial dulu sampai ${m.period.cycle ? 'gajian berikutnya' : 'akhir bulan'}.`;
+      if (m.overToday) return `Hari ini sudah keluar ${formatRp(m.todayExp)}, lewat dari batas ${formatRp(m.dayLimit)}/hari.` + (m.daysLeft > 1 ? ` Mulai besok jatahnya ${formatRp(Math.floor(Math.max(m.remaining, 0) / (m.daysLeft - 1)))}/hari.` : '');
+      if (m.usedPct >= 85) return `Hati-hati, budget sudah terpakai ${m.usedPct}% di hari ke-${m.period.day}. Sisa ${m.daysLeft} hari lagi.`;
+      if (m.usedPct > m.monthProgressPct + 15) return `Tempo belanja agak cepat — terpakai ${m.usedPct}% padahal baru hari ke-${m.period.day} (${m.monthProgressPct}% periode).`;
+      return `Pola belanjamu aman — baru terpakai ${m.usedPct}% di hari ke-${m.period.day}, sisa ${m.daysLeft} hari lagi.`;
     }
 
     function renderSmartStatusBar() {
@@ -4075,11 +4133,11 @@
       txt.textContent = getHealthSentence(m);
       if (m.budget > 0) {
         pill.classList.remove('hidden');
-        if (m.remaining < 0) {
-          pill.textContent = `Lewat ${formatRp(Math.abs(m.remaining))}`;
+        if (m.remaining < 0 || m.overToday) {
+          pill.textContent = m.remaining < 0 ? `Lewat budget ${formatRp(-m.remaining)}` : `Lewat batas hari ini ${formatRp(m.overToday)}`;
           pill.className = 'px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-semibold shrink-0';
         } else {
-          pill.textContent = `Aman: ${formatRp(m.safePerDay)}/hr`;
+          pill.textContent = `Aman: ${formatRp(m.dayLimit - m.todayExp)} hari ini`;
           pill.className = `px-2.5 py-0.5 rounded-full font-semibold shrink-0 ${m.usedPct >= 85 ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'}`;
         }
       } else {
@@ -4203,10 +4261,10 @@
           box.innerHTML = `Kalau beli <strong>${escapeHtml(label)}</strong> (<strong>${escapeHtml(priceLabel)}</strong>), budget bulanan bakal <strong>minus ${formatRp(Math.abs(afterRem))}</strong>. Sebaiknya tunda dulu atau kurangi pos lain.${whHint}`;
         } else if (afterDaily < m.safePerDay * 0.5) {
           box.className = 'rounded-2xl p-3 text-xs leading-relaxed bg-amber-50 text-amber-800 border border-amber-200/80';
-          box.innerHTML = `Masih masuk budget untuk <strong>${escapeHtml(priceLabel)}</strong> (sisa <strong>${formatRp(afterRem)}</strong>), tapi jatah harianmu turun dari ${formatRp(m.safePerDay)} jadi <strong>${formatRp(afterDaily)}/hr</strong>.${whHint}`;
+          box.innerHTML = `Masih masuk budget untuk <strong>${escapeHtml(priceLabel)}</strong> (sisa <strong>${formatRp(afterRem)}</strong>), tapi jatah harianmu turun dari ${formatRp(m.safePerDay)} jadi <strong>${formatRp(afterDaily)}/hari</strong>.${whHint}`;
         } else {
           box.className = 'rounded-2xl p-3 text-xs leading-relaxed bg-emerald-50 text-emerald-800 border border-emerald-200/80';
-          box.innerHTML = `Aman! Setelah <strong>${escapeHtml(label)}</strong> (<strong>${escapeHtml(priceLabel)}</strong>), sisa budget <strong>${formatRp(afterRem)}</strong> dan jatah harian masih <strong>${formatRp(afterDaily)}/hr</strong>.${whHint}`;
+          box.innerHTML = `Aman! Setelah <strong>${escapeHtml(label)}</strong> (<strong>${escapeHtml(priceLabel)}</strong>), sisa budget <strong>${formatRp(afterRem)}</strong> dan jatah harian masih <strong>${formatRp(afterDaily)}/hari</strong>.${whHint}`;
         }
       } else {
         const afterBal = (m.monthInc - m.monthExp) - price;
@@ -4227,10 +4285,12 @@
       if (bCard) {
         if (m.budget > 0) {
           bCard.classList.remove('hidden');
-          $('safeSpendValue').textContent = m.remaining < 0 ? `-${formatRp(Math.abs(m.remaining))}` : formatRp(m.safePerDay) + '/hr';
-          $('safeSpendValue').className = `text-2xl font-semibold leading-tight mt-0.5 ${m.remaining < 0 ? 'text-rose-600' : 'text-slate-900'}`;
+          const lewat = m.remaining < 0 || m.overToday;
+          $('safeSpendValue').previousElementSibling.textContent = m.remaining < 0 ? 'Lewat budget bulan ini' : m.overToday ? 'Lewat batas hari ini' : 'Aman dipakai hari ini';
+          $('safeSpendValue').textContent = formatRp(m.remaining < 0 ? -m.remaining : m.overToday || m.dayLimit - m.todayExp);
+          $('safeSpendValue').className = `text-2xl font-semibold leading-tight mt-0.5 ${lewat ? 'text-rose-600' : 'text-slate-900'}`;
           $('budgetRemainingText').textContent = m.remaining < 0 ? `Lewat ${formatRp(Math.abs(m.remaining))}` : `Sisa ${formatRp(m.remaining)}`;
-          $('budgetDaysLeftText').textContent = `${m.daysLeft} hari tersisa • ${m.usedPct}% terpakai`;
+          $('budgetDaysLeftText').textContent = `${m.daysLeft} hari tersisa • batas ${formatRp(m.dayLimit)}/hari`;
           const fill = $('budgetProgressFill');
           fill.style.width = `${Math.min(m.usedPct, 100)}%`;
           fill.className = `h-full rounded-full transition-all duration-300 ${m.usedPct >= 100 ? 'bg-rose-500' : m.usedPct >= 80 ? 'bg-amber-500' : 'bg-slate-900'}`;
@@ -4802,8 +4862,8 @@
       const diffDays = Math.max(Math.round((next - todayMid) / 86400000), 0);
       txt.textContent = diffDays === 0 ? `Gajian hari ini (tgl ${pDay})!` : `Gajian berikutnya: ${diffDays} hari lagi (tgl ${pDay})`;
       const m = getCurrentMonthMetrics();
-      if (m.budget > 0 && m.remaining > 0 && diffDays > 0) {
-        pill.textContent = `Aman s/d gajian: ${formatRp(Math.floor(m.remaining / diffDays))}/hr`;
+      if (!m.period.cycle && m.budget > 0 && m.remaining > 0 && diffDays > 0) {
+        pill.textContent = `Aman s/d gajian: ${formatRp(Math.floor(m.remaining / diffDays))}/hari`;
         pill.classList.remove('hidden');
       } else {
         pill.classList.add('hidden');
@@ -5477,10 +5537,10 @@
       });
     }
     if ($('togglePayday')) $('togglePayday').addEventListener('change', e => {
-      prefs.showPayday = e.target.checked; savePrefs(); syncV21SettingsUI(); renderPaydayBar();
+      prefs.showPayday = e.target.checked; savePrefs(); syncV21SettingsUI(); renderAll();
     });
     if ($('setPaydayDayInput')) $('setPaydayDayInput').addEventListener('change', () => {
-      prefs.paydayDay = Math.min(Math.max(Number($('setPaydayDayInput').value) || 25, 1), 31); savePrefs(); renderPaydayBar();
+      prefs.paydayDay = Math.min(Math.max(Number($('setPaydayDayInput').value) || 25, 1), 31); savePrefs(); renderAll();
     });
 
     // Utang/Piutang
@@ -8188,9 +8248,15 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
     const PREFS = 'quick_expense_prefs_v1';
     const read = () => { try { return JSON.parse(localStorage.getItem(PREFS)) || {}; } catch (e) { return {}; } };
     const input = document.getElementById('userNameInput');
-    const sun = (cy, extra) => `<svg viewBox="0 0 64 64"><g stroke="#ffc65c" stroke-width="3.5" stroke-linecap="round"><path d="M32 ${cy - 22}v5M32 ${cy + 17}v5M${10} ${cy}h5M49 ${cy}h5M16.5 ${cy - 15.5}l3.5 3.5M44 ${cy + 12}l3.5 3.5M16.5 ${cy + 15.5}l3.5-3.5M44 ${cy - 12}l3.5-3.5"/></g><circle cx="32" cy="${cy}" r="12" fill="#ffb43d"/>${extra}</svg>`;
-    const cloud = '<path d="M20 54a9 9 0 0 1 1-18 12 12 0 0 1 22 2 8 8 0 0 1 1 16z" fill="#fff" fill-opacity=".8" stroke="#9cc4ea" stroke-width="1.5"/>';
-    const moon = '<svg viewBox="0 0 64 64"><path d="M40 10a22 22 0 1 0 14 36A24 24 0 0 1 40 10z" fill="#ffd97a"/><g fill="#9cc4ea"><circle cx="50" cy="18" r="2.5"/><circle cx="55" cy="31" r="1.8"/></g></svg>';
+    const svg = body => `<svg viewBox="0 0 48 48"><defs><linearGradient id="gSun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#ff9f2e"/></linearGradient><linearGradient id="gMoon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#ffd36b"/></linearGradient></defs>${body}</svg>`;
+    const rays = d => `<path d="${d}" fill="none" stroke="#ffd36b" stroke-width="2.6" stroke-linecap="round"/>`;
+    const horizon = '<path d="M9 34h30M15 40h18" stroke="#fff" stroke-opacity=".85" stroke-width="2.6" stroke-linecap="round"/>';
+    const icons = [
+      svg(rays('M24 11v4M11.5 16.5l3 3M36.5 16.5l-3 3M7 28h4M37 28h4') + '<path d="M14.5 30a9.5 9.5 0 0 1 19 0z" fill="url(#gSun)"/>' + horizon),
+      svg(rays('M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M11.3 36.7l3.5-3.5M33.2 14.8l3.5-3.5') + '<circle cx="24" cy="24" r="9" fill="url(#gSun)"/>'),
+      svg('<path d="M13 30a11 11 0 0 1 22 0z" fill="url(#gSun)"/>' + horizon + '<path d="M24 8v8m-3.5-3.5L24 16l3.5-3.5" fill="none" stroke="#ffd36b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'),
+      svg('<path d="M27 9a15 15 0 1 0 12 22A13 13 0 0 1 27 9z" fill="url(#gMoon)"/><path d="M36 8l1.4 3.6L41 13l-3.6 1.4L36 18l-1.4-3.6L31 13l3.600-1.400z" fill="#fff"/><circle cx="40" cy="23" r="1.5" fill="#fff"/>')
+    ];
     let last = '';
     function paint() {
       const h = new Date().getHours(), en = read().lang === 'en';
@@ -8203,7 +8269,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
       if (last === part + text) return;
       last = part + text;
       document.getElementById('greetText').textContent = text;
-      document.getElementById('greetArt').innerHTML = [sun(32, ''), sun(32, ''), sun(28, cloud), moon][part];
+      document.getElementById('greetArt').innerHTML = icons[part];
     }
     input.addEventListener('input', () => { window.qeSetName(input.value.trim()); paint(); });
     input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
