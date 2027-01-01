@@ -1,5 +1,5 @@
 {
-  "name": "QuickExpense — Catatan Keuangan",
+  "name": "QuickExpense \u2014 Catatan Keuangan",
   "short_name": "QuickExpense",
   "description": "Pencatat pemasukan dan pengeluaran 5 detik dengan multi-currency dan auto-sync ke Google Sheets.",
   "start_url": "./",
@@ -20,6 +20,16 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Catat pengeluaran",
+      "url": "./?aksi=catat"
+    },
+    {
+      "name": "Scan struk",
+      "url": "./?aksi=scan"
     }
   ]
 }

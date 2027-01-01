@@ -1805,6 +1805,7 @@
             tags: Array.isArray(parsed.tags) && parsed.tags.length ? parsed.tags : [...DEFAULT_TAGS],
             settings: parsed.settings || { apiUrl: '', apiToken: '' },
             deletedIds: parsed.deletedIds || [],
+            transfers: Array.isArray(parsed.transfers) ? parsed.transfers : [],
             plan: {
               monthlyBudget: Number(rawPlan.monthlyBudget) || 0,
               leakThreshold: Number(rawPlan.leakThreshold) || 25000,
@@ -1936,7 +1937,7 @@
         state.transactions.forEach(t => {
           const r = sheetMap.get(t.id);
           if (!r) return;
-          if (t.syncStatus === 'pending') t.syncStatus = 'synced';
+          if (t.syncStatus === 'pending' && !t.edited) t.syncStatus = 'synced';
           if (t.syncStatus !== 'synced') return;
           const beda = fields.filter(f => String(t[f] ?? '') !== String(r[f] ?? ''));
           if (!beda.length) return;
@@ -2830,6 +2831,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             token: state.settings.apiToken,
+            action: tx.edited ? 'edit' : undefined,
             id: tx.id,
             tanggal: tx.tanggal,
             jam: tx.jam,
@@ -2848,7 +2850,8 @@
           })
         });
         const data = await res.json();
-        if (data && data.status === 'ok') {
+        if (data && data.status === 'ok' && (!tx.edited || data.edited)) {
+          delete tx.edited;
           tx.syncStatus = 'synced';
           saveState();
           renderAll();
@@ -2929,6 +2932,7 @@
       $('sumExpense').textContent = formatRp(exp);
       $('sumBalance').textContent = (bal < 0 ? '-' : '') + formatRp(Math.abs(bal));
       $('todaySpendPill').textContent = `${t('todayPrefix')}: ${formatRp(todayExp)}`;
+      window.qeExtra?.();
 
       const pendings = state.transactions.filter(t => t.syncStatus === 'pending').length;
       if (!state.settings.apiUrl) {
@@ -3705,6 +3709,7 @@
         if (!pw) return;
         const data = await sealBackup({ type: 'full', state, keys: { ...aiKeys(), userName: prefs.userName || '' } }, pw);
         await vaultCall({ vault: 'set', data, url: state.settings.apiUrl });
+        prefs.lastVault = Date.now(); savePrefs(); window.qeExtra?.();
         showToast('Backup tersimpan di sheet Keamanan', 'ok');
       } catch (e) { showToast(e.message || 'Backup gagal', 'err'); }
     });
@@ -3722,6 +3727,120 @@
         applyBackup(d);
       } catch (e) { showToast(e.message || 'Restore gagal', 'err'); }
     });
+
+    // v72: edit transaksi, dompet, rekap, gaji, pengingat backup
+    {
+      const F = 'w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm', B = 'px-3 py-2 rounded-xl text-xs font-semibold ', P = B + 'bg-slate-900 text-white', Q = B + 'bg-slate-100 text-slate-700';
+      const rp = n => (n < 0 ? '-' : '') + formatRp(Math.abs(n)), num = v => Number(String(v).replace(/\D/g, '')) || 0;
+      const sum = (a, tipe) => a.reduce((n, t) => n + (t.tipe === tipe ? Number(t.nominal) || 0 : 0), 0);
+      const net = a => sum(a, 'Masuk') - sum(a, 'Keluar');
+      const opts = (a, sel) => a.map(k => `<option ${k === sel ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('');
+      const wallets = Object.keys(METODE);
+      const walletOf = w => net(state.transactions.filter(t => (t.metode || 'Cash') === w))
+        + (state.transfers || []).reduce((n, x) => n + (x.to === w ? x.n : 0) - (x.from === w ? x.n : 0), 0);
+      const add = (tipe, nominal, kategori, metode) => {
+        const now = new Date();
+        const tx = { id: 'tx_' + Date.now(), tanggal: getLocalDateStr(0), jam: now.toTimeString().slice(0, 5), tipe, nominal, kategori, kategoriId: '', tag: '#pribadi', keterangan: kategori, catatan: '', metode, currency: 'IDR', syncStatus: 'pending' };
+        state.transactions.unshift(tx); saveState(); renderAll(); pushTransaction(tx);
+      };
+      const box = (id, where) => { const d = document.createElement('div'); d.id = id; $(where).prepend(d); return d; };
+      const home = box('xHome', 'tab-input'), panel = box('xPanel', 'tab-history');
+      const card = 'rounded-3xl bg-white border border-slate-200/70 p-4 mb-4 ';
+      const sec = (t, body) => `<details class="${card}"><summary class="text-sm font-semibold text-slate-900">${t}</summary><div class="space-y-3 pt-3 text-sm text-slate-700">${body}</div></details>`;
+      const row = (a, b) => `<div class="flex justify-between gap-3"><span>${a}</span><b class="text-right">${b}</b></div>`;
+
+      const [y0, m0] = getLocalDateStr(0).split('-').map(Number);
+      const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const pd = Number(prefs.paydayDay) || 1;
+      const start = new Date(y0, m0 - (new Date().getDate() >= pd ? 1 : 2), pd);
+
+      panel.innerHTML = sec('Dompet & sesuaikan saldo', `<div id="xWallets" class="space-y-1"></div>
+          <select id="xFrom" aria-label="Dompet asal" class="${F}">${opts(wallets)}</select>
+          <select id="xTo" aria-label="Dompet tujuan" class="${F}">${opts(wallets, wallets[1])}</select>
+          <input id="xAmt" inputmode="numeric" placeholder="Nominal" class="${F}">
+          <div class="flex flex-wrap gap-2"><button type="button" id="xMove" class="${P}">Pindahkan asal ke tujuan</button><button type="button" id="xFix" class="${Q}">Jadikan saldo asli dompet asal</button></div>`)
+        + sec('Rekap tahun ini', '<div id="xYear" class="space-y-1"></div>')
+        + sec('Rentang tanggal', `<div class="grid grid-cols-2 gap-2"><input type="date" id="xA" aria-label="Dari" value="${iso(start)}" class="${F}"><input type="date" id="xZ" aria-label="Sampai" value="${getLocalDateStr(0)}" class="${F}"></div><div id="xRange" class="space-y-1"></div>`)
+        + sec('Dana darurat', '<div id="xFund"></div>');
+
+      let skipBackup = false;
+      window.qeExtra = () => {
+        const all = state.transactions, month = getLocalDateStr(0).slice(0, 7);
+        $('xWallets').innerHTML = wallets.map(w => row(w, rp(walletOf(w)))).join('');
+        const months = Array.from({ length: m0 }, (_, i) => `${y0}-${String(i + 1).padStart(2, '0')}`);
+        $('xYear').innerHTML = months.map(m => { const a = all.filter(t => (t.tanggal || '').startsWith(m)); return row(formatMonthLabel(m), `+${rp(sum(a, 'Masuk'))}<br>-${rp(sum(a, 'Keluar'))}<br>Sisa ${rp(net(a))}`); }).join('');
+        const r = all.filter(t => t.tanggal >= $('xA').value && t.tanggal <= $('xZ').value), cats = {};
+        r.filter(t => t.tipe === 'Keluar').forEach(t => { cats[t.kategori] = (cats[t.kategori] || 0) + Number(t.nominal); });
+        $('xRange').innerHTML = row('Masuk', rp(sum(r, 'Masuk'))) + row('Keluar', rp(sum(r, 'Keluar'))) + Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => row(escapeHtml(k), rp(v))).join('');
+        const past = {};
+        all.filter(t => t.tipe === 'Keluar' && t.tanggal.slice(0, 7) < month).forEach(t => { const m = t.tanggal.slice(0, 7); past[m] = (past[m] || 0) + Number(t.nominal); });
+        const last = Object.keys(past).sort().slice(-3), avg = last.reduce((n, m) => n + past[m], 0) / (last.length || 1);
+        $('xFund').textContent = avg ? `Sisa saldo cukup untuk ${Math.max(0, net(all) / avg).toFixed(1)} bulan (rata-rata keluar ${rp(Math.round(avg))} per bulan).` : 'Butuh data pengeluaran minimal satu bulan penuh.';
+
+        const gaji = prefs.showPayday !== false && new Date().getDate() >= pd && prefs.skipSalary !== month && !all.some(t => t.tipe === 'Masuk' && t.kategori === 'Gaji' && t.tanggal.startsWith(month));
+        const old = all.find(t => t.tipe === 'Masuk' && t.kategori === 'Gaji');
+        const due = !skipBackup && state.settings.apiUrl && prefs.lastVault && Date.now() - prefs.lastVault > 7 * 864e5;
+        if (home.contains(document.activeElement)) return;
+        home.innerHTML = (gaji ? `<div class="${card}space-y-3"><p class="text-sm font-semibold text-slate-900">Gaji bulan ini sudah masuk?</p><input id="xPay" inputmode="numeric" placeholder="Nominal gaji" value="${old ? old.nominal : ''}" class="${F}"><div class="flex gap-2"><button type="button" data-x="pay" class="${P}">Catat gaji</button><button type="button" data-x="nopay" class="${Q}">Lewati bulan ini</button></div></div>` : '')
+          + (due ? `<div class="${card}space-y-3"><p class="text-sm font-semibold text-slate-900">Sudah seminggu belum backup ke Sheets.</p><div class="flex gap-2"><button type="button" data-x="backup" class="${P}">Backup sekarang</button><button type="button" data-x="later" class="${Q}">Nanti</button></div></div>` : '');
+      };
+
+      home.addEventListener('click', e => {
+        const x = e.target.dataset.x;
+        if (x === 'pay') { const n = num($('xPay').value); if (!n) return showToast('Isi nominal gaji', 'warn'); document.activeElement.blur(); add('Masuk', n, 'Gaji', wallets.find(w => w.startsWith('Transfer')) || wallets[0]); }
+        if (x === 'nopay') { prefs.skipSalary = getLocalDateStr(0).slice(0, 7); savePrefs(); }
+        if (x === 'later') skipBackup = true;
+        if (x === 'backup') { switchTab('settings'); $('vaultSaveBtn').click(); }
+        if (x) { document.activeElement.blur(); qeExtra(); }
+      });
+      panel.addEventListener('change', e => { if (e.target.type === 'date') qeExtra(); });
+      $('xMove').addEventListener('click', () => {
+        const from = $('xFrom').value, to = $('xTo').value, n = num($('xAmt').value);
+        if (!n || from === to) return showToast('Isi nominal dan pilih dua dompet berbeda', 'warn');
+        (state.transfers = state.transfers || []).push({ from, to, n, at: Date.now() });
+        saveState(); $('xAmt').value = ''; qeExtra(); showToast('Saldo dipindahkan', 'ok');
+      });
+      $('xFix').addEventListener('click', () => {
+        const w = $('xFrom').value;
+        if (!/\d/.test($('xAmt').value)) return showToast('Isi saldo asli saat ini', 'warn');
+        const diff = num($('xAmt').value) - walletOf(w);
+        if (!diff) return showToast('Saldo sudah pas', 'ok');
+        openConfirm('Sesuaikan saldo?', `Selisih ${rp(diff)} dicatat sebagai Penyesuaian di ${w}.`, () => { add(diff > 0 ? 'Masuk' : 'Keluar', Math.abs(diff), 'Penyesuaian', w); $('xAmt').value = ''; });
+      });
+
+      // Edit transaksi
+      $('closeTxDetailBtn').insertAdjacentHTML('beforebegin', `<button type="button" id="xEditBtn" class="${Q} ml-auto">Edit</button>`);
+      document.body.insertAdjacentHTML('beforeend', '<div id="xEditModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"><div class="w-full max-w-sm rounded-3xl bg-white p-5 space-y-3"></div></div>');
+      const modal = $('xEditModal');
+      $('xEditBtn').addEventListener('click', () => {
+        const tx = state.transactions.find(t => t.id === activeDetailTxId);
+        if (!tx) return;
+        $('closeTxDetailBtn').click();
+        modal.firstChild.innerHTML = `<h3 class="font-semibold text-slate-900">Edit transaksi</h3>
+          <select id="eT" aria-label="Tipe" class="${F}">${opts(['Keluar', 'Masuk'], tx.tipe)}</select>
+          <input id="eD" type="date" aria-label="Tanggal" value="${tx.tanggal}" class="${F}">
+          <input id="eN" inputmode="numeric" aria-label="Nominal (Rp)" value="${Math.round(tx.nominal)}" class="${F}">
+          <select id="eK" aria-label="Kategori" class="${F}">${opts([...new Set([tx.kategori, ...state.categories.map(c => c.name)])], tx.kategori)}</select>
+          <select id="eM" aria-label="Metode" class="${F}">${opts(wallets, tx.metode || 'Cash')}</select>
+          <input id="eC" aria-label="Keterangan" class="${F}">
+          <div class="flex gap-2"><button type="button" id="eX" class="${Q} flex-1">Batal</button><button type="button" id="eS" class="${P} flex-1">Simpan</button></div>`;
+        $('eC').value = tx.keterangan || '';
+        modal.classList.remove('hidden');
+        $('eX').onclick = () => modal.classList.add('hidden');
+        $('eS').onclick = () => {
+          const n = num($('eN').value);
+          if (!n || !$('eD').value) return showToast('Nominal dan tanggal wajib diisi', 'warn');
+          if (n !== Math.round(tx.nominal)) Object.assign(tx, { currency: 'IDR', foreignAmount: null, foreignDisplay: '' });
+          Object.assign(tx, { tipe: $('eT').value, tanggal: $('eD').value, nominal: n, kategori: $('eK').value, kategoriId: '', metode: $('eM').value, keterangan: $('eC').value.trim(), syncStatus: 'pending', edited: true });
+          saveState(); renderAll(); pushTransaction(tx); modal.classList.add('hidden'); showToast('Transaksi diubah', 'ok');
+        };
+      });
+
+      // Shortcut ikon aplikasi
+      const aksi = new URLSearchParams(location.search).get('aksi');
+      if (aksi) setTimeout(() => { history.replaceState(null, '', location.pathname); if (aksi === 'scan') openOcrModal('input'); else $('amountInput').focus(); }, 500);
+      setTimeout(() => qeExtra(), 0);
+    }
 
     window.qeSetName = n => { prefs.userName = n; savePrefs(); };
 

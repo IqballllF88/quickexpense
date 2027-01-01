@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickexpense-pwa-v71';
+const CACHE_NAME = 'quickexpense-pwa-v73';
 const OCR_CACHE_NAME = 'quickexpense-ocr-v1';
 const CORE_ASSETS = [
   './',
@@ -74,14 +74,14 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
         }
         return res;
-      }).catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
+      }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
     );
     return;
   }
 
   // Static assets: Cache-first with background refresh
   event.respondWith(
-    caches.match(req).then(cached => {
+    caches.match(req, { ignoreSearch: true }).then(cached => {
       const fetchPromise = fetch(req).then(res => {
         if (res && (res.status === 200 || res.type === 'opaque')) {
           const copy = res.clone();
