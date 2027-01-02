@@ -79,7 +79,8 @@ self.addEventListener('fetch', event => {
       fetch(req).then(res => {
         if (res && res.status === 200) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+          // Tanpa query, supaya teks yang di-share tidak ikut tersimpan
+          caches.open(CACHE_NAME).then(cache => cache.put(url.split(/[?#]/)[0], copy));
         }
         return res;
       }).catch(() => caches.match(req, { ignoreSearch: true, cacheName: CACHE_NAME }).then(r => r || caches.match('./index.html', { cacheName: CACHE_NAME })))

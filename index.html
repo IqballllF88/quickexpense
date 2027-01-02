@@ -1810,9 +1810,26 @@
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
-    function loadState() {
+    // Data yang gagal dibaca disalin dulu; kalau menyalin pun gagal, jangan menimpa apa-apa
+    let kunciSimpan = false;
+    function amankanDataRusak(raw) {
+      let pesan;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const salinan = STORAGE_KEY + '_rusak';
+        const ada = Object.keys(localStorage).some(k => k.startsWith(salinan) && localStorage.getItem(k) === raw);
+        if (!ada) localStorage.setItem(`${salinan}_${Date.now()}`, raw);
+        pesan = 'Data lama gagal dibaca. Salinannya sudah diamankan di browser ini.';
+      } catch (e) {
+        kunciSimpan = true;
+        pesan = 'Data lama gagal dibaca. Perubahan tidak disimpan supaya data lama tidak tertimpa.';
+      }
+      setTimeout(() => alert(pesan), 300);
+    }
+
+    function loadState() {
+      let raw = null;
+      try {
+        raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           const rawPlan = parsed.plan && typeof parsed.plan === 'object' ? parsed.plan : {};
@@ -1838,7 +1855,9 @@
             configSynced: !!parsed.configSynced
           };
         }
-      } catch (e) {}
+      } catch (e) {
+        if (raw) amankanDataRusak(raw);
+      }
       return {
         transactions: [],
         categories: DEFAULT_CATEGORIES,
@@ -1849,6 +1868,7 @@
     }
 
     function saveState() {
+      if (kunciSimpan) return;
       const snap = JSON.stringify([state.categories, state.tags, state.plan]);
       if (state.configSnapshot && state.configSnapshot !== snap) {
         state.configUpdatedAt = Date.now();
@@ -1879,7 +1899,7 @@
             }
           });
           state.configDirty = false;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (!kunciSimpan) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {}
       }, 1500);
     }
@@ -1887,6 +1907,7 @@
     function toPayload(tx) {
       return {
         token: state.settings.apiToken,
+        action: tx.edited ? 'edit' : undefined,
         id: tx.id, tanggal: tx.tanggal, jam: tx.jam, tipe: tx.tipe, nominal: tx.nominal,
         currency: tx.currency || 'IDR', foreignAmount: tx.foreignAmount || null,
         foreignDisplay: tx.foreignDisplay || '', currencyBg: tx.currencyBg || '', currencyFg: tx.currencyFg || '',
@@ -1896,6 +1917,7 @@
 
     // Salin antrean ke IndexedDB supaya service worker bisa kirim walau app ditutup
     function queueBackgroundSync() {
+      if (kunciSimpan) return;
       if (!('indexedDB' in window) || !('serviceWorker' in navigator)) return;
       const items = state.transactions.filter(t => t.syncStatus === 'pending').map(toPayload);
       const hapus = state.pendingDeletes || [];
@@ -8609,14 +8631,13 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
 <script>
   // cek kecocokan Code.gs
   (function () {
-    const BUTUH = { sampah: 'Tempat Sampah', laporan: 'Laporan email', gantiTokenApp: 'Ganti Token dari aplikasi', password: 'Password backup', vault: 'Backup & Restore dari Sheets', gantiToken: 'Ganti Token dari menu Sheet' };
-    const VERSI = 'v88';
+    const BUTUH = { sampah: 'Tempat Sampah', laporan: 'Laporan email', gantiTokenApp: 'Ganti Token dari aplikasi', password: 'Password backup', vault: 'Backup & Restore dari Sheets', gantiToken: 'Ganti Token dari menu Sheet', rencana: 'Tab Rencana & Tabungan di Sheets' };
     window.qeCekFitur = function (fitur) {
       const lama = !Array.isArray(fitur);
-      const kurang = lama ? ['sampah', 'laporan', 'gantiToken', 'gantiTokenApp'] : Object.keys(BUTUH).filter(k => !fitur.includes(k));
+      const kurang = lama ? ['sampah', 'laporan', 'gantiToken', 'gantiTokenApp', 'rencana'] : Object.keys(BUTUH).filter(k => !fitur.includes(k));
       // matikan hanya yang PASTI tidak didukung
       if (!lama && !fitur.includes('vault')) ['vaultSaveBtn', 'vaultLoadBtn'].forEach(id => { const b = document.getElementById(id); if (b) { b.disabled = true; b.style.opacity = '.45'; b.title = 'Perlu Code.gs baru'; } });
-      if (!kurang.length || localStorage.getItem('quick_expense_featSeen') === VERSI || document.querySelector('[id$="Modal"]:not(.hidden)')) return;
+      if (!kurang.length || localStorage.getItem('quick_expense_featSeen') === kurang.join() || document.querySelector('[id$="Modal"]:not(.hidden)')) return;
       document.body.insertAdjacentHTML('beforeend', `<div id="featModal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl p-5 w-full max-w-sm space-y-3 text-xs text-slate-600">
           <p class="text-sm font-bold text-slate-800">Code.gs perlu diperbarui</p>
@@ -8626,7 +8647,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
           <p>Cara update: tempel Code.gs baru → Save → Deploy → Manage deployments → Edit → New version → Deploy.</p>
           <button type="button" id="featClose" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold">Mengerti</button>
         </div></div>`);
-      document.getElementById('featClose').onclick = () => { localStorage.setItem('quick_expense_featSeen', VERSI); document.getElementById('featModal').remove(); };
+      document.getElementById('featClose').onclick = () => { localStorage.setItem('quick_expense_featSeen', kurang.join()); document.getElementById('featModal').remove(); };
     };
   })();
 </script>
