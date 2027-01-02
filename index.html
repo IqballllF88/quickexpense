@@ -8651,5 +8651,75 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
     };
   })();
 </script>
+<style>
+  #quickActions, body:has(#tab-input.hidden) #heroCard { display: none !important; }
+  .qe-sub { display: flex; gap: 4px; padding: 4px; margin-bottom: 16px; border-radius: 16px; background: rgba(148,163,184,.16); }
+  .qe-sub button { flex: 1; padding: 9px; border-radius: 12px; font-size: 12px; font-weight: 600; opacity: .7; }
+  .qe-sub button[aria-selected="true"] { background: var(--qe-sub, #fff); box-shadow: 0 1px 4px rgba(0,0,0,.12); opacity: 1; }
+  .dark { --qe-sub: #334155; }
+  .qe-pane > * { margin-bottom: 16px; }
+  #qeDetail > summary { padding: 8px 0; font-size: 12px; font-weight: 600; cursor: pointer; }
+  #qeDetail > div { margin-bottom: 14px; }
+</style>
+<script>
+  // Tata ulang supaya tidak ramai. Elemen hanya dipindah, listener dan data tetap
+  (function () {
+    const el = id => document.getElementById(id);
+    const en = () => { try { return JSON.parse(localStorage.getItem('quick_expense_prefs_v1')).lang === 'en'; } catch (e) { return false; } };
+    const teks = [];
+    const label = (node, id, ing) => teks.push(() => { const t = en() ? ing : id; if (node.textContent !== t) node.textContent = t; });
+
+    function subTab(induk, daftar) {
+      const bar = document.createElement('div');
+      bar.className = 'qe-sub'; bar.setAttribute('role', 'tablist');
+      const panes = daftar.map(([id, ing, isi], i) => {
+        const b = document.createElement('button'), p = document.createElement('div');
+        b.type = 'button'; b.setAttribute('role', 'tab'); label(b, id, ing);
+        p.className = 'qe-pane'; p.append(...isi); p.hidden = i > 0;
+        b.setAttribute('aria-selected', i === 0);
+        b.onclick = () => panes.forEach(([bb, pp]) => { bb.setAttribute('aria-selected', bb === b); pp.hidden = pp !== p; });
+        bar.append(b);
+        return [b, p];
+      });
+      induk.prepend(bar, ...panes.map(x => x[1]));
+    }
+
+    const riwayat = [...el('tab-history').children];
+    const daftar = riwayat.find(c => c.contains(el('historyList')));
+    subTab(el('tab-history'), [['Transaksi', 'Transactions', [daftar]], ['Ringkasan', 'Summary', riwayat.filter(c => c !== daftar)]]);
+
+    const atur = [...el('tab-plan').children];
+    const tagihan = atur.find(c => c.contains(el('billList'))), utang = atur.find(c => c.contains(el('debtList')));
+    subTab(el('tab-plan'), [['Budget', 'Budget', atur.filter(c => c !== tagihan && c !== utang)], ['Tagihan', 'Bills', [tagihan]], ['Utang', 'Debts', [utang]]]);
+
+    // Form catat: catatan, metode, tag, dan tanggal dilipat
+    const form = el('txForm');
+    const blok = anak => [...form.children].find(c => c.querySelector(anak));
+    const isian = [...new Set([
+      [...form.children].find(c => /^(Catatan|Note)/i.test(c.textContent.trim())),
+      blok('#metodeChips'), blok('#tagChips'), blok('#dateInput')
+    ].filter(Boolean))];
+    const lipat = document.createElement('details'), judul = document.createElement('summary');
+    lipat.id = 'qeDetail'; lipat.append(judul, ...isian);
+    form.insertBefore(lipat, el('submitBtn'));
+
+    // Judul lipatan menampilkan pilihan yang akan tersimpan, supaya tidak salah catat
+    function ringkas() {
+      const metode = [...el('metodeChips').children].find(b => b.classList.length > 7);
+      const tag = el('tagChips').querySelector('.bg-slate-900');
+      const tgl = el('dateInput').value;
+      const hariIni = new Date().toLocaleDateString('sv-SE');
+      const t = [en() ? 'More' : 'Detail', metode?.textContent, tag?.textContent,
+        tgl === hariIni ? (en() ? 'Today' : 'Hari ini') : tgl].filter(Boolean).join(' · ');
+      if (judul.textContent !== t) judul.textContent = t;
+    }
+    const segarkan = () => { teks.forEach(f => f()); ringkas(); };
+    document.addEventListener('click', () => setTimeout(segarkan));
+    form.addEventListener('input', segarkan);
+    form.addEventListener('change', segarkan);
+    setInterval(segarkan, 1000); // tanggal dan chip juga bisa diubah dari kode
+    segarkan();
+  })();
+</script>
 </body>
 </html>
