@@ -8801,7 +8801,9 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
     @keyframes qe-masuk { from { opacity: 0; transform: translateY(10px); } }
     @keyframes qe-pudar { from { opacity: 0; } }
     @keyframes qe-naik { from { opacity: 0; transform: translateY(16px) scale(.97); } }
-    .tab-panel:not(.hidden), .qe-pane:not([hidden]), [id^="settings-sub-"]:not(.hidden) { animation: qe-masuk .24s cubic-bezier(.2,.8,.2,1) backwards; }
+    @keyframes qe-geser { from { opacity: 0; transform: translateX(var(--qe-dx, 0)); } }
+    body { overflow-x: clip; }
+    .tab-panel:not(.hidden), .qe-pane:not([hidden]), [id^="settings-sub-"]:not(.hidden), #tab-tools > :not(#toolBackBtn):not(.hidden) { animation: qe-geser .28s cubic-bezier(.2,.8,.2,1) backwards; }
     [id$="Modal"]:not(.hidden) { animation: qe-pudar .18s ease-out backwards; }
     [id$="Modal"]:not(.hidden) > * { animation: qe-naik .26s cubic-bezier(.2,.8,.2,1) backwards; }
     button, summary { transition: transform .12s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease, opacity .2s ease; -webkit-tap-highlight-color: transparent; }
@@ -8811,5 +8813,36 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
     details[open]::details-content { height: auto; }
   }
 </style>
+<script>
+  // Arah geser mengikuti urutan tombol yang sedang tampil, termasuk setelah di-drag
+  (function () {
+    const arah = (el, dari, ke) => el.style.setProperty('--qe-dx', dari < 0 || dari === ke ? '0px' : ke > dari ? '35%' : '-35%');
+    const urutan = id => [...document.querySelectorAll('#mainNavBar [data-tab]')].findIndex(b => 'tab-' + b.dataset.tab === id);
+    let aktif = document.querySelector('.tab-panel:not(.hidden)')?.id;
+    const subAktif = new Map();
+    const kelompok = p => p.matches('.qe-pane') ? [...p.parentElement.children].filter(c => c.matches('.qe-pane'))
+      : p.parentElement.id === 'tab-tools' ? [...p.parentElement.children].filter(c => c.id !== 'toolBackBtn')
+      : [...document.querySelectorAll('[id^="settings-sub-"]')];
+    const tampil = p => !p.hidden && !p.classList.contains('hidden');
+    const subPane = () => document.querySelectorAll('.qe-pane, [id^="settings-sub-"], #tab-tools > :not(#toolBackBtn)');
+    subPane().forEach(p => { if (tampil(p)) subAktif.set(kelompok(p)[0], p); });
+    new MutationObserver(() => {
+      const kini = document.querySelector('.tab-panel:not(.hidden)');
+      const gantiTab = !!kini && kini.id !== aktif;
+      if (gantiTab) {
+        arah(kini, urutan(aktif), urutan(kini.id));
+        // sub-tab di dalamnya ikut meluncur bersama halaman, tidak bergeser sendiri
+        kini.querySelectorAll('.qe-pane, [id^="settings-sub-"]').forEach(p => p.style.setProperty('--qe-dx', '0px'));
+        aktif = kini.id;
+      }
+      subPane().forEach(p => {
+        const semua = kelompok(p), lama = subAktif.get(semua[0]);
+        if (!tampil(p) || lama === p) return;
+        arah(p, gantiTab ? -1 : semua.indexOf(lama), semua.indexOf(p));
+        subAktif.set(semua[0], p);
+      });
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  })();
+</script>
 </body>
 </html>
