@@ -8532,20 +8532,33 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
           if (document.getElementById('updateBar')) return;
           document.body.insertAdjacentHTML('beforeend', '<div id="updateBar" role="status" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 32px));z-index:9999;display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:20px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55);background:#0f172a;color:#fff;border:1px solid #475569;font-size:13px"><div style="min-width:0"><b id="updateJudul">Versi baru tersedia</b><div id="updateIsi" style="max-height:35vh;overflow:auto"></div></div><button type="button" style="background:#fff;color:#0f172a;border-radius:10px;padding:8px 14px;font-weight:700">Muat ulang</button><button type="button" id="updateNanti" style="padding:4px;color:#cbd5e1;font-weight:600">Nanti</button></div>');
           document.getElementById('updateNanti').onclick = () => document.getElementById('updateBar').remove();
-          // Catatan diminta dari versi BARU, bukan dari halaman yang sedang jalan
-          const ch = new MessageChannel();
-          ch.port1.onmessage = ({ data }) => {
-            document.getElementById('updateJudul').textContent = 'Versi baru tersedia (' + data.versi + ')';
+          // Catatan diminta dari versi BARU; versi yang sedang dipakai menentukan mana yang terlewat
+          const tanya = sw => new Promise(ok => {
+            if (!sw) return ok(null);
+            const ch = new MessageChannel();
+            ch.port1.onmessage = e => ok(e.data);
+            sw.postMessage('catatan', [ch.port2]);
+            setTimeout(() => ok(null), 3000);
+          });
+          const angka = v => /^v\d+\.\d+\.\d+$/.test(v) ? v.slice(1).split('.').reduce((n, x) => n * 1000 + Number(x), 0) : 0;
+          Promise.all([tanya(w), tanya(navigator.serviceWorker.controller)]).then(([data, kini]) => {
             const isi = document.getElementById('updateIsi');
-            [['Fitur baru', data.baru], ['Diperbaiki', data.perbaikan]].forEach(([judul, daftar]) => {
-              if (!daftar || !daftar.length) return;
-              const h = document.createElement('div'); h.textContent = judul; h.style.cssText = 'margin-top:8px;font-weight:700;opacity:.75';
-              const ul = document.createElement('ul'); ul.style.cssText = 'list-style:disc;padding-left:16px';
-              daftar.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
-              isi.append(h, ul);
+            if (!data || !isi) return;
+            document.getElementById('updateJudul').textContent = 'Versi baru tersedia (' + data.versi + ')';
+            const dipakai = angka(kini && kini.versi);
+            let lewat = dipakai ? (data.riwayat || []).filter(r => angka(r.versi) > dipakai) : [];
+            if (!lewat.length) lewat = [data];
+            const buat = (tag, teks, css) => { const e = document.createElement(tag); e.textContent = teks; e.style.cssText = css; return e; };
+            lewat.forEach(r => {
+              if (lewat.length > 1) isi.append(buat('div', r.versi, 'margin-top:12px;font-size:14px;font-weight:800'));
+              [['Fitur baru', r.baru], ['Diperbaiki', r.perbaikan]].forEach(([judul, daftar]) => {
+                if (!daftar || !daftar.length) return;
+                const ul = buat('ul', '', 'list-style:disc;padding-left:16px');
+                daftar.forEach(t => ul.appendChild(buat('li', t, '')));
+                isi.append(buat('div', judul, 'margin-top:8px;font-weight:700;opacity:.75'), ul);
+              });
             });
-          };
-          w.postMessage('catatan', [ch.port2]);
+          });
           document.querySelector('#updateBar button').onclick = () => { minta = true; w.postMessage('skipWaiting'); };
         };
         navigator.serviceWorker.addEventListener('controllerchange', () => { if (minta) location.reload(); });
