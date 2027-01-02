@@ -8468,6 +8468,23 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
       fullSync(true);
     }
 
+    // Nomor versi diminta dari service worker yang sedang aktif
+    if ('serviceWorker' in navigator) {
+      const tampilVersi = () => {
+        const sw = navigator.serviceWorker.controller, h = document.querySelector('h1');
+        if (!sw || !h) return;
+        const ch = new MessageChannel();
+        ch.port1.onmessage = ({ data }) => {
+          let el = document.getElementById('appVersi');
+          if (!el) { el = document.createElement('span'); el.id = 'appVersi'; el.style.cssText = 'margin-left:6px;font-size:11px;font-weight:500;opacity:.6'; h.appendChild(el); }
+          el.textContent = data.versi;
+        };
+        sw.postMessage('catatan', [ch.port2]);
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', tampilVersi);
+      window.addEventListener('load', tampilVersi);
+    }
+
     // Register Service Worker & automatically pre-cache lightweight offline OCR in background
     window.addEventListener('load', () => {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
