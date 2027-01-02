@@ -35,11 +35,16 @@ jobs:
           lama = [t for t in semua('--merged', 'HEAD') if t not in di_sini]
           # Semua commit sejak rilis terakhir, jadi upload bertahap tetap tercatat
           pesan = git('log', '--reverse', '--format=%B', lama[-1] + '..HEAD') if lama else git('log', '-1', '--format=%B')
-          isi = {'besar': [], 'baru': [], 'fix': []}
-          for baris in pesan.splitlines():
-              m = re.match(r'\s*(besar|baru|fix)\s*:\s*(.+)', baris, re.I)
-              if m:
-                  isi[m[1].lower()].append(m[2].strip())
+          def catat(pesan):
+              isi = {'besar': [], 'baru': [], 'fix': []}
+              for baris in pesan.splitlines():
+                  m = re.match(r'\s*(besar|baru|fix)\s*:\s*(.+)', baris, re.I)
+                  if m:
+                      isi[m[1].lower()].append(m[2].strip())
+              return isi
+          def ringkas(v, isi):
+              return {'versi': v, 'baru': isi['besar'] + isi['baru'], 'perbaikan': isi['fix']}
+          isi = catat(pesan)
           if di_sini:
               versi = di_sini[-1]
           elif not lama:
@@ -55,7 +60,15 @@ jobs:
               versi = 'v%d.%d.%d' % (x, y, z)
           s = open('sw.js', encoding='utf-8').read()
           s, a = re.subn(r"PREFIX \+ 'v[\d.]+'", lambda _: "PREFIX + '%s'" % versi, s)
-          catatan = json.dumps({'versi': versi, 'baru': isi['besar'] + isi['baru'], 'perbaikan': isi['fix']}, ensure_ascii=False)
+          # Riwayat rilis dari tag, terbaru di atas, supaya versi yang terlewat ikut tampil
+          riwayat, sebelum = [], None
+          for t in lama:
+              teks = git('log', '--reverse', '--format=%B', sebelum + '..' + t) if sebelum else git('log', '-1', '--format=%B', t)
+              riwayat.append(ringkas(t, catat(teks)))
+              sebelum = t
+          kini = ringkas(versi, isi)
+          riwayat.append(kini)
+          catatan = json.dumps(dict(kini, riwayat=riwayat[::-1][:20]), ensure_ascii=False)
           s, b = re.subn(r'const CATATAN = \{.*?\n?\};', lambda _: 'const CATATAN = %s;' % catatan, s, count=1, flags=re.S)
           assert a == 1 and b == 1, 'Penanda di sw.js tidak ditemukan'
           open('sw.js', 'w', encoding='utf-8').write(s)
