@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -18,26 +18,48 @@ jobs:
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Isi versi dan catatan rilis di sw.js
-        env:
-          COMMITS: ${{ toJSON(github.event.commits) }}
-          NOMOR: ${{ github.run_number }}
+        id: versi
         run: |
           python3 - <<'PY'
-          import json, os, re
-          versi = 'v%d' % (88 + int(os.environ['NOMOR']))
-          baru, perbaikan = [], []
-          for c in json.loads(os.environ['COMMITS'] or 'null') or []:
-              for baris in c['message'].splitlines():
-                  m = re.match(r'\s*(baru|fix)\s*:\s*(.+)', baris, re.I)
-                  if m:
-                      (baru if m[1].lower() == 'baru' else perbaikan).append(m[2].strip())
+          import json, os, re, subprocess
+          def git(*a):
+              return subprocess.check_output(('git',) + a, text=True)
+          def urut(t):
+              return tuple(map(int, t[1:].split('.')))
+          def semua(*a):
+              return sorted((t for t in git('tag', *a).split() if re.fullmatch(r'v\d+\.\d+\.\d+', t)), key=urut)
+          di_sini = semua('--points-at', 'HEAD')
+          lama = [t for t in semua('--merged', 'HEAD') if t not in di_sini]
+          # Semua commit sejak rilis terakhir, jadi upload bertahap tetap tercatat
+          pesan = git('log', '--reverse', '--format=%B', lama[-1] + '..HEAD') if lama else git('log', '-1', '--format=%B')
+          isi = {'besar': [], 'baru': [], 'fix': []}
+          for baris in pesan.splitlines():
+              m = re.match(r'\s*(besar|baru|fix)\s*:\s*(.+)', baris, re.I)
+              if m:
+                  isi[m[1].lower()].append(m[2].strip())
+          if di_sini:
+              versi = di_sini[-1]
+          elif not lama:
+              versi = 'v1.0.0'
+          else:
+              x, y, z = urut(lama[-1])
+              if isi['besar']:
+                  x, y, z = x + 1, 0, 0
+              elif isi['baru']:
+                  y, z = y + 1, 0
+              else:
+                  z += 1
+              versi = 'v%d.%d.%d' % (x, y, z)
           s = open('sw.js', encoding='utf-8').read()
-          s, a = re.subn(r"PREFIX \+ 'v\d+'", lambda _: "PREFIX + '%s'" % versi, s)
-          catatan = json.dumps({'versi': versi, 'baru': baru, 'perbaikan': perbaikan}, ensure_ascii=False)
-          s, b = re.subn(r'const CATATAN = \{.*?\n\};', lambda _: 'const CATATAN = %s;' % catatan, s, flags=re.S)
+          s, a = re.subn(r"PREFIX \+ 'v[\d.]+'", lambda _: "PREFIX + '%s'" % versi, s)
+          catatan = json.dumps({'versi': versi, 'baru': isi['besar'] + isi['baru'], 'perbaikan': isi['fix']}, ensure_ascii=False)
+          s, b = re.subn(r'const CATATAN = \{.*?\n?\};', lambda _: 'const CATATAN = %s;' % catatan, s, count=1, flags=re.S)
           assert a == 1 and b == 1, 'Penanda di sw.js tidak ditemukan'
           open('sw.js', 'w', encoding='utf-8').write(s)
+          open(os.environ['GITHUB_OUTPUT'], 'a').write('versi=%s\n' % versi)
           PY
       - uses: actions/configure-pages@v5
         id: pages
@@ -45,3 +67,11 @@ jobs:
         with:
           path: .
       - uses: actions/deploy-pages@v4
+      - name: Simpan nomor versi sebagai tag
+        env:
+          VERSI: ${{ steps.versi.outputs.versi }}
+        run: |
+          if ! git rev-parse -q --verify "refs/tags/$VERSI" >/dev/null; then
+            git tag "$VERSI"
+            git push origin "$VERSI"
+          fi
