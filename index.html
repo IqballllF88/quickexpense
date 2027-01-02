@@ -8803,9 +8803,9 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
     @keyframes qe-naik { from { opacity: 0; transform: translateY(16px) scale(.97); } }
     @keyframes qe-geser { from { opacity: 0; transform: translateX(var(--qe-dx, 0)); } }
     body { overflow-x: clip; }
-    .tab-panel:not(.hidden), .qe-pane:not([hidden]), [id^="settings-sub-"]:not(.hidden), #tab-tools > :not(#toolBackBtn):not(.hidden) { animation: qe-geser .28s cubic-bezier(.2,.8,.2,1) backwards; }
-    [id$="Modal"]:not(.hidden) { animation: qe-pudar .18s ease-out backwards; }
-    [id$="Modal"]:not(.hidden) > * { animation: qe-naik .26s cubic-bezier(.2,.8,.2,1) backwards; }
+    .tab-panel:not(.hidden), .qe-pane:not([hidden]), [id^="settings-sub-"]:not(.hidden), #tab-tools > :not(#toolBackBtn):not(.hidden) { animation: qe-geser .45s cubic-bezier(.25,.8,.25,1) backwards; }
+    [id$="Modal"]:not(.hidden) { animation: qe-pudar .28s ease-out backwards; }
+    [id$="Modal"]:not(.hidden) > * { animation: qe-naik .38s cubic-bezier(.2,.8,.2,1) backwards; }
     button, summary { transition: transform .12s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease, opacity .2s ease; -webkit-tap-highlight-color: transparent; }
     button:active:not(:disabled), summary:active { transform: scale(.96); }
     :root { interpolate-size: allow-keywords; }
