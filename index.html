@@ -8782,5 +8782,21 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
     segarkan();
   })();
 </script>
+<style>
+  /* Gerakan halus. Dimatikan kalau HP diatur mengurangi animasi */
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes qe-masuk { from { opacity: 0; transform: translateY(10px); } }
+    @keyframes qe-pudar { from { opacity: 0; } }
+    @keyframes qe-naik { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+    .tab-panel:not(.hidden), .qe-pane:not([hidden]), [id^="settings-sub-"]:not(.hidden) { animation: qe-masuk .24s cubic-bezier(.2,.8,.2,1) backwards; }
+    [id$="Modal"]:not(.hidden) { animation: qe-pudar .18s ease-out backwards; }
+    [id$="Modal"]:not(.hidden) > * { animation: qe-naik .26s cubic-bezier(.2,.8,.2,1) backwards; }
+    button, summary { transition: transform .12s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease, opacity .2s ease; -webkit-tap-highlight-color: transparent; }
+    button:active:not(:disabled), summary:active { transform: scale(.96); }
+    :root { interpolate-size: allow-keywords; }
+    details::details-content { height: 0; overflow: clip; transition: height .26s ease, content-visibility .26s allow-discrete; }
+    details[open]::details-content { height: auto; }
+  }
+</style>
 </body>
 </html>
