@@ -3124,6 +3124,17 @@
       refreshIcons();
     }
 
+    // Satu periode untuk donat, angka ringkasan, dan daftar transaksi
+    const qe = window.qe = { mode: 'bulan', tahun: '', a: '', z: '', kat: null, refresh: () => renderHistory() };
+    const dalamPeriode = (tgl, month) => !!tgl && (qe.mode === 'rentang' ? tgl >= qe.a && tgl <= qe.z : tgl.startsWith(qe.mode === 'tahun' ? qe.tahun : month));
+    const namaPeriode = month => qe.mode === 'rentang' ? `${qe.a} s.d. ${qe.z}` : qe.mode === 'tahun' ? qe.tahun : formatMonthLabel(month);
+    window.qeLihat = (kat, tipe) => {
+      qe.kat = kat; historyFilterTag = 'all';
+      $('searchInput').value = ''; $('filterType').value = tipe;
+      document.querySelector('#tab-history .qe-sub button')?.click();
+      renderHistory(); window.scrollTo(0, 0);
+    };
+
     function renderHistory() {
       const month = $('filterMonth').value || getLocalDateStr(0).slice(0, 7);
       const q = $('searchInput').value.trim().toLowerCase();
@@ -3144,7 +3155,8 @@
       });
 
       const filtered = state.transactions.filter(t => {
-        if (month && (!t.tanggal || !t.tanggal.startsWith(month))) return false;
+        if (!dalamPeriode(t.tanggal, month)) return false;
+        if (qe.kat && (t.kategori || 'Lainnya') !== qe.kat) return false;
         if (fType !== 'all' && t.tipe !== fType) return false;
         if (historyFilterTag !== 'all' && t.tag !== historyFilterTag) return false;
         if (q) {
@@ -3172,7 +3184,7 @@
       const catItemsMap = {};
       let totalChart = 0;
       for (const tx of state.transactions) {
-        if (tx.tanggal && tx.tanggal.startsWith(month) && tx.tipe === chartType) {
+        if (dalamPeriode(tx.tanggal, month) && tx.tipe === chartType) {
           const k = tx.kategori || 'Lainnya';
           catMap[k] = (catMap[k] || 0) + (Number(tx.nominal) || 0);
           if (!catItemsMap[k]) catItemsMap[k] = [];
@@ -3213,7 +3225,7 @@
 
       if (!sortedCats.length) {
         const label = chartType === 'Masuk' ? 'pemasukan' : 'pengeluaran';
-        bd.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">Belum ada ${label} di ${formatMonthLabel(month)}.</div>`;
+        bd.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">Belum ada ${label} di ${namaPeriode(month)}.</div>`;
       } else if (chartViewMode === 'bar') {
         const maxVal = sortedCats[0][1] || 1;
         const barsHtml = sortedCats.map(([name, val], i) => {
@@ -3376,7 +3388,7 @@
           el.addEventListener('mouseleave', () => resetFocus());
           el.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            openBar(sortedCats[idx][0]);
+            window.qeLihat(sortedCats[idx][0], chartType);
           });
         });
         const trig = $('donutChartTrigger');
@@ -3394,6 +3406,11 @@
       const dates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
 
       const hl = $('historyList');
+      window.qeRingkas?.(state.transactions.filter(x => dalamPeriode(x.tanggal, month)), namaPeriode(month));
+      let saring = $('qeSaring');
+      if (!saring) { saring = document.createElement('button'); saring.id = 'qeSaring'; saring.type = 'button'; hl.before(saring); saring.onclick = () => { qe.kat = null; qe.mode = 'bulan'; $('filterType').value = 'all'; renderHistory(); }; }
+      saring.hidden = !qe.kat && qe.mode === 'bulan';
+      saring.textContent = [namaPeriode(month), qe.kat].filter(Boolean).join(' · ') + '  ✕';
       if (!dates.length) {
         hl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">${t('noMatch')}</div>`;
         refreshIcons();
@@ -8658,6 +8675,14 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
   .qe-sub button[aria-selected="true"] { background: var(--qe-sub, #fff); box-shadow: 0 1px 4px rgba(0,0,0,.12); opacity: 1; }
   .dark { --qe-sub: #334155; }
   .qe-pane > * { margin-bottom: 16px; }
+  #qeGabung #xPanel > *, #qeGabung #monthlyReportCard { background: transparent !important; border: 0 !important; border-top: 1px solid rgba(148,163,184,.25) !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 14px 0 0 !important; margin: 14px 0 0 !important; }
+  #qeGabung details:has(#xYear), #qeGabung details:has(#xRange), #qeGabung:not([data-mode="bulan"]) #monthlyReportCard { display: none !important; }
+  #qeGabung:not([data-mode="bulan"]) #filterMonth, #qePeriode [hidden] { display: none !important; }
+  #qePeriode { margin: 10px 0; font-size: 12px; }
+  #qePeriode .qe-sub { margin-bottom: 8px; }
+  #qePeriode select, #qePeriode input { background: transparent; border: 1px solid rgba(148,163,184,.35); border-radius: 10px; padding: 6px 8px; min-width: 0; }
+  .qe-baris { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+  #qeSaring { margin: 8px 0; padding: 6px 10px; border-radius: 10px; background: rgba(148,163,184,.2); font-size: 11px; font-weight: 600; }
   #qeDetail > summary { padding: 8px 0; font-size: 12px; font-weight: 600; cursor: pointer; }
   #qeDetail > div { margin-bottom: 14px; }
 </style>
@@ -8686,7 +8711,43 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
 
     const riwayat = [...el('tab-history').children];
     const daftar = riwayat.find(c => c.contains(el('historyList')));
-    subTab(el('tab-history'), [['Transaksi', 'Transactions', [daftar]], ['Ringkasan', 'Summary', riwayat.filter(c => c !== daftar)]]);
+    // Ringkasan jadi satu kartu: donat di atas, sisanya menyusul di bawahnya
+    const donat = riwayat.find(c => c.contains(el('categoryBreakdown')));
+    donat.id = 'qeGabung';
+    donat.append(...[el('monthlyReportCard'), el('xPanel')].filter(Boolean));
+    const p = document.createElement('div');
+    p.id = 'qePeriode';
+    p.innerHTML = '<div class="qe-sub"><button type="button" data-m="bulan">Bulan</button><button type="button" data-m="tahun">Tahun</button><button type="button" data-m="rentang">Rentang</button></div><select aria-label="Tahun" hidden></select><div class="qe-baris" hidden><input type="date" aria-label="Dari"><input type="date" aria-label="Sampai"></div><div class="qe-total"></div>';
+    el('categoryBreakdown').before(p);
+    const pilih = p.querySelector('select'), rentang = p.querySelector('.qe-baris'), [dari, sampai] = rentang.children, total = p.querySelector('.qe-total');
+    const hari = new Date().toLocaleDateString('sv-SE');
+    function aturPeriode(mode) {
+      const q = window.qe;
+      q.mode = mode; q.kat = null;
+      dari.value = dari.value || hari.slice(0, 8) + '01'; sampai.value = sampai.value || hari;
+      q.a = dari.value; q.z = sampai.value; q.tahun = pilih.value || hari.slice(0, 4);
+      q.refresh();
+    }
+    p.querySelectorAll('[data-m]').forEach(b => b.onclick = () => aturPeriode(b.dataset.m));
+    [pilih, dari, sampai].forEach(i => i.onchange = () => aturPeriode(window.qe.mode));
+    window.qeRingkas = (list) => {
+      const mode = window.qe.mode, rp = n => (n < 0 ? '-' : '') + 'Rp' + Math.abs(Math.round(n)).toLocaleString('id-ID');
+      const jumlah = (a, tipe) => a.filter(t => t.tipe === tipe).reduce((n, t) => n + (Number(t.nominal) || 0), 0);
+      donat.dataset.mode = mode;
+      p.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-selected', b.dataset.m === mode));
+      pilih.hidden = mode !== 'tahun'; rentang.hidden = mode !== 'rentang';
+      const tahun = [...new Set([hari.slice(0, 4), ...JSON.parse(localStorage.getItem('quick_expense_v1') || '{"transactions":[]}').transactions.map(t => String(t.tanggal).slice(0, 4))])].sort().reverse();
+      if (pilih.options.length !== tahun.length) { pilih.innerHTML = tahun.map(t => `<option>${Number(t)}</option>`).join(''); pilih.value = window.qe.tahun || tahun[0]; }
+      const masuk = jumlah(list, 'Masuk'), keluar = jumlah(list, 'Keluar');
+      const baris = [['Masuk', rp(masuk)], ['Keluar', rp(keluar)], ['Selisih', rp(masuk - keluar)]];
+      if (mode === 'tahun') [...new Set(list.map(t => t.tanggal.slice(0, 7)))].sort().forEach(m => {
+        const a = list.filter(t => t.tanggal.startsWith(m));
+        baris.push([new Date(m + '-01T00:00').toLocaleDateString('id-ID', { month: 'long' }), `+${rp(jumlah(a, 'Masuk'))} / -${rp(jumlah(a, 'Keluar'))}`]);
+      });
+      total.innerHTML = baris.map(([k, v]) => `<div class="qe-baris"><span>${k}</span><b>${v}</b></div>`).join('');
+    };
+
+    subTab(el('tab-history'), [['Transaksi', 'Transactions', [daftar]], ['Ringkasan', 'Summary', riwayat.filter(c => c !== daftar && donat.contains(c) === false || c === donat)]]);
 
     const atur = [...el('tab-plan').children];
     const tagihan = atur.find(c => c.contains(el('billList'))), utang = atur.find(c => c.contains(el('debtList')));
