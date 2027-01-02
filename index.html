@@ -2210,6 +2210,17 @@
     let formType = 'Keluar';
     let selectedCatId = 'cat_makan';
     let selectedTag = '#pribadi';
+    // kata menabung -> tag otomatis (tabung gas dkk bukan tabungan)
+    const KATA_TABUNG = /\b((me|di|ku)?nabung(in|kan)?|ditabung(kan|in)?|tabungan(ku)?|tabungkan|tabungin|celengan|saving|tabung(?!\s*(gas|elpiji|lpg|oksigen|apar|pemadam|reaksi)))\b/i;
+    let tagOtomatis = false, tagManual = false;
+    function autoTagTabungan(teks) {
+      if (!teks.trim()) tagManual = false;
+      const cocok = !tagManual && KATA_TABUNG.test(teks);
+      if (cocok === tagOtomatis) return;
+      tagOtomatis = cocok;
+      selectedTag = cocok ? '#tabungan' : '#pribadi';
+      renderTagChips();
+    }
     let selectedCurrency = 'IDR';
     let manualCategoryOverride = false;
     let manualTypeOverride = false;
@@ -2701,6 +2712,7 @@
       wrap.querySelectorAll('.tag-chip').forEach(btn => {
         btn.addEventListener('click', () => {
           selectedTag = btn.dataset.tag;
+          tagManual = true; tagOtomatis = false;
           renderTagChips();
         });
       });
@@ -2788,6 +2800,7 @@
       el.setSelectionRange(next.length - fromEnd, next.length - fromEnd);
     }, true);
     $('quickInput').addEventListener('input', handleQuickInputChange);
+    $('quickInput').addEventListener('input', e => autoTagTabungan(e.target.value));
     $('clearInputBtn').addEventListener('click', () => {
       $('quickInput').value = '';
       manualCurrencyOverride = false;
@@ -2869,12 +2882,15 @@
         currencyFg: curColor ? curColor.fg : '',
         kategori: activeCat ? activeCat.name : 'Lainnya',
         kategoriId: activeCat ? activeCat.id : '',
-        tag: selectedTag,
+        tag: !tagManual && KATA_TABUNG.test($('quickInput').value) ? '#tabungan' : selectedTag,
         keterangan: buangKataMetode(parsed.description || rawQuick) || (activeCat ? activeCat.name : '-'),
         metode: selectedMetode,
         catatan: $('noteInput') ? $('noteInput').value.trim() : '',
         syncStatus: state.settings.apiUrl ? 'pending' : 'local'
       };
+      if (tagOtomatis) selectedTag = '#pribadi';
+      tagOtomatis = tagManual = false;
+      setTimeout(renderTagChips, 0);
 
       state.transactions.unshift(tx);
       autoUpdateDebtFromTx(tx);
@@ -3926,6 +3942,41 @@
         };
       });
 
+      // v84: susun ulang Pengaturan jadi 4 tab (elemen dipindah, listener tetap menempel)
+      setTimeout(() => {
+        const kartu = id => $(id)?.closest('.rounded-3xl');
+        const umum = $('settings-sub-general'), kat = $('settings-sub-categories');
+        const panel = nama => { const d = document.createElement('div'); d.id = 'settings-sub-' + nama; d.className = 'hidden space-y-4 tab-fade'; kat.before(d); return d; };
+        const data = panel('data'), oto = panel('otomatis');
+        const baru = judul => { const d = document.createElement('div'); d.className = 'bg-white rounded-3xl p-5 border border-slate-200/70 space-y-2'; d.innerHTML = `<h2 class="text-sm font-semibold text-slate-900">${judul}</h2>`; return d; };
+        const tombol = (el, utama) => { el.className = 'w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold ' + (utama ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'); return el; };
+        const lama = kartu('vaultSaveBtn'), sync = kartu('apiUrlInput'), scan = kartu('geminiApiKeyInput');
+        let lap = $('lapFreq');
+        while (lap.parentElement !== lama && !lap.textContent.trim().startsWith('Laporan email')) lap = lap.parentElement;
+
+        const simpan = baru('Cadangkan'), pulih = baru('Pulihkan'), email = baru('Laporan email');
+        simpan.append(tombol($('vaultSaveBtn'), true), tombol($('fullBackupBtn')), tombol($('backupJsonBtn')));
+        const json = $('restoreJsonInput').closest('label') || $('restoreJsonInput').previousElementSibling;
+        pulih.append(tombol($('vaultLoadBtn'), true), tombol($('lockedRestoreBtn')), tombol(json));
+        pulih.append(...[$('lockedRestoreInput')].filter(Boolean));
+        sync.append(tombol($('syncAllPendingBtn')), tombol($('tokenBtn')));
+        lap.querySelector('p:not([id])')?.remove();
+        email.append(lap);
+        scan.append(tombol($('shareKeyBtn')));
+        scan.querySelectorAll('h2, h3').forEach(h => { h.textContent = h.textContent.replace(/\s*\(OCR[^)]*\)/, ''); });
+        data.append(sync, simpan, pulih);
+        oto.append(email, scan, kartu('fxRefreshBtn') || [...umum.children].find(c => c.textContent.includes('Kurs Mata Uang')));
+        const tampil = $('settings-sub-tampilan');
+        umum.append(...tampil.children);
+        tampil.remove();
+        lama.remove();
+
+        $('settingsSubBar').innerHTML = [['general', 'Umum'], ['data', 'Data'], ['otomatis', 'Otomatis'], ['categories', 'Kategori']]
+          .map(([k, n]) => `<button type="button" data-settings-sub="${k}" class="settings-sub-tab">${n}</button>`).join('');
+        $('settingsSubBar').querySelectorAll('button').forEach(b => b.addEventListener('click', () => switchSettingsSubTab(b.dataset.settingsSub)));
+        switchSettingsSubTab(currentSettingsSubTab);
+      }, 0);
+
       // Shortcut ikon aplikasi
       const aksi = new URLSearchParams(location.search).get('aksi');
       if (aksi) setTimeout(() => { history.replaceState(null, '', location.pathname); if (aksi === 'scan') openOcrModal('input'); else $('amountInput').focus(); }, 500);
@@ -4004,7 +4055,7 @@
         const c = d.laporan;
         $('lapFreq').value = c.freq; $('lapJam').value = c.jam; $('lapHari').value = c.hari; $('lapTanggal').value = c.tanggal; if (body.set || !lapDiubah) lapRender(c.tembusan);
         lapTampil();
-        $('lapInfo').textContent = (d.aktif ? 'Jadwal aktif. ' : 'Belum aktif: di Sheet pilih menu QuickExpense → Aktifkan jadwal otomatis. ') + `Email: ${d.email || '-'} • Code.gs ${d.kode || 'lama'}`;
+        $('lapInfo').textContent = (d.aktif ? 'Jadwal aktif. ' : 'Belum aktif: di Sheet pilih menu QuickExpense → Aktifkan jadwal otomatis. ') + `Email: ${d.email || '-'} • Code.gs ${d.kode || 'lama'}` + (d.terkirim ? ` • Terakhir terkirim: ${d.terkirim}` : '');
         if (pesan) showToast(pesan, 'ok');
       } catch (e) { showToast(/userinfo|permission|izin/i.test(e.message) ? 'Script belum diberi izin. Jalankan kirimLaporan di Apps Script.' : e.message || 'Gagal', 'err'); }
     }
@@ -4114,17 +4165,11 @@
     let currentSettingsSubTab = 'general';
 
     function switchSettingsSubTab(subName) {
-      currentSettingsSubTab = ['categories', 'tampilan'].includes(subName) ? subName : 'general';
-      $('settings-sub-tampilan')?.classList.toggle('hidden', currentSettingsSubTab !== 'tampilan');
-      const genPanel = $('settings-sub-general');
-      const catPanel = $('settings-sub-categories');
-      if (genPanel) genPanel.classList.toggle('hidden', currentSettingsSubTab !== 'general');
-      if (catPanel) catPanel.classList.toggle('hidden', currentSettingsSubTab !== 'categories');
+      currentSettingsSubTab = ['general', 'data', 'otomatis', 'categories'].includes(subName) ? subName : 'general';
       document.querySelectorAll('.settings-sub-tab').forEach(btn => {
         const active = btn.dataset.settingsSub === currentSettingsSubTab;
-        btn.className = `settings-sub-tab flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition ${
-          active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-        }`;
+        $('settings-sub-' + btn.dataset.settingsSub)?.classList.toggle('hidden', !active);
+        btn.className = `settings-sub-tab flex-1 min-w-0 py-2 px-1 rounded-xl text-xs font-semibold transition ${active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500'}`;
       });
       if (currentSettingsSubTab === 'categories') renderCategoryManager();
       refreshIcons();
@@ -4237,13 +4282,14 @@
       const period = getBudgetPeriod(now);
       const daysLeft = Math.max(period.days - period.day + 1, 1);
 
-      let monthExp = 0, monthInc = 0;
+      let monthExp = 0, monthInc = 0, ditabung = 0;
       const catExp = {};
       for (const tx of state.transactions) {
         if (!tx.tanggal || tx.tanggal < period.from || tx.tanggal >= period.until) continue;
         const nom = Number(tx.nominal) || 0;
         if (tx.tipe === 'Keluar') {
           monthExp += nom;
+          if (tx.tag === '#tabungan') ditabung += nom;
           const k = tx.kategori || 'Lainnya';
           catExp[k] = (catExp[k] || 0) + nom;
         } else if (tx.tipe === 'Masuk') {
@@ -4252,12 +4298,13 @@
       }
       const plan = getPlan();
       const budget = Number(plan.monthlyBudget) || 0;
-      const remaining = budget - monthExp;
+      const terpakai = monthExp - ditabung;
+      const remaining = budget - terpakai;
       const safePerDay = budget > 0 ? Math.floor(Math.max(remaining, 0) / daysLeft) : 0;
-      const usedPct = budget > 0 ? Math.round((monthExp / budget) * 100) : 0;
+      const usedPct = budget > 0 ? Math.round((terpakai / budget) * 100) : 0;
       const todayStr = getLocalDateStr(0);
-      const todayExp = state.transactions.reduce((n, x) => n + (x.tanggal === todayStr && x.tipe === 'Keluar' ? Number(x.nominal) || 0 : 0), 0);
-      const dayLimit = budget > 0 ? Math.floor(Math.max(budget - (monthExp - todayExp), 0) / daysLeft) : 0;
+      const todayExp = state.transactions.reduce((n, x) => n + (x.tanggal === todayStr && x.tipe === 'Keluar' && x.tag !== '#tabungan' ? Number(x.nominal) || 0 : 0), 0);
+      const dayLimit = budget > 0 ? Math.floor(Math.max(budget - (terpakai - todayExp), 0) / daysLeft) : 0;
       const overToday = budget > 0 && todayExp > dayLimit ? todayExp - dayLimit : 0;
       const monthProgressPct = Math.round((period.day / period.days) * 100);
       return { period, todayExp, dayLimit, overToday, monthKey, dayNow, daysInMonth, daysLeft, monthExp, monthInc, catExp, budget, remaining, safePerDay, usedPct, monthProgressPct };
@@ -6179,7 +6226,7 @@
     if ($('ocrOpenSettingsBtn')) $('ocrOpenSettingsBtn').addEventListener('click', () => {
       closeOcrModal();
       switchTab('settings');
-      switchSettingsSubTab('general');
+      switchSettingsSubTab('otomatis');
       setTimeout(() => $('geminiApiKeyInput')?.focus(), 120);
     });
     if ($('ocrPickCameraBtn')) $('ocrPickCameraBtn').addEventListener('click', () => {
@@ -6765,7 +6812,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
 
     // v55: lapisan bahasa Inggris untuk teks antarmuka
     (function setupEnglish() {
-      const D = `Simpan warna=Save color|Warna bertanda ★ adalah buatanmu. Maksimal 4, yang terlama diganti.=Colors marked ★ are yours. Up to 4; the oldest is replaced.|Tampilan=Appearance|Warna aksen=Accent color|Warna sendiri=Custom color|Kembali ke warna bawaan=Reset to default|Metode bayar default=Default payment method|Belum diatur=Not set|Sisa Saldo=Balance|Pemasukan=Income|Pengeluaran=Expense|Catat=Record|Riwayat=History|Atur=Plan|Peralatan=Tools|Pengaturan=Settings|Cek=Check|Pengeluaran melewati batas aman=Spending is over the safe limit|Deskripsi / Catat Cepat=Description / Quick Add|Scan Struk=Scan Receipt|Terdeteksi:=Detected:|Nominal & Mata Uang=Amount & Currency|Kurs IDR siap=IDR rate ready|Catatan (opsional)=Note (optional)|Kategori=Category|Tambah Kategori=Add Category|Metode Bayar=Payment Method|Tag Kantong=Pocket Tag|Tanggal=Date|Kemarin=Yesterday|Simpan Pengeluaran=Save Expense|Simpan Pemasukan=Save Income|Terakhir Dicatat=Recent|Lihat semua →=See all →|Distribusi Pengeluaran=Expense Distribution|Keluar=Out|Masuk=In|Rapor Perbandingan=Comparison Report|Daftar Transaksi=Transactions|Semua=All|Budget Bulanan & Jatah Harian=Monthly Budget & Daily Allowance|Otomatis hitung sisa aman per hari supaya nggak kebablasan.=Shows how much is safe to spend per day.|Simpan=Save|Aman dipakai hari ini=Safe to spend today|Deteksi Bocor Halus=Small Leak Detector|Total pengeluaran kecil berulang yang sering nggak terasa.=Total of small repeated expenses that add up.|Di bawah=Below|Batas Budget per Kategori=Budget Limit per Category|Opsional. Kosongkan atau isi 0 kalau tidak ingin dibatasi.=Optional. Leave empty or 0 for no limit.|Pengingat Tagihan Rutin=Recurring Bill Reminders|Muncul notifikasi tipis di atas H-3 sebelum jatuh tempo.=A banner appears 3 days before the due date.|Utang & Piutang=Debts & Loans|Otomatis update jika ketik mis.=Updates automatically when you type e.g.|atau=or|di Catat Cepat.=in Quick Add.|Piutang (dipinjam)=Owed to me|Utang (meminjam)=I owe|Tambah=Add|Simulasi Sebelum Beli=Before-You-Buy Check|Cek dulu sebelum checkout — masih aman atau bikin minus?=Check before checkout: still safe or going negative?|Target Tabungan=Savings Goals|Pantau progres celengan beserta estimasi waktu tercapai.=Track progress and estimated completion.|Alokasi Gaji Otomatis=Salary Allocation|Pecah pemasukan ke Kebutuhan, Keinginan, & Tabungan (bebas persen atau nominal).=Split income into Needs, Wants & Savings.|Kebutuhan=Needs|Keinginan=Wants|Tabungan=Savings|Split Bill Cepat=Quick Split Bill|Bisa scan struk otomatis atau input manual. Pilih siapa ikut tiap item, pajak & diskon dibagi proporsional.=Scan or type items, pick who shares each; tax and discount are split proportionally.|+ Orang=+ Person|Pajak / Service gabungan (%)=Tax / Service (%)|Diskon gabungan (%)=Discount (%)|Kalkulator Harga per Pakai=Cost per Use|Bandingkan harga barang dengan perkiraan masa pakainya.=Compare price with expected lifetime.|Pilih jenis barang (benchmark)=Pick an item type|Perkiraan masa pakai (tahun)=Expected lifetime (years)|Dipakai berapa kali / minggu?=Uses per week?|Simulasi Cicilan / Paylater=Installment / Paylater Simulator|Lihat total uang yang benar-benar keluar dibanding beli cash.=See the real total compared with paying cash.|Tenor (bulan)=Term (months)|Bunga / biaya (% per bulan)=Interest / fee (% per month)|Umum & Sync=General & Sync|Kategori & Tag=Categories & Tags|Pengaturan Fitur=Features|Nyalakan atau matikan alat bantu sesuai kebutuhanmu.=Turn tools on or off.|Kalkulator Jam Kerja=Work Hours Calculator|Penghasilan=Earnings|Per Jam=Hourly|Durasi 1 shift (jam)=Shift length (hours)|Tanggal gajian tiap bulan=Monthly payday|Simpan Pengaturan=Save Settings|Tes Koneksi=Test Connection|Kurs Mata Uang Dunia=Exchange Rates|Perbarui=Refresh|Mode Scan=Scan Mode|Offline Saja=Offline Only|Siapkan=Prepare|Tes=Test|Backup & Kelola Data Lokal=Backup & Local Data|Sync Ulang Semua Pending=Resync All Pending|Tambah Kategori Baru=New Category|Kata Kunci Deteksi Otomatis=Auto-detect Keywords|Ikon=Icon|Simpan Kategori=Save Category|Batal=Cancel|Tag Kantong Kustom=Custom Pocket Tags|Daftar Kategori & Kata Kunci=Categories & Keywords|Pilih Mata Uang=Choose Currency|Hapus item ini?=Delete this item?|Hapus=Delete|Nominal=Amount|Metode=Method|Waktu=Time|Catatan=Note|Tutup=Close|Ambil Foto=Take Photo|Pilih Galeri=From Gallery|Atur Key=Set Key|Putar 90°=Rotate 90°|Tajam=Sharp|Asli=Original|Memproses gambar...=Processing image...|Toko / Keterangan=Store / Description|Mata Uang=Currency|Pajak (%)=Tax (%)|Diskon (%)=Discount (%)|+ Tambah Item=+ Add Item|Masuk Catat Cepat=Send to Quick Add|Masuk Split Bill=Send to Split Bill|Semua alat=All tools|Makan & Minum=Food & Drinks|Belanja=Shopping|Tagihan & Kuota=Bills & Data|Hiburan=Entertainment|Kesehatan=Health|Lainnya=Other|Gaji / Honor=Salary / Fees|Usaha / Penjualan=Business / Sales|Transfer / Hadiah=Transfer / Gift|Pemasukan Lain=Other Income|#pribadi=#personal|#kerja=#work|#tabungan=#savings|Bagikan=Share|Ini aku=That's me|Ganti namaku=Change my name|Salin Rekap=Copy Summary|Yang mana kamu? Cukup pilih sekali.=Which one is you? Pick once.|Split bill dari mana? (mis. Warung Bu Sri)=Where from? (e.g. restaurant)|Catat banyak=Multiple entries|Baca dengan AI=Read with AI|Membaca…=Reading…|Cek dulu sebelum disimpan.=Check before saving.|Mirip yang sudah dicatat=Similar entry exists|Transaksi dihapus=Transaction deleted|Sudah dicatat=Recorded|Contoh: kopi 25k, app 14 usd=e.g. coffee 25k, app 14 usd|Contoh: kopi 25k, app 14 usd, buku 10 euro, ramen 1200 yen=e.g. coffee 25k, app 14 usd, book 10 euro|Tambahkan detail, nama toko, atau keterangan ekstra...=Add details or store name...|Cari deskripsi, kategori, atau USD...=Search description, category, USD...|Nama orang=Person's name|Nama toko / struk=Store / receipt name`;
+      const D = `Otomatis=Automation|Cadangkan=Back up|Pulihkan=Restore|Simpan warna=Save color|Warna bertanda ★ adalah buatanmu. Maksimal 4, yang terlama diganti.=Colors marked ★ are yours. Up to 4; the oldest is replaced.|Tampilan=Appearance|Warna aksen=Accent color|Warna sendiri=Custom color|Kembali ke warna bawaan=Reset to default|Metode bayar default=Default payment method|Belum diatur=Not set|Sisa Saldo=Balance|Pemasukan=Income|Pengeluaran=Expense|Catat=Record|Riwayat=History|Atur=Plan|Peralatan=Tools|Pengaturan=Settings|Cek=Check|Pengeluaran melewati batas aman=Spending is over the safe limit|Deskripsi / Catat Cepat=Description / Quick Add|Scan Struk=Scan Receipt|Terdeteksi:=Detected:|Nominal & Mata Uang=Amount & Currency|Kurs IDR siap=IDR rate ready|Catatan (opsional)=Note (optional)|Kategori=Category|Tambah Kategori=Add Category|Metode Bayar=Payment Method|Tag Kantong=Pocket Tag|Tanggal=Date|Kemarin=Yesterday|Simpan Pengeluaran=Save Expense|Simpan Pemasukan=Save Income|Terakhir Dicatat=Recent|Lihat semua →=See all →|Distribusi Pengeluaran=Expense Distribution|Keluar=Out|Masuk=In|Rapor Perbandingan=Comparison Report|Daftar Transaksi=Transactions|Semua=All|Budget Bulanan & Jatah Harian=Monthly Budget & Daily Allowance|Otomatis hitung sisa aman per hari supaya nggak kebablasan.=Shows how much is safe to spend per day.|Simpan=Save|Aman dipakai hari ini=Safe to spend today|Deteksi Bocor Halus=Small Leak Detector|Total pengeluaran kecil berulang yang sering nggak terasa.=Total of small repeated expenses that add up.|Di bawah=Below|Batas Budget per Kategori=Budget Limit per Category|Opsional. Kosongkan atau isi 0 kalau tidak ingin dibatasi.=Optional. Leave empty or 0 for no limit.|Pengingat Tagihan Rutin=Recurring Bill Reminders|Muncul notifikasi tipis di atas H-3 sebelum jatuh tempo.=A banner appears 3 days before the due date.|Utang & Piutang=Debts & Loans|Otomatis update jika ketik mis.=Updates automatically when you type e.g.|atau=or|di Catat Cepat.=in Quick Add.|Piutang (dipinjam)=Owed to me|Utang (meminjam)=I owe|Tambah=Add|Simulasi Sebelum Beli=Before-You-Buy Check|Cek dulu sebelum checkout — masih aman atau bikin minus?=Check before checkout: still safe or going negative?|Target Tabungan=Savings Goals|Pantau progres celengan beserta estimasi waktu tercapai.=Track progress and estimated completion.|Alokasi Gaji Otomatis=Salary Allocation|Pecah pemasukan ke Kebutuhan, Keinginan, & Tabungan (bebas persen atau nominal).=Split income into Needs, Wants & Savings.|Kebutuhan=Needs|Keinginan=Wants|Tabungan=Savings|Split Bill Cepat=Quick Split Bill|Bisa scan struk otomatis atau input manual. Pilih siapa ikut tiap item, pajak & diskon dibagi proporsional.=Scan or type items, pick who shares each; tax and discount are split proportionally.|+ Orang=+ Person|Pajak / Service gabungan (%)=Tax / Service (%)|Diskon gabungan (%)=Discount (%)|Kalkulator Harga per Pakai=Cost per Use|Bandingkan harga barang dengan perkiraan masa pakainya.=Compare price with expected lifetime.|Pilih jenis barang (benchmark)=Pick an item type|Perkiraan masa pakai (tahun)=Expected lifetime (years)|Dipakai berapa kali / minggu?=Uses per week?|Simulasi Cicilan / Paylater=Installment / Paylater Simulator|Lihat total uang yang benar-benar keluar dibanding beli cash.=See the real total compared with paying cash.|Tenor (bulan)=Term (months)|Bunga / biaya (% per bulan)=Interest / fee (% per month)|Umum & Sync=General & Sync|Kategori & Tag=Categories & Tags|Pengaturan Fitur=Features|Nyalakan atau matikan alat bantu sesuai kebutuhanmu.=Turn tools on or off.|Kalkulator Jam Kerja=Work Hours Calculator|Penghasilan=Earnings|Per Jam=Hourly|Durasi 1 shift (jam)=Shift length (hours)|Tanggal gajian tiap bulan=Monthly payday|Simpan Pengaturan=Save Settings|Tes Koneksi=Test Connection|Kurs Mata Uang Dunia=Exchange Rates|Perbarui=Refresh|Mode Scan=Scan Mode|Offline Saja=Offline Only|Siapkan=Prepare|Tes=Test|Backup & Kelola Data Lokal=Backup & Local Data|Sync Ulang Semua Pending=Resync All Pending|Tambah Kategori Baru=New Category|Kata Kunci Deteksi Otomatis=Auto-detect Keywords|Ikon=Icon|Simpan Kategori=Save Category|Batal=Cancel|Tag Kantong Kustom=Custom Pocket Tags|Daftar Kategori & Kata Kunci=Categories & Keywords|Pilih Mata Uang=Choose Currency|Hapus item ini?=Delete this item?|Hapus=Delete|Nominal=Amount|Metode=Method|Waktu=Time|Catatan=Note|Tutup=Close|Ambil Foto=Take Photo|Pilih Galeri=From Gallery|Atur Key=Set Key|Putar 90°=Rotate 90°|Tajam=Sharp|Asli=Original|Memproses gambar...=Processing image...|Toko / Keterangan=Store / Description|Mata Uang=Currency|Pajak (%)=Tax (%)|Diskon (%)=Discount (%)|+ Tambah Item=+ Add Item|Masuk Catat Cepat=Send to Quick Add|Masuk Split Bill=Send to Split Bill|Semua alat=All tools|Makan & Minum=Food & Drinks|Belanja=Shopping|Tagihan & Kuota=Bills & Data|Hiburan=Entertainment|Kesehatan=Health|Lainnya=Other|Gaji / Honor=Salary / Fees|Usaha / Penjualan=Business / Sales|Transfer / Hadiah=Transfer / Gift|Pemasukan Lain=Other Income|#pribadi=#personal|#kerja=#work|#tabungan=#savings|Bagikan=Share|Ini aku=That's me|Ganti namaku=Change my name|Salin Rekap=Copy Summary|Yang mana kamu? Cukup pilih sekali.=Which one is you? Pick once.|Split bill dari mana? (mis. Warung Bu Sri)=Where from? (e.g. restaurant)|Catat banyak=Multiple entries|Baca dengan AI=Read with AI|Membaca…=Reading…|Cek dulu sebelum disimpan.=Check before saving.|Mirip yang sudah dicatat=Similar entry exists|Transaksi dihapus=Transaction deleted|Sudah dicatat=Recorded|Contoh: kopi 25k, app 14 usd=e.g. coffee 25k, app 14 usd|Contoh: kopi 25k, app 14 usd, buku 10 euro, ramen 1200 yen=e.g. coffee 25k, app 14 usd, book 10 euro|Tambahkan detail, nama toko, atau keterangan ekstra...=Add details or store name...|Cari deskripsi, kategori, atau USD...=Search description, category, USD...|Nama orang=Person's name|Nama toko / struk=Store / receipt name`;
       const map = new Map(D.split('|').map(p => p.split('=')));
       const rules = [
         [/^Hari ini: (.*)$/, 'Today: $1'], [/^Sisa (.*)$/, 'Left: $1'], [/^(\d+) hari tersisa$/, '$1 days left'],
@@ -8526,7 +8573,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
   // cek kecocokan Code.gs
   (function () {
     const BUTUH = { sampah: 'Tempat Sampah', laporan: 'Laporan email', gantiTokenApp: 'Ganti Token dari aplikasi', password: 'Password backup', vault: 'Backup & Restore dari Sheets', gantiToken: 'Ganti Token dari menu Sheet' };
-    const VERSI = 'v83';
+    const VERSI = 'v85';
     window.qeCekFitur = function (fitur) {
       const lama = !Array.isArray(fitur);
       const kurang = lama ? ['sampah', 'laporan', 'gantiToken', 'gantiTokenApp'] : Object.keys(BUTUH).filter(k => !fitur.includes(k));
