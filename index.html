@@ -13,24 +13,8 @@
   <meta name="apple-mobile-web-app-title" content="QuickExpense" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
-          boxShadow: {
-            soft: '0 2px 12px rgba(15, 23, 42, 0.05)',
-            card: '0 8px 30px rgba(15, 23, 42, 0.06)'
-          }
-        }
-      }
-    };
-  </script>
+  <link rel="stylesheet" href="./vendor/inter.css" />
+  <script src="./vendor/lucide.min.js"></script>
   <style>
     * { -webkit-tap-highlight-color: transparent; }
     :root {
@@ -417,6 +401,7 @@
   body.saldo-hide #carryLine:not(.hidden)::after { content: "Sisa bulan lalu: ••••••"; font-size: .75rem; }
   html[lang="en"] body.saldo-hide #carryLine:not(.hidden)::after { content: "Carried over: ••••••"; }
 </style>
+<link rel="stylesheet" href="./vendor/tailwind.css" />
 </head>
 <body class="min-h-screen antialiased pb-20 sm:pb-12">
 
@@ -3976,6 +3961,11 @@
         $('settingsSubBar').querySelectorAll('button').forEach(b => b.addEventListener('click', () => switchSettingsSubTab(b.dataset.settingsSub)));
         switchSettingsSubTab(currentSettingsSubTab);
       }, 0);
+
+      // Teks yang di-share dari aplikasi lain: isi catat cepat, simpan tetap manual
+      const q = new URLSearchParams(location.search);
+      const dibagi = [...new Set(['title', 'text', 'url'].map(k => (q.get(k) || '').trim()).filter(Boolean))].join(' ').replace(/\s+/g, ' ');
+      if (dibagi) setTimeout(() => { history.replaceState(null, '', location.pathname); $('quickInput').value = dibagi; handleQuickInputChange(); $('quickInput').focus(); }, 500);
 
       // Shortcut ikon aplikasi
       const aksi = new URLSearchParams(location.search).get('aksi');
@@ -8481,7 +8471,36 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
     // Register Service Worker & automatically pre-cache lightweight offline OCR in background
     window.addEventListener('load', () => {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        let minta = false;
+        const tawarkan = w => {
+          if (document.getElementById('updateBar')) return;
+          document.body.insertAdjacentHTML('beforeend', '<div id="updateBar" role="status" style="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;background:#0f172a;color:#fff;border:1px solid #475569;font-size:13px"><div style="flex:1;min-width:0"><b id="updateJudul">Versi baru tersedia</b><div id="updateIsi" style="max-height:35vh;overflow:auto"></div></div><button type="button" style="background:#fff;color:#0f172a;border-radius:10px;padding:8px 14px;font-weight:700">Muat ulang</button></div>');
+          // Catatan diminta dari versi BARU, bukan dari halaman yang sedang jalan
+          const ch = new MessageChannel();
+          ch.port1.onmessage = ({ data }) => {
+            document.getElementById('updateJudul').textContent = 'Versi baru tersedia (' + data.versi + ')';
+            const isi = document.getElementById('updateIsi');
+            [['Fitur baru', data.baru], ['Diperbaiki', data.perbaikan]].forEach(([judul, daftar]) => {
+              if (!daftar || !daftar.length) return;
+              const h = document.createElement('div'); h.textContent = judul; h.style.cssText = 'margin-top:8px;font-weight:700;opacity:.75';
+              const ul = document.createElement('ul'); ul.style.cssText = 'list-style:disc;padding-left:16px';
+              daftar.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+              isi.append(h, ul);
+            });
+          };
+          w.postMessage('catatan', [ch.port2]);
+          document.querySelector('#updateBar button').onclick = () => { minta = true; w.postMessage('skipWaiting'); };
+        };
+        navigator.serviceWorker.addEventListener('controllerchange', () => { if (minta) location.reload(); });
         navigator.serviceWorker.register('./sw.js')
+          .then(reg => {
+            if (reg.waiting && navigator.serviceWorker.controller) tawarkan(reg.waiting);
+            reg.addEventListener('updatefound', () => {
+              const w = reg.installing;
+              w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) tawarkan(w); });
+            });
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+          })
           .then(() => scheduleOcrBackgroundWarmup(2500))
           .catch(() => scheduleOcrBackgroundWarmup(2500));
       } else {
@@ -8573,7 +8592,7 @@ Kategori Keluar: ${names('Keluar')}. Kategori Masuk: ${names('Masuk')}.${text ? 
   // cek kecocokan Code.gs
   (function () {
     const BUTUH = { sampah: 'Tempat Sampah', laporan: 'Laporan email', gantiTokenApp: 'Ganti Token dari aplikasi', password: 'Password backup', vault: 'Backup & Restore dari Sheets', gantiToken: 'Ganti Token dari menu Sheet' };
-    const VERSI = 'v85';
+    const VERSI = 'v88';
     window.qeCekFitur = function (fitur) {
       const lama = !Array.isArray(fitur);
       const kurang = lama ? ['sampah', 'laporan', 'gantiToken', 'gantiTokenApp'] : Object.keys(BUTUH).filter(k => !fitur.includes(k));

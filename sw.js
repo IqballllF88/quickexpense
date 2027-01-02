@@ -1,4 +1,12 @@
-const CACHE_NAME = 'quickexpense-pwa-v85';
+// Nama cache memuat path, jadi rilis dan percobaan tidak saling hapus
+const PREFIX = `quickexpense|${self.registration.scope}|`;
+const CACHE_NAME = PREFIX + 'v88';
+// Isi catatan ini setiap rilis; tampil di banner update
+const CATATAN = {
+  versi: 'v88',
+  baru: ['Share teks dari aplikasi lain ke catat cepat', 'Banner update berisi catatan rilis', 'Screenshot di layar instal'],
+  perbaikan: ['Cache rilis dan percobaan tidak saling hapus', 'Tampilan, ikon, dan font tersimpan di aplikasi']
+};
 const OCR_CACHE_NAME = 'quickexpense-ocr-v1';
 const CORE_ASSETS = [
   './',
@@ -6,8 +14,10 @@ const CORE_ASSETS = [
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  'https://cdn.tailwindcss.com/3.4.17',
-  'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js'
+  './vendor/tailwind.css',
+  './vendor/lucide.min.js',
+  './vendor/inter.css',
+  './vendor/inter-latin.woff2'
 ];
 
 function isOcrAsset(url) {
@@ -17,23 +27,21 @@ function isOcrAsset(url) {
 }
 
 self.addEventListener('install', event => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
-      Promise.allSettled(CORE_ASSETS.map(url => cache.add(url)))
-    )
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then(cache =>
+    cache.addAll(CORE_ASSETS.map(url => new Request(url, { cache: 'reload' })))));
+});
+
+self.addEventListener('message', event => {
+  if (event.data === 'skipWaiting') self.skipWaiting();
+  if (event.data === 'catatan' && event.ports[0]) event.ports[0].postMessage(CATATAN);
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys
-          .filter(k => k !== CACHE_NAME && k !== OCR_CACHE_NAME)
-          .map(k => caches.delete(k))
-      )
-    ).then(() => self.clients.claim())
+    caches.keys().then(keys => Promise.all(keys
+      .filter(k => (k.startsWith(PREFIX) && k !== CACHE_NAME) || k.startsWith('quickexpense-pwa-'))
+      .map(k => caches.delete(k))
+    )).then(() => self.clients.claim())
   );
 });
 
@@ -74,14 +82,14 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
         }
         return res;
-      }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
+      }).catch(() => caches.match(req, { ignoreSearch: true, cacheName: CACHE_NAME }).then(r => r || caches.match('./index.html', { cacheName: CACHE_NAME })))
     );
     return;
   }
 
   // Static assets: Cache-first with background refresh
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(cached => {
+    caches.match(req, { ignoreSearch: true, cacheName: CACHE_NAME }).then(cached => {
       const fetchPromise = fetch(req).then(res => {
         if (res && (res.status === 200 || res.type === 'opaque')) {
           const copy = res.clone();

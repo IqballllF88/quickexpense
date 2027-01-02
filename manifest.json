@@ -1,7 +1,7 @@
 {
-  "name": "QuickExpense \u2014 Catatan Keuangan",
+  "name": "QuickExpense — Catatan Keuangan",
   "short_name": "QuickExpense",
-  "description": "Pencatat pemasukan dan pengeluaran 5 detik dengan multi-currency dan auto-sync ke Google Sheets.",
+  "description": "Catat pemasukan dan pengeluaran dalam 5 detik. Bisa offline, multi-currency, scan struk, dan sinkron ke Google Sheets.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -31,5 +31,24 @@
       "name": "Scan struk",
       "url": "./?aksi=scan"
     }
-  ]
+  ],
+  "id": "./",
+  "screenshots": [
+    {
+      "src": "./screenshot-1.png",
+      "sizes": "720x1560",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Layar utama"
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }
