@@ -1,0 +1,47 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Isi versi dan catatan rilis di sw.js
+        env:
+          COMMITS: ${{ toJSON(github.event.commits) }}
+          NOMOR: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          versi = 'v%d' % (88 + int(os.environ['NOMOR']))
+          baru, perbaikan = [], []
+          for c in json.loads(os.environ['COMMITS'] or 'null') or []:
+              for baris in c['message'].splitlines():
+                  m = re.match(r'\s*(baru|fix)\s*:\s*(.+)', baris, re.I)
+                  if m:
+                      (baru if m[1].lower() == 'baru' else perbaikan).append(m[2].strip())
+          s = open('sw.js', encoding='utf-8').read()
+          s, a = re.subn(r"PREFIX \+ 'v\d+'", lambda _: "PREFIX + '%s'" % versi, s)
+          catatan = json.dumps({'versi': versi, 'baru': baru, 'perbaikan': perbaikan}, ensure_ascii=False)
+          s, b = re.subn(r'const CATATAN = \{.*?\n\};', lambda _: 'const CATATAN = %s;' % catatan, s, flags=re.S)
+          assert a == 1 and b == 1, 'Penanda di sw.js tidak ditemukan'
+          open('sw.js', 'w', encoding='utf-8').write(s)
+          PY
+      - uses: actions/configure-pages@v5
+        id: pages
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
